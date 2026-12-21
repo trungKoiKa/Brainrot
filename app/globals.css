@@ -5,84 +5,99 @@
 /* dark: variant theo thuộc tính data-theme trên <html> (do script chống nháy đặt) */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ---------- Token màu: theme sáng (hướng "Nhật ký kỹ thuật", DESIGN.md, Trung chốt 10/11/2026) ----------
-   Chữ trạng thái/dự án ≥ 4,5:1 trên surface và trên nền pill 13%; --input-border ≥ 3:1 (rà soát 11/2026). */
+/* ---------- Token màu: theme sáng (hướng "Sợi chỉ", DESIGN.md, 12/2026) ----------
+   Chữ trạng thái/dự án ≥ 4,5:1 trên surface và trên nền pill 13%; --input-border và --thread ≥ 3:1. */
 :root,
 [data-theme="light"] {
-  --background: #f1f2ee;
-  --grid: rgb(20 30 20 / 0.05);
+  --background: #ffffff;
   --surface: #ffffff;
-  --surface-muted: #f6f7f3;
-  --line: #cfd3ca;
-  --line-soft: #e7e9e3;
-  --input-border: #848a7f;
-  --foreground: #121412;
-  --muted-foreground: #50564d;
-  --primary: #b03a0a;
-  --accent-soft: #fdebe1;
-  --danger: #b42318;
-  --danger-soft: #fdecea;
+  --surface-muted: #f3f2ef;
+  --line: #ebe9e5;
+  --line-soft: #ebe9e5;
+  --input-border: #8a847b;
+  --foreground: #1d1b19;
+  --muted-foreground: #5c5852;
+  --primary: #b8430f;
+  --accent-soft: #fcede4;
+  --danger: #a81e44;
+  --danger-soft: #fbeaef;
   --good: #2b6f3a;
-  --warning: #8a5a00;
+  --warning: #855600;
   --field-1: #2459b8;
   --field-2: #a8326a;
   --field-3: #0f766e;
   --field-4: #6d4bc4;
-  --field-neutral: #61675c;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2350564d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --field-neutral: #6f6a63;
+  --sidebar-bg: #f5f4f2;
+  --selected: #eae8e4;
+  --raised: #ffffff;
+  --ink-3: #6f6a63;
+  --thread: #8a847b;
+  --track: #dedad4;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c5852' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 
 /* ---------- Token màu: theme tối ---------- */
 [data-theme="dark"] {
-  --background: #0c0e0d;
-  --grid: rgb(220 235 220 / 0.04);
-  --surface: #141716;
-  --surface-muted: #191c1a;
-  --line: #2d322e;
-  --line-soft: #212522;
-  --input-border: #6f776c;
-  --foreground: #e4e8e2;
-  --muted-foreground: #9ea69a;
-  --primary: #ff8a3d;
-  --accent-soft: #3a2112;
-  --danger: #ff8b80;
-  --danger-soft: #3d1d1b;
-  --good: #79c98a;
-  --warning: #f2b84b;
+  --background: #191817;
+  --surface: #191817;
+  --surface-muted: #22211f;
+  --line: #2a2826;
+  --line-soft: #2a2826;
+  --input-border: #7d776f;
+  --foreground: #ecebe8;
+  --muted-foreground: #b0aca5;
+  --primary: #ff9152;
+  --accent-soft: #382418;
+  --danger: #ff8fa3;
+  --danger-soft: #3a1c24;
+  --good: #7fc98f;
+  --warning: #e8b35a;
   --field-1: #7aa7ff;
   --field-2: #f08bbd;
   --field-3: #4fd1c5;
   --field-4: #b39dff;
-  --field-neutral: #9ea69a;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ea69a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --field-neutral: #969189;
+  --sidebar-bg: #121110;
+  --selected: #2c2a27;
+  --raised: #211f1e;
+  --ink-3: #969189;
+  --thread: #7d776f;
+  --track: #38352f;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b0aca5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
 /* Không có JS: vẫn theo hệ điều hành */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --background: #0c0e0d;
-    --grid: rgb(220 235 220 / 0.04);
-    --surface: #141716;
-    --surface-muted: #191c1a;
-    --line: #2d322e;
-  --line-soft: #212522;
-    --input-border: #6f776c;
-    --foreground: #e4e8e2;
-    --muted-foreground: #9ea69a;
-    --primary: #ff8a3d;
-    --accent-soft: #3a2112;
-    --danger: #ff8b80;
-    --danger-soft: #3d1d1b;
-    --good: #79c98a;
-    --warning: #f2b84b;
+    --background: #191817;
+    --surface: #191817;
+    --surface-muted: #22211f;
+    --line: #2a2826;
+  --line-soft: #2a2826;
+    --input-border: #7d776f;
+    --foreground: #ecebe8;
+    --muted-foreground: #b0aca5;
+    --primary: #ff9152;
+    --accent-soft: #382418;
+    --danger: #ff8fa3;
+    --danger-soft: #3a1c24;
+    --good: #7fc98f;
+    --warning: #e8b35a;
     --field-1: #7aa7ff;
     --field-2: #f08bbd;
     --field-3: #4fd1c5;
     --field-4: #b39dff;
-    --field-neutral: #9ea69a;
-    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ea69a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --field-neutral: #969189;
+  --sidebar-bg: #121110;
+  --selected: #2c2a27;
+  --raised: #211f1e;
+  --ink-3: #969189;
+  --thread: #7d776f;
+  --track: #38352f;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b0aca5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     color-scheme: dark;
   }
 }
@@ -92,7 +107,7 @@
 :root {
   --card: var(--surface);
   --card-foreground: var(--foreground);
-  --popover: var(--surface);
+  --popover: var(--raised);
   --popover-foreground: var(--foreground);
   --primary-foreground: var(--surface);
   --secondary: var(--surface-muted);
@@ -109,15 +124,15 @@
   --chart-3: var(--field-3);
   --chart-4: var(--field-4);
   --chart-5: var(--field-neutral);
-  --sidebar: var(--surface);
+  --sidebar: var(--sidebar-bg);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--accent);
+  --sidebar-accent: var(--selected);
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--line);
   --sidebar-ring: var(--ring);
-  --radius: 0.5rem;
+  --radius: 0.375rem;
   /* màu trạng thái của ReUI (Alert, Badge…) */
   --destructive-foreground: var(--danger);
   --success: var(--good);
@@ -135,6 +150,11 @@
   --color-surface-muted: var(--surface-muted);
   --color-line: var(--line);
   --color-line-soft: var(--line-soft);
+  --color-selected: var(--selected);
+  --color-raised: var(--raised);
+  --color-ink-3: var(--ink-3);
+  --color-thread: var(--thread);
+  --color-track: var(--track);
   --color-foreground: var(--foreground);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
@@ -190,23 +210,15 @@
   --color-destructive-foreground: var(--destructive-foreground);
 }
 
-/* Nền giấy kẻ ô 24px (DESIGN.md): chỉ nền trang, không trong khung */
-@utility graph-paper {
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-/* Dòng trong danh sách sát viền khung: kẻ mảnh màu nhạt, thụt 16px hai đầu (không chạm viền khung), dòng đầu không kẻ */
+/* Dòng trong danh sách sát viền khung: kẻ mảnh màu nhạt, dòng đầu không kẻ */
 @utility row-sep {
   position: relative;
   &:not(:first-child)::before {
     content: "";
     position: absolute;
     top: 0;
-    right: 1rem;
-    left: 1rem;
+    right: 0;
+    left: 0;
     height: 1px;
     background: var(--line-soft);
   }

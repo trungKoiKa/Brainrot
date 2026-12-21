@@ -329,3 +329,32 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 Đã gộp vào mục 3, 5.1, 5.3, 5.4. Lý do (Trung): app cho một đích đến rồi chia nhỏ ra — năm muốn trở thành ai → tháng xây
 điều gì → tuần tập trung đâu → hôm nay 3 việc để tiến gần hơn 1%. Chưa làm: chuỗi đích đến ở đầu Today, mục tiêu chính
 tháng, câu "năm nay muốn trở thành ai". Plan: `docs/plans/completed/v1.2.md`.
+
+## 13. v2 — "Sợi chỉ": các màn nối với nhau (Trung yêu cầu 22/12/2026)
+
+Trung: "nó không linking với nhau, giao diện cũng chả đẹp lắm, phần daily giống GitHub"; giao agent research và tự làm.
+Plan: `docs/plans/completed/v2.md`. Không đổi schema.
+
+### 13.1 Mở đúng mục từ mọi nơi
+
+- **Ngăn chi tiết** (bên phải, toàn màn hình trên điện thoại) cho việc, mục tiêu, ghi chú, thói quen, dự án, lĩnh vực, ngày.
+  Địa chỉ `?xem=<loại>:<id>` nên Back, tải lại và gửi link đều chạy. Bấm tên ở bất kỳ màn nào mở đúng mục đó.
+- Ngăn có: sửa nhanh, chuỗi mục tiêu cha, các mục nối trực tiếp, và **Được nhắc trong**. Phần trống thì không hiện.
+- **`[[Tên]]`** trong Ghi chú việc, Tóm tắt, Daily Log, Nhìn lại là liên kết. Nút **"Nối với…"** (hoặc gõ `[[`) chọn từ danh
+  sách nên không phải nhớ cú pháp. So tên không phân biệt hoa thường, có phân biệt dấu. Trùng tên thì lấy theo thứ tự: ghi
+  chú, mục tiêu (kỳ mới nhất), việc chưa xong, việc đã xong, thói quen, dự án, lĩnh vực.
+- Đổi tên một mục thì các chỗ nhắc `[[tên cũ]]` của người đó đổi theo, chỉ khi tên cũ không trùng với mục khác. Xoá mục thì
+  giữ nguyên chữ; bấm vào báo "chưa có mục nào tên này" và cho tạo ghi chú.
+- **Ctrl+K**: tìm mọi mục (không dấu), mở trang, thêm việc hoặc ý tưởng từ bất kỳ màn nào.
+
+### 13.2 Chuỗi mục tiêu đủ cấp
+
+Mục tiêu tuần thuộc tháng, tháng thuộc quý, quý thuộc năm (cùng `goals.parent_id`): cha đúng một cấp trên và kỳ của cha phải
+chứa kỳ của con (tuần: tháng mà tuần chạm tới). Cha không tự xong theo con.
+
+### 13.3 Journal — "Mấy ngày qua ra sao?"
+
+- Dòng ngày mới nhất trước: Daily Log, việc xong, thói quen đã làm, ghi chú học ngày đó. Ngày trống liền nhau gộp một dòng.
+- Sửa được Daily Log của ngày đã qua. Một dòng "Học được" chuyển thành ghi chú bằng một nút.
+- **Hộp ý tưởng**: ý tưởng ghi nhanh nằm chờ ở đây, chuyển thành việc hoặc ghi chú, hoặc xoá; đều có Hoàn tác.
+- Ngày xong của việc đổi lúc 4:00 như Daily Log, để việc làm xong lúc 1 giờ sáng nằm cùng ngày với nhật ký đêm đó.
