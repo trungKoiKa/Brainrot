@@ -31,22 +31,27 @@ export function useDraft(saved: string, write: (value: string) => Promise<Result
   const [draft, setDraft] = useState(saved);
   const [base, setBase] = useState(saved);
   const [problem, setProblem] = useState<string | null>(null);
+  // Chữ vừa gửi đi mà bản mới chưa về: so với nó, để sửa lại trong lúc chờ vẫn được tính là chưa lưu
+  const [inFlight, setInFlight] = useState<string | null>(null);
   // Bản mới từ server: đang gõ dở thì giữ chữ đang gõ
   if (saved !== base) {
     setBase(saved);
-    if (same(draft, base) && !same(draft, saved)) setDraft(saved);
+    setInFlight(null);
+    if (same(draft, inFlight ?? base) && !same(draft, saved)) setDraft(saved);
   }
-  const dirty = !same(draft, saved);
+  const dirty = !same(draft, inFlight ?? saved);
   const sent = useRef<string | null>(null);
   const alive = useRef(false);
 
   async function commit() {
     if (!dirty || sent.current === draft) return;
     sent.current = draft;
+    setInFlight(draft);
     setProblem(null);
     const res = await reach(() => write(draft.trim()));
     if (res.ok) return;
     if (sent.current === draft) sent.current = null;
+    setInFlight(null);
     if (!alive.current) return void toast.error(`Chưa lưu được “${draft.trim().slice(0, 60)}”. ${res.error}`);
     setProblem(res.error);
     if (revert) setDraft(saved);
@@ -66,7 +71,11 @@ export function useDraft(saved: string, write: (value: string) => Promise<Result
   }, [idle, dirty, draft]);
   useEffect(() => {
     alive.current = true;
+    // Chuyển sang app khác hay đóng tab lúc đang gõ: lưu luôn
+    const onHide = () => document.visibilityState === "hidden" && void latest.current();
+    document.addEventListener("visibilitychange", onHide);
     return () => {
+      document.removeEventListener("visibilitychange", onHide);
       alive.current = false;
       void latest.current();
     };

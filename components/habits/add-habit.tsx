@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { addHabitAction, deleteHabitAction } from "@/app/actions/habits";
 import { AddLine } from "@/components/add-line";
 import { undoToast } from "@/components/undo-toast";
 import { MAX_HABIT_NAME } from "@/lib/habits";
+import { reach } from "@/lib/reach";
 import { attempt } from "./attempt";
 
 /** Dòng "Thêm thói quen", theo dõi từ hôm nay. */
@@ -13,19 +14,20 @@ export function AddHabit({ month, onAdded }: { month: string; onAdded?: (id: str
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const add = () =>
+  const input = useRef<HTMLInputElement>(null);
+
+  function add() {
+    const text = name.trim();
+    setError(null);
+    input.current?.focus();
     start(async () => {
-      setError(null);
-      try {
-        const res = await addHabitAction(month, name);
-        if (!res.ok) return setError(res.error);
-        setName("");
-        undoToast(`Đã thêm thói quen “${name.trim()}”.`, () => void attempt(() => deleteHabitAction(res.id)));
-        onAdded?.(res.id);
-      } catch {
-        setError("Mất kết nối, thử lại sau.");
-      }
+      const res = await reach(() => addHabitAction(month, text));
+      if (!res.ok) return setError(res.error);
+      setName((now) => (now.trim() === text ? "" : now));
+      undoToast(`Đã thêm thói quen “${text}”.`, () => void attempt(() => deleteHabitAction(res.id)));
+      onAdded?.(res.id);
     });
+  }
 
   return (
     <AddLine
@@ -39,6 +41,7 @@ export function AddHabit({ month, onAdded }: { month: string; onAdded?: (id: str
       pending={pending}
       error={error}
       maxLength={MAX_HABIT_NAME}
+      inputRef={input}
     />
   );
 }

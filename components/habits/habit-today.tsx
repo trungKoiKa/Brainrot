@@ -2,19 +2,14 @@
 
 // Thói quen ở Hôm nay (SPEC.md mục 5.1): mỗi thói quen một dòng, ô vuông lớn để tích hôm nay. Xem các ngày khác ở trang Thói quen.
 
-import { useRef, useState, useTransition } from "react";
-import { toast } from "sonner";
-import { addHabitAction, deleteHabitAction } from "@/app/actions/habits";
-import { AddLine } from "@/components/add-line";
 import { ErrorNotice } from "@/components/error-notice";
 import { ItemLink } from "@/components/links/item-link";
 import { Checkbox } from "@/components/ui/checkbox";
-import { undoToast } from "@/components/undo-toast";
-import { isPaused, MAX_HABIT_NAME } from "@/lib/habits";
+import { isPaused } from "@/lib/habits";
 import { itemRef } from "@/lib/links/types";
 import { monthOf } from "@/lib/period";
-import { reach } from "@/lib/reach";
 import type { Habit } from "@/lib/types";
+import { AddHabit } from "./add-habit";
 import { useHabitDays } from "./use-habit-days";
 
 export function HabitToday({ habits, doneByDay, today }: { habits: Habit[]; doneByDay: Record<string, string[]>; today: string }) {
@@ -26,7 +21,7 @@ export function HabitToday({ habits, doneByDay, today }: { habits: Habit[]; done
       <h2 className="sr-only">Thói quen hôm nay</h2>
       {error && <ErrorNotice message={error} onDismiss={dismissError} />}
       {shown.length === 0 ? (
-        <AddFirst today={today} />
+        <AddHabit month={monthOf(today)} />
       ) : (
         <ul>
           {shown.map((h) => (
@@ -46,29 +41,4 @@ export function HabitToday({ habits, doneByDay, today }: { habits: Habit[]; done
       )}
     </section>
   );
-}
-
-/** Chưa theo dõi thói quen nào: thêm ngay tại đây. */
-function AddFirst({ today }: { today: string }) {
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  const input = useRef<HTMLInputElement>(null);
-
-  function submit() {
-    const text = name.trim();
-    setError(null);
-    input.current?.focus();
-    start(async () => {
-      const res = await reach(() => addHabitAction(monthOf(today), text));
-      if (!res.ok) return setError(res.error);
-      setName("");
-      undoToast(`Đã thêm thói quen “${text}”`, async () => {
-        const undo = await reach(() => deleteHabitAction(res.id));
-        if (!undo.ok) toast.error(`Chưa hoàn tác được. ${undo.error}`);
-      });
-    });
-  }
-
-  return <AddLine label="Thêm thói quen" value={name} onChange={setName} onSubmit={submit} pending={pending} error={error} maxLength={MAX_HABIT_NAME} inputRef={input} />;
 }

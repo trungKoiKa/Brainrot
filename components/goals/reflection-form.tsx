@@ -12,11 +12,10 @@ import { MentionTextarea } from "@/components/links/mention-textarea";
 import type { Level } from "@/lib/period";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { MAX_MOTTO, REFLECTION_QUESTIONS, type Reflection, type ReflectionFields } from "@/lib/reflections";
-import { readJson, writeJson } from "@/lib/local-store";
+import { reach } from "@/lib/reach";
+import { readJson, reflectionDraftKey, writeJson } from "@/lib/local-store";
 
 const EMPTY: ReflectionFields = { wentWell: "", lesson: "", grateful: "", nextFocus: "", motto: "" };
-
-const draftKey = (level: Level, periodKey: string) => `reflection-draft:${level}:${periodKey}`;
 
 /** Bản nháp đang gõ (SPEC.md mục 5.3): lưu trong trình duyệt theo kỳ, hỏng/tắt lưu trữ thì bỏ qua. */
 const asDraft = (v: unknown): ReflectionFields | null =>
@@ -26,7 +25,7 @@ const writeDraft = (key: string, v: ReflectionFields | null) => writeJson(key, v
 const same = (a: ReflectionFields, b: ReflectionFields) => (Object.keys(EMPTY) as (keyof ReflectionFields)[]).every((k) => a[k] === b[k]);
 
 /** "Nhìn lại tuần này": một dòng ở cuối trang, bấm mới mở ra. */
-export function ReflectionBlock({ level, periodKey, name, initial }: { level: Level; periodKey: string; /** "tuần này", "tháng 11" */ name: string; initial: Reflection | null }) {
+export function ReflectionBlock({ userId, level, periodKey, name, initial }: { userId: string; level: Level; periodKey: string; /** "tuần này", "tháng 11" */ name: string; initial: Reflection | null }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
@@ -37,7 +36,7 @@ export function ReflectionBlock({ level, periodKey, name, initial }: { level: Le
       </button>
       <div id={id} hidden={!open} className="pt-1 pb-6 md:pl-11">
         {/* key theo bản ghi → lưu lần đầu xong thì form nạp lại từ server */}
-        {open && <ReflectionForm key={initial?.id ?? "new"} level={level} periodKey={periodKey} initial={initial} />}
+        {open && <ReflectionForm key={initial?.id ?? "new"} userId={userId} level={level} periodKey={periodKey} initial={initial} />}
       </div>
     </section>
   );
@@ -47,9 +46,9 @@ export function ReflectionBlock({ level, periodKey, name, initial }: { level: Le
  * Hai câu, thêm châm ngôn ở cấp Năm. 1 bản ghi / kỳ: đã có thì hiện sẵn, lưu = cập nhật. `values` luôn đủ mọi trường, kể
  * cả hai câu cũ không còn hỏi, nên lưu lại không làm mất câu trả lời cũ. Lỗi thì chữ đã gõ vẫn còn.
  */
-function ReflectionForm({ level, periodKey, initial }: { level: Level; periodKey: string; initial: ReflectionFields | null }) {
+function ReflectionForm({ userId, level, periodKey, initial }: { userId: string; level: Level; periodKey: string; initial: ReflectionFields | null }) {
   const saved = initial ?? EMPTY;
-  const storeKey = draftKey(level, periodKey);
+  const storeKey = reflectionDraftKey(userId, level, periodKey);
   const [values, setValues] = useState<ReflectionFields>(saved);
   const [restored, setRestored] = useState(false);
   // Đã có bản lưu → xem câu trả lời, bấm "Sửa" mới mở ô nhập; lưu xong quay về chế độ xem
@@ -115,7 +114,7 @@ function ReflectionForm({ level, periodKey, initial }: { level: Level; periodKey
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const res = await saveReflectionAction(level, periodKey, values);
+          const res = await reach(() => saveReflectionAction(level, periodKey, values));
           if (res.ok) {
             writeDraft(storeKey, null);
             setRestored(false);

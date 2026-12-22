@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createUser, newUsersToday } from "@/lib/db/account";
 import { getDb, isDbConfigured } from "@/lib/db/client";
-import { MAX_SIGN_UPS_PER_DAY, MAX_SIGN_UPS_PER_HOUR, recentFailures, recordFailure, signUpKey } from "@/lib/db/login-throttle";
+import { MAX_SIGN_UPS_PER_DAY, MAX_SIGN_UPS_PER_HOUR, MAX_SIGN_UPS_PER_NETWORK_DAY, clientIp, recentFailures, signUpKey, takeTurn } from "@/lib/db/login-throttle";
 import { safeNextPath } from "@/lib/next-path";
 import { hashPassword } from "@/lib/password";
 import { startSession } from "@/lib/session";
@@ -40,13 +40,11 @@ export async function signUp(_prev: SignUpState, form: FormData): Promise<SignUp
   let userId: string | null;
   try {
     const db = getDb();
-    const h = await headers();
-    const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "";
-    const key = signUpKey(ip, secret);
-    const [mine, all] = await Promise.all([recentFailures(db, key, 60), newUsersToday(db)]);
-    if (mine >= MAX_SIGN_UPS_PER_HOUR || all >= MAX_SIGN_UPS_PER_DAY) return { email, error: "Đang có quá nhiều người đăng ký. Thử lại sau một giờ nhé." };
+    const key = signUpKey(clientIp(await headers()), secret);
+    const [mine, all] = await Promise.all([recentFailures(db, key, 24 * 60), newUsersToday(db)]);
+    if (mine >= MAX_SIGN_UPS_PER_NETWORK_DAY || all >= MAX_SIGN_UPS_PER_DAY) return { email, error: "Hôm nay có quá nhiều người đăng ký. Mai bạn thử lại nhé." };
     // Tính cả lần trùng email, để không dò được hàng loạt email nào đã có tài khoản
-    await recordFailure(db, key);
+    if (!(await takeTurn(db, key, MAX_SIGN_UPS_PER_HOUR, 60))) return { email, error: "Đang có quá nhiều người đăng ký. Thử lại sau một giờ nhé." };
     userId = await createUser(db, { email, passwordHash: await hashPassword(password) });
   } catch (e) {
     console.error("signUp failed:", e instanceof Error ? e.message : e);

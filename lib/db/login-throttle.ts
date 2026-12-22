@@ -22,6 +22,16 @@ export async function recentFailures(db: Db, email: string, minutes = WINDOW_MIN
 
 export const isLocked = (failures: number) => failures >= MAX_FAILURES;
 
+/**
+ * Ghi một lượt của `key` rồi mới đếm lại, để nhiều yêu cầu gửi cùng lúc không cùng lọt qua. Trả false nếu đã quá `max`
+ * lượt trong `minutes` phút; đang bị chặn thì không ghi thêm, nên thử lại không kéo dài thời gian chờ.
+ */
+export async function takeTurn(db: Db, key: string, max: number, minutes = WINDOW_MINUTES): Promise<boolean> {
+  if ((await recentFailures(db, key, minutes)) >= max) return false;
+  await recordFailure(db, key);
+  return (await recentFailures(db, key, minutes)) <= max;
+}
+
 /** Ghi một lần sai; dọn luôn các bản ghi quá 1 ngày để bảng không phình. */
 export async function recordFailure(db: Db, email: string): Promise<void> {
   await db.insert(loginAttempts).values({ email: email.slice(0, 200) });
@@ -35,6 +45,16 @@ export async function clearFailures(db: Db, email: string): Promise<void> {
 
 // Đăng ký (SPEC.md mục 4): dùng chung bảng này, khoá là địa chỉ mạng đã băm (không lưu IP thật).
 export const MAX_SIGN_UPS_PER_HOUR = 10;
+/** Của một mạng trong 24 giờ */
+export const MAX_SIGN_UPS_PER_NETWORK_DAY = 30;
+/** Của cả trang trong 24 giờ */
 export const MAX_SIGN_UPS_PER_DAY = 300;
+/** Số lần đăng nhập sai của một mạng trong 15 phút, dù thử bao nhiêu email */
+export const MAX_FAILURES_PER_NETWORK = 30;
 
-export const signUpKey = (ip: string, secret: string) => `signup:${createHmac("sha256", secret).update(ip).digest("base64url").slice(0, 32)}`;
+const networkKey = (what: string) => (ip: string, secret: string) => `${what}:${createHmac("sha256", secret).update(ip).digest("base64url").slice(0, 32)}`;
+export const signUpKey = networkKey("signup");
+export const loginKey = networkKey("login");
+
+/** Địa chỉ mạng của người gửi, do Vercel điền. */
+export const clientIp = (h: Headers) => h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "";

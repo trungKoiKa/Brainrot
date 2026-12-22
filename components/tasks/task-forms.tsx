@@ -36,7 +36,8 @@ export function NewTaskForm({ today, project = "" }: { today: string; /** Đang 
       setError(null);
       const res = await reach(() => createTaskAction({}, form));
       if (!res.ok) return setError(res.message ?? "Chưa thêm được việc.");
-      setTitle("");
+      // Đã gõ việc tiếp theo trong lúc chờ thì giữ lại
+      setTitle((now) => (now.trim() === text ? "" : now));
       const id = "id" in res ? res.id : undefined;
       undoToast(
         `Đã thêm “${text}”, ${{ today: "hôm nay", tomorrow: "ngày mai", later: "để sau", other: `ngày ${formatDay(day, true)}` }[when]}`,

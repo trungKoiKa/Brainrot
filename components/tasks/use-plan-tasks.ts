@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { completeTask, planTaskAction, reopenTaskAction } from "@/app/actions/tasks";
+import { completeTask, planTaskAction, reopenTaskAction, setTopAction } from "@/app/actions/tasks";
 import { workdayVN } from "@/lib/date";
 import type { Task } from "@/lib/types";
 import { reach } from "@/lib/reach";
@@ -50,10 +50,10 @@ export function usePlanTasks(initial: Task[]) {
       run({ id: t.id, status, doneOn: null }, () => reopenTaskAction(t.id, status), `Chưa mở lại được “${t.title}”.`);
     },
     // Dời sang ngày khác thì mất sao "3 việc" (SPEC.md mục 12.1); server giữ sao của ngày đã qua
-    plan: (t: Task, day: string | null) =>
+    plan: (t: Task, day: string | null, top = false) =>
       run(
-        { id: t.id, plannedOn: day, ...(t.topOn && t.topOn !== day && { topOn: null }) },
-        () => planTaskAction(t.id, day),
+        { id: t.id, plannedOn: day, ...(top ? { topOn: day } : t.topOn && t.topOn !== day && { topOn: null }) },
+        () => (top ? setTopAction(t.id, day) : planTaskAction(t.id, day)),
         `Chưa đổi được ngày làm của “${t.title}”.`,
       ),
   };

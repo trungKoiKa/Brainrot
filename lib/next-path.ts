@@ -19,6 +19,8 @@ export function safeNextPath(next: unknown): string {
   }
   if (url.origin !== BASE) return HOME_PATH;
   const path = url.pathname + url.search;
+  // Rút gọn "." và ".." có thể làm lộ ra "//evil.com" (vd. "/.//evil.com") → kiểm lại sau khi phân tích
+  if (path.startsWith("//")) return HOME_PATH;
   if (path === "/" || path.startsWith("/login") || path.startsWith("/signup")) return HOME_PATH;
   return path;
 }

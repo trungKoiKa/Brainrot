@@ -41,8 +41,9 @@ export function NewNoteForm({ field, onError }: { /** Lĩnh vực đang lọc, "
       const res = await reach(() => createNoteAction({}, form));
       if (!res.ok) return setError(res.error ?? "Chưa thêm được.");
       const added = res.id;
-      setTitle("");
-      setSummary("");
+      // Đã gõ ghi chú tiếp theo trong lúc chờ thì giữ lại
+      setTitle((now) => (now === title ? "" : now));
+      setSummary((now) => (now === summary ? "" : now));
       titleRef.current?.focus();
       undoToast(
         `Đã thêm “${title.trim()}”.`,

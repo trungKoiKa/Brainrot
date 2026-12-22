@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { logInHref } from "@/lib/next-path";
+import { reach } from "@/lib/reach";
 import { signUp, type SignUpState } from "./actions";
 
 export function SignUpForm({ next }: { next: string }) {
-  const [state, action, pending] = useActionState<SignUpState, FormData>(signUp, {});
+  const [state, action, pending] = useActionState<SignUpState, FormData>((prev, form) => reach(() => signUp(prev, form)), {});
   // Giữ mật khẩu đã gõ khi chỉ sai email: form tự xoá ô không kiểm soát sau mỗi lần gửi
   const [password, setPassword] = useState("");
   useEffect(() => {

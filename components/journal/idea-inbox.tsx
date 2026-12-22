@@ -34,10 +34,11 @@ export function IdeaInbox({ ideas: initial, today }: { ideas: Idea[]; today: str
     startAdd(async () => {
       setAddError(null);
       const form = new FormData();
-      form.set("idea", draft);
+      const text = draft.trim();
+      form.set("idea", text);
       const res = await reach(() => addIdeaAction({}, form));
       if (!res.ok) return setAddError(res.message ?? "Chưa thêm được.");
-      setDraft("");
+      setDraft((now) => (now.trim() === text ? "" : now));
       input.current?.focus();
     });
 

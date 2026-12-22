@@ -41,6 +41,8 @@ export type ItemDetail = {
   goal?: Goal;
   habit?: Habit;
   log?: DailyLog | null;
+  /** Người đang xem, do /api/item điền: để tìm đúng bản nháp nhật ký của họ trong trình duyệt */
+  owner?: string;
   day?: string;
   /** Ngày: từng dòng "Học được" kèm ghi chú đã lưu từ dòng đó */
   learned?: { line: string; noteId: string | null }[];

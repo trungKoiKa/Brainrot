@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import type { LogText } from "@/lib/journal";
 import { openItem } from "@/lib/links/open";
 import { itemRef } from "@/lib/links/types";
-import { readJson, writeJson } from "@/lib/local-store";
+import { logDraftKey, readJson, writeJson } from "@/lib/local-store";
 import { reach } from "@/lib/reach";
 import { LogFields, isBlank } from "./log-fields";
 
@@ -25,15 +25,15 @@ const asLog = (v: unknown): LogText | null => {
 };
 
 /** Ô viết của hôm nay. Nút Lưu chỉ hiện khi có chữ chưa lưu. */
-export function TodayLog({ day, log }: { day: string; log: LogText | null }) {
+export function TodayLog({ userId, day, log }: { userId: string; day: string; log: LogText | null }) {
   const server = log ?? EMPTY;
-  // Bản nháp dùng chung khoá với ô nhật ký ở Hôm nay, nên gõ dở bên nào cũng còn
-  const draftKey = `daily-log-draft:${day}`;
+  // Trang Nhật ký và Hôm nay dùng chung ô này và chung khoá, nên gõ dở bên nào cũng còn
+  const draftKey = logDraftKey(userId, day);
   const box = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<LogText>(server);
   const [base, setBase] = useState<LogText>(server);
   const [restored, setRestored] = useState(false);
-  // Nhật ký vừa đổi ở nơi khác (ngăn chi tiết, Hôm nay): lấy bản mới, trừ khi ở đây đang gõ dở
+  // Nhật ký vừa đổi ở nơi khác (ngăn chi tiết): lấy bản mới, trừ khi ở đây đang gõ dở
   if (!same(base, server)) {
     setBase(server);
     if (same(values, base)) setValues(server);
@@ -51,7 +51,7 @@ export function TodayLog({ day, log }: { day: string; log: LogText | null }) {
   const change = (key: keyof LogText, value: string) => {
     const next = { ...values, [key]: value };
     setValues(next);
-    writeJson(draftKey, same(next, server) ? null : { ...next, exercised: false });
+    writeJson(draftKey, same(next, server) ? null : next);
   };
   const [state, action, pending] = useActionState(async (prev: CaptureState, form: FormData): Promise<CaptureState> => {
     const next = await reach(() => saveDailyLogAction(prev, form));

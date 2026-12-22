@@ -5,7 +5,8 @@ export const MAX_EMAIL = 200;
 /** Chặn chuỗi quá dài vì mỗi lần băm mật khẩu tốn CPU */
 export const MAX_PASSWORD = 200;
 
-export const cleanEmail = (raw: unknown) => String(raw ?? "").trim().toLowerCase();
+/** Bỏ cả ký tự không nhìn thấy (dán từ nơi khác) để lần sau gõ tay vẫn khớp. */
+export const cleanEmail = (raw: unknown) => String(raw ?? "").normalize("NFKC").replace(/\p{Cf}/gu, "").trim().toLowerCase();
 
 // Các mật khẩu bị đoán đầu tiên; so sau khi bỏ hoa thường
 const COMMON = new Set([

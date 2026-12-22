@@ -42,6 +42,7 @@ async function TodayContent() {
   return (
     <FirstSteps userId={userId} empty={!tasks.length && !allHabits.length && !goals.length} today={today}>
       <TodayBoard
+        userId={userId}
         countdown={countdown(profile.target, today)}
         today={today}
         evening={isEveningVN(now)}

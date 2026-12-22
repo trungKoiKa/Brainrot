@@ -17,6 +17,7 @@ import { getAllDailyLogs, getHabits, getIdeas, getKnowledge, getTasks } from "@/
 import { buildJournal, dayName, daySummary, firstDay, oldestMonth, weekdayName, type JournalDay } from "@/lib/journal";
 import { itemRef } from "@/lib/links/types";
 import { monthLabel, monthOf, shiftMonth } from "@/lib/period";
+import { requireUserId } from "@/lib/session";
 
 export async function generateMetadata({ searchParams }: PageProps<"/journal">): Promise<Metadata> {
   return { title: (await searchParams).tab === "ideas" ? "Ý tưởng" : "Nhật ký" };
@@ -55,7 +56,7 @@ async function Content({ searchParams }: Pick<PageProps<"/journal">, "searchPara
   const today = workdayVN();
   if (tab === "ideas") return <IdeaInbox ideas={await getIdeas()} today={today} />;
 
-  const [logs, tasks, habits, notes] = await Promise.all([getAllDailyLogs(), getTasks(), getHabits(), getKnowledge()]);
+  const [userId, logs, tasks, habits, notes] = await Promise.all([requireUserId(), getAllDailyLogs(), getTasks(), getHabits(), getKnowledge()]);
   const first = firstDay(logs, tasks, notes);
   const oldest = oldestMonth(month, today, first);
   const entries = buildJournal({ from: `${oldest}-01`, to: today, logs, tasks, habits, notes, always: today });
@@ -72,7 +73,7 @@ async function Content({ searchParams }: Pick<PageProps<"/journal">, "searchPara
     <>
       <div id={today} className="scroll-mt-4">
         <MarginSection mark={dayNumber(today)} note="Hôm nay" tone="day" label={`Hôm nay, ${weekdayName(today)} ${formatDay(today)}`} className="pt-0! md:pt-0!">
-          <TodayLog key={today} day={today} log={now?.log ?? null} />
+          <TodayLog key={today} userId={userId} day={today} log={now?.log ?? null} />
           {now && <Summary entry={now} />}
         </MarginSection>
       </div>

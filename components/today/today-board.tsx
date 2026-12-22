@@ -15,6 +15,7 @@ import { TEXT_ACTION } from "./text-action";
 import { TODAY_GRID, WORK_COLUMN } from "./today-skeleton";
 
 export function TodayBoard({
+  userId,
   countdown,
   today,
   evening,
@@ -24,6 +25,7 @@ export function TodayBoard({
   habits,
   doneByDay,
 }: {
+  userId: string;
   /** "Còn 26 ngày tới sinh nhật mẹ"; null = không hiện */
   countdown: string | null;
   today: string;
@@ -48,7 +50,7 @@ export function TodayBoard({
         {board.error && <ErrorNotice message={board.error} onDismiss={board.dismissError} />}
         <TodayPlan today={today} board={board} goalTitles={goalTitles} />
         {evening ? (
-          <EndOfDay today={today} todayLog={todayLog} tasks={board.tasks} onPlan={board.plan} />
+          <EndOfDay userId={userId} today={today} todayLog={todayLog} tasks={board.tasks} onPlan={board.plan} />
         ) : (
           <div className="mt-2 flex flex-wrap gap-x-7">
             <Link href="/tasks" className={TEXT_ACTION}>

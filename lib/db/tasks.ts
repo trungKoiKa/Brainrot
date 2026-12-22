@@ -149,8 +149,6 @@ export async function patchTask(db: Db, userId: string, id: string, { title, not
   if (title !== undefined) await followRename(db, userId, old.title, title);
 }
 
-// ---------- Daily Log, thói quen, ý tưởng ----------
-
 /** Ảnh chụp một task để hoàn tác xoá (SPEC.md mục 3): chèn lại **đúng id**, giữ cả liên kết mục tiêu. */
 export type TaskSnapshot = {
   id: string;
@@ -194,5 +192,3 @@ export async function restoreTask(db: Db, userId: string, s: TaskSnapshot): Prom
     if (mine.length) await db.insert(goalTasks).values(mine.map((g) => ({ goalId: g.id, taskId: s.id })));
   }
 }
-
-// ---------- Hồ sơ (Cài đặt, SPEC.md mục 3) ----------

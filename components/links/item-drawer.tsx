@@ -3,6 +3,7 @@
 // Ngăn chi tiết (SPEC.md mục 13.1): `?xem=<loại>:<id>` ở bất kỳ trang nào. Không khoá trang phía sau: bấm mục khác thì
 // ngăn đổi nội dung. Việc và mục tiêu tự lưu; ghi chú, nhật ký đang sửa dở mà rời đi thì giữ lại form và hỏi.
 
+import { reach } from "@/lib/reach";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { XIcon } from "lucide-react";
@@ -200,7 +201,7 @@ function Missing({ refId, status, retry }: { refId: ItemRef; status: number; ret
   async function create() {
     if (!name) return;
     setPending(true);
-    const res = await quickNoteAction({ title: name });
+    const res = await reach(() => quickNoteAction({ title: name }));
     setPending(false);
     if (res.ok) openItem(itemRef("note", res.id));
     else setError(res.error);

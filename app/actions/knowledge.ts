@@ -3,7 +3,7 @@
 import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-db";
 import { createField, createNote, deleteField, deleteNote, renameField, restoreNote, updateNote, type NoteSnapshot } from "@/lib/db/knowledge";
 import { isDay, isId } from "@/lib/ids";
-import { KNOWLEDGE_LEVELS, MAX_FIELD_NAME, MAX_NOTE_TITLE, MAX_RELATED, cleanFieldName, cleanSourceUrl, parseNote } from "@/lib/knowledge";
+import { KNOWLEDGE_LEVELS, MAX_FIELD_NAME, MAX_NOTE_TITLE, MAX_RELATED_STORED, cleanFieldName, cleanSourceUrl, parseNote } from "@/lib/knowledge";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
 
@@ -88,7 +88,7 @@ export async function restoreNoteAction(snapshot: NoteSnapshot): Promise<NoteRes
     typeof s.createdTime === "string" &&
     !Number.isNaN(Date.parse(s.createdTime)) &&
     Array.isArray(s.related) &&
-    s.related.length <= MAX_RELATED &&
+    s.related.length <= MAX_RELATED_STORED &&
     s.related.every(isId);
   if (!valid) return INVALID;
   return okOnly(await runWrite("restoreNote", (db, userId) => restoreNote(db, userId, s as NoteSnapshot)));

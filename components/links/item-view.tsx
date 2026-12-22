@@ -145,7 +145,7 @@ export function ItemView({
           {note ? (
             <EditNoteForm note={note} fields={detail.options.fields} others={detail.options.notes} onClose={onDone} />
           ) : day ? (
-            <DayLogForm day={day} today={day === workdayVN()} log={detail.log ?? null} onClose={onDone} reload={reload} />
+            <DayLogForm owner={detail.owner} day={day} today={day === workdayVN()} log={detail.log ?? null} onClose={onDone} reload={reload} />
           ) : null}
         </div>
       ) : (

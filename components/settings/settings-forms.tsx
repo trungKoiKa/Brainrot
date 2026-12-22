@@ -20,6 +20,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { PasswordInput } from "@/components/password-input";
 import { TextTabs } from "@/components/text-tabs";
 import { Input } from "@/components/ui/input";
+import { reach } from "@/lib/reach";
 import { applyPage, storeTheme, type Theme } from "@/lib/theme";
 
 // Trùng MIN_PASSWORD_LENGTH ở lib/password.ts (file đó dùng node:crypto nên không import vào bundle trình duyệt)
@@ -45,7 +46,7 @@ export function SettingRow({ title, value, children }: { title: string; value?: 
 
 /** Tên hiển thị ở góc phải trên. */
 export function ProfileForm({ name }: { name: string }) {
-  const [state, action, pending] = useActionState<AccountState, FormData>(updateProfileAction, {});
+  const [state, action, pending] = useActionState<AccountState, FormData>((prev, form) => reach(() => updateProfileAction(prev, form)), {});
   return (
     <form action={action} className="max-w-md space-y-2">
       <div className="flex gap-2">
@@ -92,7 +93,7 @@ export function ThemeChoice() {
 
 /** Đếm ngược tới một ngày, hiện ở đầu trang Hôm nay. */
 export function CountdownForm({ date: saved, label: savedLabel }: { date: string; label: string }) {
-  const [state, action, pending] = useActionState<AccountState, FormData>(updateCountdownAction, {});
+  const [state, action, pending] = useActionState<AccountState, FormData>((prev, form) => reach(() => updateCountdownAction(prev, form)), {});
   const [date, setDate] = useState(saved);
   return (
     <form action={action} className="max-w-sm space-y-4">
@@ -130,7 +131,7 @@ const EMPTY_PASSWORDS = { current: "", next: "", confirm: "" };
 export function PasswordForm() {
   const [v, setV] = useState(EMPTY_PASSWORDS);
   const [state, action, pending] = useActionState<AccountState, FormData>(async (prev, form) => {
-    const res = await changePasswordAction(prev, form);
+    const res = await reach(() => changePasswordAction(prev, form));
     if (res.ok) setV(EMPTY_PASSWORDS);
     return res;
   }, {});
@@ -210,7 +211,7 @@ function NameListManager({
   renameAction: (id: string, name: string) => Promise<ListState>;
   deleteAction: (id: string) => Promise<ListState>;
 }) {
-  const [state, action, pending] = useActionState<ListState, FormData>(createAction, {});
+  const [state, action, pending] = useActionState<ListState, FormData>((prev, form) => reach(() => createAction(prev, form)), {});
   const [note, setNote] = useState<ListState>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -218,7 +219,7 @@ function NameListManager({
 
   const run = (fn: () => Promise<ListState>) =>
     startTransition(async () => {
-      setNote(await fn());
+      setNote(await reach(fn));
     });
 
   return (
@@ -331,7 +332,7 @@ export function FieldManager({ fields }: { fields: { id: string; name: string; n
 
 /** Xoá tài khoản + toàn bộ dữ liệu: gõ lại email và nhập mật khẩu; không hoàn tác được (SPEC.md mục 4C). */
 export function DeleteAccountForm() {
-  const [state, action, pending] = useActionState<AccountState, FormData>(deleteAccountAction, {});
+  const [state, action, pending] = useActionState<AccountState, FormData>((prev, form) => reach(() => deleteAccountAction(prev, form)), {});
   return (
     <form action={action} className="max-w-sm space-y-4">
       <p className="text-muted-foreground">

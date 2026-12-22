@@ -1,13 +1,15 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb, isDbConfigured } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { verifyPassword } from "@/lib/password";
 import { safeNextPath } from "@/lib/next-path";
 import { startSession } from "@/lib/session";
-import { WINDOW_MINUTES, clearFailures, isLocked, recentFailures, recordFailure } from "@/lib/db/login-throttle";
+import { MAX_FAILURES, MAX_FAILURES_PER_NETWORK, WINDOW_MINUTES, clearFailures, clientIp, loginKey, recentFailures, recordFailure, takeTurn } from "@/lib/db/login-throttle";
+import { cleanEmail } from "@/lib/sign-up";
 
 /** `email` trả lại để ô email không bị xoá khi sai (rà soát A2). */
 export type LoginState = { error?: string; email?: string };
@@ -16,10 +18,11 @@ export type LoginState = { error?: string; email?: string };
 const DUMMY_HASH = "scrypt$AAAAAAAAAAAAAAAAAAAAAA==$" + "A".repeat(86) + "==";
 
 export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const email = cleanEmail(formData.get("email"));
   const password = String(formData.get("password") ?? "");
 
-  if (!isDbConfigured() || !process.env.AUTH_SECRET) {
+  const secret = process.env.AUTH_SECRET;
+  if (!isDbConfigured() || !secret) {
     console.error("login: thiếu biến môi trường DATABASE_URL hoặc AUTH_SECRET");
     return { email, error: "Trang web chưa sẵn sàng. Bạn báo người quản lý giúp nhé." };
   }
@@ -27,10 +30,12 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   let userId: string | null = null;
   const db = getDb();
   // Khoá tạm sau nhiều lần sai (SPEC.md mục 4C). Lỗi bảng/kết nối ở bước này thì bỏ qua (mở) để không khoá cả ứng dụng.
+  // Lượt này được ghi trước khi kiểm mật khẩu, đúng thì xoá, nên gửi nhiều yêu cầu cùng lúc cũng không lách được.
   let locked = false;
+  const network = loginKey(clientIp(await headers()), secret);
   if (email) {
     try {
-      locked = isLocked(await recentFailures(db, email));
+      locked = (await recentFailures(db, network)) >= MAX_FAILURES_PER_NETWORK || !(await takeTurn(db, email, MAX_FAILURES));
     } catch (e) {
       console.error("throttle check failed:", e instanceof Error ? e.message : e);
     }
@@ -52,7 +57,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   if (!userId) {
     if (email) {
       try {
-        await recordFailure(db, email);
+        await recordFailure(db, network);
       } catch (e) {
         console.error("record failure failed:", e instanceof Error ? e.message : e);
       }

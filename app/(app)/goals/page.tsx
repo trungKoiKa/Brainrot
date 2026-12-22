@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { goalMark } from "@/components/goals/goal-mark";
 import { GoalPanel, type GoalItem } from "@/components/goals/goal-panel";
+import { requireUserId } from "@/lib/session";
 import { ReflectionBlock } from "@/components/goals/reflection-form";
 import { LinkTabs, PeriodHeader } from "@/components/period-nav";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -59,7 +60,7 @@ async function GoalsContent({ searchParams }: Pick<PageProps<"/goals">, "searchP
   const period = (typeof params.period === "string" && parsePeriod(level, params.period)) || current;
   const isCurrent = period.key === current.key;
 
-  const [all, habits, reflections, tasks] = await Promise.all([getGoals(), getHabits(), getReflections(), getTasks()]);
+  const [userId, all, habits, reflections, tasks] = await Promise.all([requireUserId(), getGoals(), getHabits(), getReflections(), getTasks()]);
 
   // Mục tiêu của kỳ, mục tiêu nhỏ hơn, và con của chúng (để biết mục tiêu nhỏ hơn đã tới đâu)
   const named = all.filter((g) => g.title.trim());
@@ -133,7 +134,7 @@ async function GoalsContent({ searchParams }: Pick<PageProps<"/goals">, "searchP
         }
         carryTo={past ? periodTitle(shiftPeriod(period, 1), today).toLowerCase() : null}
         // Có gì để nhìn lại mới hiện: kỳ đã bắt đầu và có mục tiêu, kỳ đã qua, hoặc đã viết rồi
-        footer={(reflection || past || (period.start <= today && mine.length > 0)) && <ReflectionBlock key="reflection" level={level} periodKey={period.key} name={name} initial={reflection} />}
+        footer={(reflection || past || (period.start <= today && mine.length > 0)) && <ReflectionBlock key="reflection" userId={userId} level={level} periodKey={period.key} name={name} initial={reflection} />}
       />
     </>
   );

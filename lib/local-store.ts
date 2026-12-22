@@ -11,6 +11,10 @@ export function readJson<T>(key: string, check: (v: unknown) => T | null): T | n
   }
 }
 
+/** Khoá bản nháp luôn kèm người dùng: máy dùng chung thì người sau không thấy chữ người trước viết dở. */
+export const logDraftKey = (userId: string, day: string) => `daily-log-draft:${userId}:${day}`;
+export const reflectionDraftKey = (userId: string, level: string, period: string) => `reflection-draft:${userId}:${level}:${period}`;
+
 /** Ghi JSON; `null` = xoá khoá. */
 export function writeJson(key: string, value: unknown) {
   try {

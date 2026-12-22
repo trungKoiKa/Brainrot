@@ -6,12 +6,12 @@ import { useState, useTransition } from "react";
 import { saveDailyLogAction } from "@/app/actions/capture";
 import { LogFields, isBlank } from "@/components/journal/log-fields";
 import { Button } from "@/components/ui/button";
-import { writeJson } from "@/lib/local-store";
+import { logDraftKey, writeJson } from "@/lib/local-store";
 import type { LogText } from "@/lib/journal";
 import type { DailyLog } from "@/lib/types";
 import { reach } from "@/lib/reach";
 
-export function DayLogForm({ day, log, today, onClose, reload }: { day: string; log: DailyLog | null; today: boolean; onClose: () => void; reload: () => Promise<void> }) {
+export function DayLogForm({ owner, day, log, today, onClose, reload }: { owner?: string; day: string; log: DailyLog | null; today: boolean; onClose: () => void; reload: () => Promise<void> }) {
   const saved: LogText = { done: log?.done ?? "", dropped: log?.dropped ?? "", learned: log?.learned ?? "" };
   const [values, setValues] = useState(saved);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +25,7 @@ export function DayLogForm({ day, log, today, onClose, reload }: { day: string; 
       for (const [key, value] of Object.entries(values)) form.set(key, value);
       const res = await reach(() => saveDailyLogAction({}, form));
       if (!res.ok) return setError(res.message ?? "Chưa lưu được.");
-      writeJson(`daily-log-draft:${day}`, null); // bản nháp cũ của ngày này ở trang Nhật ký không còn đúng nữa
+      if (owner) writeJson(logDraftKey(owner, day), null); // bản nháp cũ của ngày này ở trang Nhật ký không còn đúng nữa
       await reload();
       onClose();
     });

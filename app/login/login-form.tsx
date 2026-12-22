@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/password-input";
+import { reach } from "@/lib/reach";
 import { login, type LoginState } from "./actions";
 
 export function LoginForm({ next }: { next: string }) {
-  const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
+  const [state, action, pending] = useActionState<LoginState, FormData>((prev, form) => reach(() => login(prev, form)), {});
 
   return (
     <form action={action}>

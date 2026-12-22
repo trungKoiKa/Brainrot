@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "./client";
 import { createUser, newUsersToday } from "./account";
-import { clearFailures, isLocked, MAX_FAILURES, recentFailures, recordFailure, signUpKey } from "./login-throttle";
+import { clearFailures, isLocked, MAX_FAILURES, recentFailures, recordFailure, signUpKey, takeTurn } from "./login-throttle";
 import { loginAttempts } from "./schema";
 import { createTestDb } from "./test-db";
 
@@ -24,6 +24,16 @@ describe("chống dò mật khẩu", () => {
     expect(isLocked(await recentFailures(db, "b@example.com"))).toBe(false);
     await clearFailures(db, "a@example.com");
     expect(await recentFailures(db, "a@example.com")).toBe(0);
+  });
+
+  it("gửi cùng lúc nhiều lượt cũng không quá số cho phép; đang bị chặn thì không ghi thêm", async () => {
+    const turns = await Promise.all(Array.from({ length: 12 }, () => takeTurn(db, "e@example.com", 5)));
+    expect(turns.filter(Boolean).length).toBeLessThanOrEqual(5);
+    const n = await recentFailures(db, "e@example.com");
+    expect(await takeTurn(db, "e@example.com", 5)).toBe(false);
+    expect(await recentFailures(db, "e@example.com")).toBe(n);
+    for (let i = 0; i < 5; i++) expect(await takeTurn(db, "f@example.com", 5)).toBe(true);
+    expect(await takeTurn(db, "f@example.com", 5)).toBe(false);
   });
 
   it("lần sai cũ hơn cửa sổ không tính; bản ghi quá 1 ngày bị dọn", async () => {

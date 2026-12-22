@@ -49,8 +49,6 @@ export async function setPasswordHash(db: Db, userId: string, hash: string): Pro
   if (!res.length) throw new Error("Không tìm thấy tài khoản");
 }
 
-// ---------- Dự án (Cài đặt, SPEC.md mục 3B) ----------
-
 /** Xoá người dùng; mọi bảng dữ liệu có ON DELETE CASCADE nên đi theo. */
 export async function deleteUser(db: Db, userId: string): Promise<void> {
   const res = await db.delete(users).where(eq(users.id, userId)).returning({ id: users.id });

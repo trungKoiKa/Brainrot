@@ -109,7 +109,7 @@ export function AddGoal({ level, periodKey, name, up, habits }: { level: Level; 
         const linked = await reach(() => updateGoalAction(res.id, { habitId: habit, threshold }));
         if (!linked.ok) toast.error(`Đã thêm mục tiêu nhưng chưa gắn được thói quen. ${linked.error}`);
       }
-      setTitle("");
+      setTitle((now) => (now.trim() === text ? "" : now));
       setParent("");
       setHabit("");
       setNeed(String(DEFAULT_THRESHOLD));
@@ -142,10 +142,11 @@ export function AddTask({ openTasks, onNew, onPick }: { openTasks: Named[]; onNe
 
   async function save(call: () => Promise<string | null>) {
     if (pending) return;
+    const sent = text.trim();
     input.current?.focus();
     setPending(true);
     const failed = await call();
-    if (!failed) setText("");
+    if (!failed) setText((now) => (now.trim() === sent ? "" : now));
     setError(failed);
     setPending(false);
   }
