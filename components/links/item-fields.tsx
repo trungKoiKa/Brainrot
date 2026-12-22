@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { undoToast } from "@/components/undo-toast";
+import { retryToast, undoToast } from "@/components/undo-toast";
 import type { LinkRow } from "@/lib/links/types";
 import { reach } from "@/lib/reach";
 import { ItemLink } from "./item-link";
@@ -26,20 +26,6 @@ export const SavedContext = createContext<() => void>(() => {});
 /** `const saved = useSaved()`: gọi `saved()` mỗi khi một thay đổi đã lưu xong. Ô dùng `useDraft` thì tự gọi rồi. */
 export const useSaved = () => useContext(SavedContext);
 
-function retryLater(text: string, reason: string, write: (value: string) => Promise<Result>) {
-  toast.error(`Chưa lưu được “${text.slice(0, 60)}”. ${reason}`, {
-    duration: Infinity,
-    action: {
-      label: "Thử lại",
-      onClick: async () => {
-        const res = await reach(() => write(text));
-        if (res.ok) toast("Đã lưu.");
-        else retryLater(text, res.error, write);
-      },
-    },
-  });
-}
-
 const same = (a: string, b: string) => a.trim() === b.trim();
 
 /**
@@ -50,55 +36,64 @@ export function useDraft(saved: string, write: (value: string) => Promise<Result
   const [draft, setDraft] = useState(saved);
   const [base, setBase] = useState(saved);
   const [problem, setProblem] = useState<string | null>(null);
-  // Chữ vừa gửi đi mà bản mới chưa về: so với nó, để sửa lại trong lúc chờ vẫn được tính là chưa lưu
-  const [inFlight, setInFlight] = useState<string | null>(null);
-  // Bản mới từ server: đang gõ dở thì giữ chữ đang gõ
+  // Các chữ đã gửi mà bản mới chưa về, cũ trước mới sau. Gõ và lưu tiếp trong lúc chờ thì bản của lần trước về giữa chừng:
+  // bản đó cũ hơn chữ trong ô nên không được thay vào ô.
+  const [sent, setSent] = useState<string[]>([]);
   if (saved !== base) {
     setBase(saved);
-    setInFlight(null);
-    if (same(draft, inFlight ?? base) && !same(draft, saved)) setDraft(saved);
+    const at = sent.findLastIndex((v) => same(v, saved));
+    setSent(sent.slice(at < 0 ? sent.length : at + 1));
+    // Không phải chữ mình gửi (sửa ở chỗ khác, hoàn tác, server chuẩn hoá): nhận, trừ khi đang gõ dở
+    if (at < 0 && same(draft, sent.at(-1) ?? base)) setDraft(saved);
   }
-  const dirty = !same(draft, inFlight ?? saved);
-  const sent = useRef<string | null>(null);
+  const before = sent.at(-1) ?? saved;
+  const dirty = !same(draft, before);
+  const turn = useRef(0);
+  const sending = useRef<string | null>(null);
   const showSaved = useSaved();
   const alive = useRef(false);
 
   async function commit() {
-    if (!dirty || sent.current === draft) return;
-    sent.current = draft;
-    setInFlight(draft);
+    if (!dirty || sending.current === draft) return;
+    const mine = ++turn.current;
+    sending.current = draft;
+    setSent((list) => [...list, draft]);
     setProblem(null);
     const res = await reach(() => write(draft.trim()));
     if (res.ok) return void (alive.current && showSaved());
-    if (sent.current === draft) sent.current = null;
-    setInFlight(null);
+    setSent((list) => list.filter((v) => v !== draft));
+    // Đã gửi bản mới hơn, gồm cả chữ này: bản đó lỗi thì tự báo
+    if (mine !== turn.current) return;
     // Ngăn đã đóng: chữ chỉ còn ở đây, nên giữ câu báo tới khi lưu được
-    if (!alive.current) return retryLater(draft.trim(), res.error, write);
+    if (!alive.current) return retryToast(`Chưa lưu được “${draft.trim().slice(0, 60)}”.`, res.error, () => write(draft.trim()), "Đã lưu.");
     setProblem(res.error);
-    if (revert) setDraft(saved);
+    // Gõ thêm trong lúc chờ thì giữ chữ đang gõ
+    if (revert) setDraft((now) => (now === draft ? before : now));
   }
 
   const latest = useRef(commit);
   useEffect(() => {
     latest.current = commit;
+    sending.current = null; // `dirty` đã tính cả chữ vừa gửi
   });
   useEffect(() => {
-    sent.current = null;
-  }, [saved]);
-  useEffect(() => {
-    if (!idle || !dirty) return;
+    // Vừa lỗi thì chờ gõ tiếp, rời ô, có mạng lại hoặc bấm "Thử lại", không tự gửi lại liên tục
+    if (!idle || !dirty || problem) return;
     const timer = setTimeout(() => void latest.current(), idle);
     return () => clearTimeout(timer);
-  }, [idle, dirty, draft]);
+  }, [idle, dirty, draft, problem]);
   useEffect(() => {
     alive.current = true;
+    const flush = () => void latest.current();
     // Chuyển sang app khác hay đóng tab lúc đang gõ: lưu luôn
-    const onHide = () => document.visibilityState === "hidden" && void latest.current();
+    const onHide = () => document.visibilityState === "hidden" && flush();
     document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("online", flush);
     return () => {
       document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("online", flush);
       alive.current = false;
-      void latest.current();
+      flush();
     };
   }, []);
 

@@ -7,7 +7,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { XIcon } from "lucide-react";
 import { linkTaskAction, trashGoalAction } from "@/app/actions/goals";
-import { deleteNoteAction, patchNoteAction, quickNoteAction, restoreNoteAction } from "@/app/actions/knowledge";
+import { deleteNoteAction, quickNoteAction, relateNoteAction, restoreNoteAction } from "@/app/actions/knowledge";
 import { completeTask, reopenTaskAction } from "@/app/actions/tasks";
 import { ErrorNotice } from "@/components/error-notice";
 import { Button } from "@/components/ui/button";
@@ -81,8 +81,7 @@ export function ItemView({
   const linkTask = (taskId: string, goalId: string | null, before: string | null, message: string) =>
     run(() => linkTaskAction(taskId, goalId), () => undoable(message, () => linkTaskAction(taskId, before)));
 
-  const relate = (n: Knowledge, related: string[], message: string) =>
-    run(() => patchNoteAction(n.id, { related: related.join(",") }), () => undoable(message, () => patchNoteAction(n.id, { related: n.related.join(",") })));
+  const relate = (id: string, other: string, on: boolean, message: string) => run(() => relateNoteAction(id, other, on), () => undoable(message, () => relateNoteAction(id, other, !on)));
 
   /** Nút bỏ nối ở cuối dòng: việc khỏi mục tiêu, ghi chú khỏi ghi chú. Chỉ cho dòng nối thẳng, không cho dòng "Được nhắc tới". */
   function unlink(row: LinkRow, section: string): Unlink | undefined {
@@ -91,15 +90,15 @@ export function ItemView({
       return { label: "Bỏ khỏi mục tiêu", act: () => linkTask(id, null, goal.id, `Đã bỏ “${row.title}” khỏi mục tiêu`) };
     }
     if (note && section === "Ghi chú liên quan") {
-      return { label: "Bỏ nối", act: () => relate(note, note.related.filter((r) => r !== id), `Đã bỏ nối với “${row.title}”`) };
+      return { label: "Bỏ nối", act: () => relate(note.id, id, false, `Đã bỏ nối với “${row.title}”`) };
     }
   }
 
   const remove = (call: () => Promise<Result>, undo: () => Promise<Result>) =>
     run(call, () => {
-      closeItem();
+      const closed = closeItem(detail.ref);
       undoable(`Đã xoá “${detail.title}”`, undo);
-      focusUndo();
+      if (closed) focusUndo();
     });
 
   const saveLine = (line: string) =>
@@ -180,8 +179,8 @@ export function ItemView({
           detail={detail}
           note={note}
           reload={reload}
-          onRelate={(n) => relate(note, [...note.related, n.id], `Đã nối với “${n.title}”`)}
-          onRemove={() => remove(() => deleteNoteAction(note.id), () => restoreNote(note))}
+          onRelate={(n) => relate(note.id, n.id, true, `Đã nối với “${n.title}”`)}
+          onRemove={(typed) => remove(() => deleteNoteAction(note.id), () => restoreNote({ ...note, ...typed }))}
           sections={sections}
         />
       </>

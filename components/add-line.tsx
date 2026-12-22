@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent, ReactNode, RefObject } from "react";
+import type { FormEvent, ReactNode, Ref } from "react";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -18,6 +18,7 @@ export function AddLine({
   error,
   maxLength,
   inputRef,
+  onFocusChange,
   id,
   button = "Thêm",
   onEnter,
@@ -34,7 +35,8 @@ export function AddLine({
   pending?: boolean;
   error?: string | null;
   maxLength?: number;
-  inputRef?: RefObject<HTMLInputElement | null>;
+  inputRef?: Ref<HTMLInputElement>;
+  onFocusChange?: (on: boolean) => void;
   id?: string;
   button?: string;
   /** Enter ở ô tên làm việc này thay vì thêm luôn (ghi chú: xuống ô nội dung) */
@@ -70,6 +72,8 @@ export function AddLine({
             if (has) onEnter();
           }}
           onChange={(e) => onChange(e.target.value)}
+          onFocus={() => onFocusChange?.(true)}
+          onBlur={() => onFocusChange?.(false)}
           className="h-13 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground placeholder:opacity-100"
         />
         {has && (

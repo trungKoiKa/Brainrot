@@ -2,7 +2,7 @@
 
 // Nhật ký của một ngày, viết và sửa trong ngăn chi tiết.
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { saveDailyLogAction } from "@/app/actions/capture";
 import { LogFields, isBlank } from "@/components/journal/log-fields";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,11 @@ export function DayLogForm({ owner, day, log, today, onClose, reload }: { owner?
   const [values, setValues] = useState(saved);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+
+  const now = useRef(values);
+  useEffect(() => {
+    now.current = values;
+  }, [values]);
 
   const write = (text: LogText) => {
     const form = new FormData();
@@ -36,7 +41,8 @@ export function DayLogForm({ owner, day, log, today, onClose, reload }: { owner?
         return back.ok ? { ok: true } : { ok: false, error: back.message ?? "" };
       });
       await reload();
-      onClose();
+      // Gõ thêm trong lúc lưu thì form ở lại, bấm Lưu lần nữa
+      if (now.current === values) onClose();
     });
 
   return (

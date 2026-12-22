@@ -58,10 +58,10 @@ export function HabitView({ detail, habit, reload, children }: { detail: ItemDet
       setError(null);
       const res = await reach(() => deleteHabitAction(habit.id));
       if (!res.ok) return setError(`Chưa xoá được thói quen này. ${res.error}`);
-      closeItem();
+      const closed = closeItem(detail.ref);
       if (!("snapshot" in res)) return;
       undoable(`Đã xoá “${habit.name}”`, () => restoreHabitAction(res.snapshot));
-      focusUndo();
+      if (closed) focusUndo();
     });
 
   const action = (label: string, onClick: () => void) => (

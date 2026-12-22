@@ -70,8 +70,16 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
     return () => clearTimeout(timer);
   }, [saved]);
 
+  /** Mục đang mở, và lần đọc mới nhất đã hiện: bản đọc về muộn không được đè lên */
+  const last = useRef(active);
+  useEffect(() => {
+    last.current = active;
+  }, [active]);
+  const asks = useRef(0);
+  const shownAsk = useRef(0);
   const load = useCallback(
     async (signal?: AbortSignal) => {
+      const ask = ++asks.current;
       let next: Loaded;
       try {
         const res = await fetch(`/api/item?${new URLSearchParams({ ref: active })}`, { signal, cache: "no-store" });
@@ -79,7 +87,8 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
       } catch {
         next = { ref: active, detail: null, status: 0 };
       }
-      if (signal?.aborted) return;
+      if (signal?.aborted || last.current !== active || ask < shownAsk.current) return;
+      shownAsk.current = ask;
       // Đọc lại mà lỗi mạng thì giữ nội dung đang xem
       setLoaded((old) => (old?.ref === active && old.detail && !next.detail && next.status !== 404 ? old : next));
     },
@@ -89,17 +98,13 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
   useEffect(() => {
     const abort = new AbortController();
     // setState nằm sau await của fetch, không chạy ngay trong effect
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     void load(abort.signal);
     return () => abort.abort();
   }, [load, stamp]);
 
   // Mở hoặc đổi mục → đưa focus vào ngăn; đóng → trả về chỗ vừa bấm
   const unlock = useRef<(() => void) | null>(null);
-  const last = useRef(active);
-  useEffect(() => {
-    last.current = active;
-  }, [active]);
   useEffect(() => {
     const opener = document.activeElement;
     return () => {
@@ -156,7 +161,7 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
   return (
     <>
       {/* Điện thoại: phần trang còn thấy phía trên tấm trượt, chạm vào là đóng */}
-      <div data-drawer-backdrop aria-hidden="true" onClick={closeItem} className="fixed inset-0 z-40 bg-black/50 transition-opacity duration-200 md:hidden starting:opacity-0" />
+      <div data-drawer-backdrop aria-hidden="true" onClick={() => closeItem()} className="fixed inset-0 z-40 bg-black/50 transition-opacity duration-200 md:hidden starting:opacity-0" />
       <aside
         ref={panel}
         role="dialog"
@@ -169,7 +174,7 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
           <span role="status" className="mr-2 text-[0.9375rem] text-muted-foreground">
             {saved?.ref === active && "Đã lưu"}
           </span>
-          <Button variant="ghost" size="icon" aria-label="Đóng" onClick={closeItem}>
+          <Button variant="ghost" size="icon" aria-label="Đóng" onClick={() => closeItem()}>
             <XIcon className="size-6" />
           </Button>
         </div>

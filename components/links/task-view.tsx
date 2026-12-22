@@ -93,9 +93,9 @@ export function TaskView({ detail, task: saved, reload, children }: { detail: It
       const snapshot = { ...task, title: title.draft.trim() || saved.title, note: note.draft.trim() };
       const res = await reach(() => deleteTaskAction(saved.id));
       if (!res.ok) return setError(`Chưa xoá được việc này. ${res.error}`);
-      closeItem();
+      const closed = closeItem(detail.ref);
       undoable(`Đã xoá “${name}”`, () => restore(snapshot));
-      focusUndo();
+      if (closed) focusUndo();
     });
 
   return (

@@ -8,7 +8,7 @@ import { DeadlineField } from "@/components/deadline-field";
 import { ErrorNotice } from "@/components/error-notice";
 import { NativeSelect } from "@/components/native-select";
 import { Input } from "@/components/ui/input";
-import { MAX_NOTE_TITLE, MAX_RELATED, MAX_SOURCE_URL, noteDay } from "@/lib/knowledge";
+import { cleanSourceUrl, MAX_NOTE_TITLE, MAX_RELATED, MAX_SOURCE_URL, noteDay } from "@/lib/knowledge";
 import type { ItemDetail } from "@/lib/links/item";
 import { reach } from "@/lib/reach";
 import type { Knowledge } from "@/lib/types";
@@ -32,7 +32,8 @@ export function NoteView({
   note: Knowledge;
   reload: () => Promise<void>;
   onRelate: (note: { id: string; title: string }) => void;
-  onRemove: () => void;
+  /** Kèm chữ đang có trong các ô: hoàn tác xoá phải trả lại cả đoạn vừa gõ */
+  onRemove: (typed: Pick<Knowledge, "title" | "summary" | "source" | "field" | "learnedOn">) => void;
   /** Đã vẽ sẵn, cùng thứ tự với `detail.sections` */
   sections: ReactNode[];
 }) {
@@ -54,6 +55,17 @@ export function NoteView({
       showSaved();
       await reload();
     });
+
+  function remove() {
+    const link = cleanSourceUrl(withScheme(source.draft.trim()));
+    onRemove({
+      title: title.draft.trim() || saved.title,
+      summary: body.draft.trim(),
+      source: typeof link === "string" || link === null ? link : saved.source,
+      field: note.field,
+      learnedOn: note.learnedOn,
+    });
+  }
 
   const relatedAt = detail.sections.findIndex((s) => s.title === "Ghi chú liên quan");
   const others = notes.filter((n) => !saved.related.includes(n.id));
@@ -138,7 +150,7 @@ export function NoteView({
         </div>
       )}
       {sections.filter((_, i) => i !== relatedAt)}
-      <RemoveButton onClick={onRemove}>Xoá ghi chú</RemoveButton>
+      <RemoveButton onClick={remove}>Xoá ghi chú</RemoveButton>
     </article>
   );
 }

@@ -34,12 +34,12 @@ export function AddGoal({ level, periodKey, name, up }: { level: Level; periodKe
     add(async (text) => {
       // Loại mục tiêu không còn trên giao diện: mục tiêu mới luôn là "Thường"
       const res = await reach(() => createGoalAction(level, periodKey, text, "Thường", parent || null));
-      if (!res.ok) {
-        setParent((now) => now || parent);
-        return res.error;
-      }
+      if (!res.ok) return res.error;
       addedToast(res.id, text);
       return null;
+    }, () => {
+      setParent(parent);
+      return true;
     });
   };
 

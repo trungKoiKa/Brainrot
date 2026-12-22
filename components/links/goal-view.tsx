@@ -70,7 +70,14 @@ export function GoalView({
 
   const smallerAt = detail.sections.findIndex((s) => s.title === "Mục tiêu nhỏ hơn");
   const tasksAt = detail.sections.findIndex((s) => s.title === "Việc của mục tiêu này");
-  const split = detail.smaller && <AddSmaller goal={goal} down={detail.smaller} reload={reload} />;
+  // Chưa chia nhỏ thì đứng dưới phần việc. Giữ chỗ tới khi đóng ngăn: đổi chỗ giữa chừng là mất chữ đang gõ
+  const [splitFirst] = useState(smallerAt >= 0);
+  const split = (
+    <div key="split">
+      {smallerAt >= 0 ? sections[smallerAt] : null}
+      {detail.smaller && <AddSmaller goal={goal} down={detail.smaller} reload={reload} />}
+    </div>
+  );
 
   return (
     <article aria-busy={pending}>
@@ -120,12 +127,7 @@ export function GoalView({
         {habit && <Threshold key={habit.id} goal={goal} reload={reload} />}
       </div>
 
-      {smallerAt >= 0 && (
-        <>
-          {sections[smallerAt]}
-          {split}
-        </>
-      )}
+      {splitFirst && split}
       {sections[tasksAt]}
       <div className={tasksAt < 0 ? "pt-4" : ""}>
         <LinkPicker
@@ -146,7 +148,7 @@ export function GoalView({
           }
         />
       </div>
-      {smallerAt < 0 && split}
+      {!splitFirst && split}
       {sections.filter((_, i) => i !== smallerAt && i !== tasksAt)}
       <RemoveButton onClick={onRemove}>Xoá mục tiêu</RemoveButton>
     </article>

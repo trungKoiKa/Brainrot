@@ -15,6 +15,7 @@ import { isPaused, monthCounts, rangeStats, type HabitRow } from "@/lib/habits";
 import { daysOfMonth, habitsHref, LEVEL_LABEL, monthOf, periodOf, periodTitle, shiftPeriod, type Level, type Period } from "@/lib/period";
 import { itemRef } from "@/lib/links/types";
 import type { Habit } from "@/lib/types";
+import { useAddLine } from "@/components/use-add-line";
 import { AddHabit } from "./add-habit";
 import { DayCells, isSunday } from "./day-cells";
 import { useHabitDays } from "./use-habit-days";
@@ -34,6 +35,8 @@ export function HabitBoard({ period, today, habits, doneByDay, selected }: Props
   const router = useRouter();
   const { days: done, toggle, error, dismissError } = useHabitDays(doneByDay);
   const [picked, setPicked] = useState(selected);
+  // Dòng thêm đứng ở chỗ khác nhau tuỳ đã có thói quen chưa và đang xem gì, nên chữ đang gõ giữ ở đây
+  const adding = useAddLine();
 
   const { level } = period;
   const current = periodOf(level, today);
@@ -45,7 +48,7 @@ export function HabitBoard({ period, today, habits, doneByDay, selected }: Props
       <div className="slim">
         <PageHeader title="Thói quen" />
         <p>Bạn muốn làm gì đều mỗi ngày?</p>
-        <AddHabit month={monthOf(today)} />
+        <AddHabit month={monthOf(today)} row={adding} />
       </div>
     );
 
@@ -72,7 +75,7 @@ export function HabitBoard({ period, today, habits, doneByDay, selected }: Props
   const none = <p className="py-4">{isCurrent ? "Mọi thói quen đang tạm nghỉ." : "Lúc này bạn chưa theo dõi thói quen nào."}</p>;
   const rest = (
     <>
-      <AddHabit month={monthOf(today)} onAdded={added} />
+      <AddHabit month={monthOf(today)} row={adding} onAdded={added} />
       {paused.length > 0 && <Paused habits={paused} />}
     </>
   );

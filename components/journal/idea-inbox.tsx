@@ -15,7 +15,7 @@ import { undoToast } from "@/components/undo-toast";
 import { useAddLine } from "@/components/use-add-line";
 import { toVNDate } from "@/lib/date";
 import { focusUndo } from "@/lib/focus";
-import { closeItem, ITEM_PARAM, openItem } from "@/lib/links/open";
+import { closeItem, openItem } from "@/lib/links/open";
 import { itemRef } from "@/lib/links/types";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { reach } from "@/lib/reach";
@@ -56,7 +56,7 @@ export function IdeaInbox({ ideas: initial, today }: { ideas: Idea[]; today: str
       const ref = itemRef(to, res.id);
       const undoConvert = undo(() => undoConvertIdeaAction(to, res.id, res.idea));
       undoToast(to === "task" ? "Ý tưởng đã thành việc." : "Ý tưởng đã thành ghi chú.", () => {
-        if (new URLSearchParams(window.location.search).get(ITEM_PARAM) === ref) closeItem(); // mục sắp mất → đóng ngăn của nó
+        closeItem(ref); // mục sắp mất → đóng ngăn của nó
         undoConvert();
       });
       openItem(ref);

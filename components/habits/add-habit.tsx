@@ -9,8 +9,9 @@ import { reach } from "@/lib/reach";
 import { attempt } from "./attempt";
 
 /** Dòng "Thêm thói quen", theo dõi từ hôm nay. */
-export function AddHabit({ month, onAdded }: { month: string; onAdded?: (id: string) => void }) {
-  const { line, add } = useAddLine();
+export function AddHabit({ month, row, onAdded }: { month: string; /** Chữ đang gõ giữ ở ngoài khi trang vẽ lại quanh dòng này */ row?: ReturnType<typeof useAddLine>; onAdded?: (id: string) => void }) {
+  const own = useAddLine();
+  const { line, add } = row ?? own;
 
   const submit = () =>
     add(async (text) => {

@@ -8,7 +8,7 @@ import {
   listFieldNames,
   listFieldsWithCounts,
   listKnowledge,
-  renameField,
+  relateNote, FIELD_GONE, renameField,
   restoreNote,
   updateNote,
 } from "./knowledge";
@@ -102,6 +102,29 @@ describe("ghi chú", () => {
     await updateNote(db, ME, yolo.id, note("YOLOv8 head", { related: [] }));
     expect((await byTitle(ME, "YOLOv8 head")).related).toEqual([]);
     expect((await byTitle(ME, "Anchor-free")).related).toEqual([]);
+  });
+
+  it("nối và bỏ nối từng cặp: không đụng cặp khác, không nối được ghi chú của người khác", async () => {
+    const [yolo, anchor, esp] = await Promise.all(["YOLOv8 head", "Anchor-free", "Chế độ ngủ ESP32"].map((t) => byTitle(ME, t)));
+    await relateNote(db, ME, yolo.id, anchor.id, true);
+    await relateNote(db, ME, esp.id, yolo.id, true);
+    await relateNote(db, ME, anchor.id, yolo.id, true); // nối lại từ phía kia không sinh dòng thứ hai
+    expect((await byTitle(ME, "YOLOv8 head")).related.sort()).toEqual([anchor.id, esp.id].sort());
+    await relateNote(db, ME, yolo.id, anchor.id, false);
+    expect((await byTitle(ME, "YOLOv8 head")).related).toEqual([esp.id]);
+
+    const theirs = await byTitle(other, "Của bạn");
+    await expect(relateNote(db, ME, yolo.id, theirs.id, true)).rejects.toThrow("Không tìm thấy ghi chú");
+    await expect(relateNote(db, other, yolo.id, esp.id, false)).rejects.toThrow("Không tìm thấy ghi chú");
+    expect((await byTitle(ME, "YOLOv8 head")).related).toEqual([esp.id]);
+    await relateNote(db, ME, yolo.id, esp.id, false);
+  });
+
+  it("đặt lĩnh vực không còn nữa thì báo lỗi, không lặng lẽ bỏ lĩnh vực cũ", async () => {
+    const yolo = await byTitle(ME, "YOLOv8 head");
+    await updateNote(db, ME, yolo.id, { field: "Computer Vision" });
+    await expect(updateNote(db, ME, yolo.id, { field: "Đã xoá" })).rejects.toThrow(FIELD_GONE);
+    expect((await byTitle(ME, "YOLOv8 head")).field).toBe("Computer Vision");
   });
 
   it("lưu một trường thì các trường khác và liên kết giữ nguyên", async () => {

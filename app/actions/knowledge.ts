@@ -1,7 +1,7 @@
 "use server";
 
 import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-db";
-import { createField, createNote, deleteField, deleteNote, renameField, restoreNote, updateNote, type NoteSnapshot } from "@/lib/db/knowledge";
+import { createField, createNote, deleteField, deleteNote, FIELD_GONE, RELATED_FULL, relateNote, renameField, restoreNote, updateNote, type NoteSnapshot } from "@/lib/db/knowledge";
 import { isDay, isId } from "@/lib/ids";
 import { KNOWLEDGE_LEVELS, MAX_FIELD_NAME, MAX_NOTE_TITLE, MAX_RELATED_STORED, cleanFieldName, cleanSourceUrl, parseNote, parseNotePatch, type NotePatch } from "@/lib/knowledge";
 import { MAX_TEXT } from "@/lib/quick-capture";
@@ -16,7 +16,7 @@ export type FieldState = { ok?: boolean; message?: string };
 const EXPIRED = { ok: false, error: SESSION_EXPIRED } as const;
 const INVALID = { ok: false, error: BAD_REQUEST } as const;
 /** Lỗi đã biết từ lib/db/knowledge.ts → câu hiện cho người dùng */
-const NOTE_ERRORS = { "Không tìm thấy ghi chú": "Ghi chú này không còn nữa." };
+const NOTE_ERRORS = { "Không tìm thấy ghi chú": "Ghi chú này không còn nữa.", [FIELD_GONE]: FIELD_GONE, [RELATED_FULL]: RELATED_FULL };
 const FIELD_ERRORS = {
   "Lĩnh vực còn ghi chú": "Lĩnh vực này còn ghi chú. Chuyển hoặc xoá các ghi chú đó trước.",
   "Đã có lĩnh vực tên này": "Đã có lĩnh vực tên này.",
@@ -57,6 +57,13 @@ export async function patchNoteAction(id: string, patch: NotePatch): Promise<Not
   const parsed = parseNotePatch(patch);
   if (!parsed.ok) return parsed;
   return okOnly(await runWrite("patchNote", (db, userId) => updateNote(db, userId, id, parsed.data), NOTE_ERRORS));
+}
+
+/** Nối (`on`) hoặc bỏ nối hai ghi chú. */
+export async function relateNoteAction(id: string, other: string, on: boolean): Promise<NoteResult> {
+  if (!(await isSignedIn())) return EXPIRED;
+  if (!isId(id) || !isId(other) || id === other || typeof on !== "boolean") return INVALID;
+  return okOnly(await runWrite("relateNote", (db, userId) => relateNote(db, userId, id, other, on), NOTE_ERRORS));
 }
 
 export async function deleteNoteAction(id: string): Promise<NoteResult> {

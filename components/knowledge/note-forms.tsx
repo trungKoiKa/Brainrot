@@ -2,7 +2,7 @@
 
 // Dòng thêm ghi chú (SPEC.md mục 5.6). Sửa ở ngăn chi tiết: components/links/note-view.tsx.
 
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { createNoteAction, deleteNoteAction } from "@/app/actions/knowledge";
 import { AddLine } from "@/components/add-line";
 import { MentionTextarea } from "@/components/links/mention-textarea";
@@ -18,6 +18,10 @@ export function NewNoteForm({ field, onError }: { /** Lĩnh vực đang lọc, "
   const [summary, setSummary] = useState("");
   const [, startUndo] = useTransition();
   const bodyId = useId();
+  const body = useRef(summary);
+  useEffect(() => {
+    body.current = summary;
+  }, [summary]);
 
   const submit = () => {
     setSummary("");
@@ -25,10 +29,7 @@ export function NewNoteForm({ field, onError }: { /** Lĩnh vực đang lọc, "
       const form = new FormData();
       for (const [key, value] of Object.entries({ title, summary, field, source: "", learnedOn: "", related: "" })) form.set(key, value);
       const res = await reach(() => createNoteAction({}, form));
-      if (!res.ok) {
-        setSummary((now) => now || summary);
-        return res.error ?? "Chưa thêm được.";
-      }
+      if (!res.ok) return res.error ?? "Chưa thêm được.";
       const added = res.id;
       undoToast(
         `Đã thêm “${title}”`,
@@ -41,6 +42,10 @@ export function NewNoteForm({ field, onError }: { /** Lĩnh vực đang lọc, "
           : undefined,
       );
       return null;
+    }, () => {
+      if (body.current.trim()) return false;
+      setSummary(summary);
+      return true;
     });
   };
 

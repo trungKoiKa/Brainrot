@@ -38,7 +38,7 @@ Việc hôm qua chưa làm tự nằm lại trong danh sách, ghi "từ hôm qua
 
 ### 2.3 Buổi tối
 
-Từ 18 giờ, dưới danh sách việc có **Viết nhật ký** và **Chọn việc cho mai**.
+Từ 18 giờ, dưới danh sách việc có **Viết nhật ký** và **Việc cho mai**.
 
 ### 2.4 Thói quen
 
@@ -96,7 +96,7 @@ về như cũ và báo lỗi.
 | Mục tiêu | `createGoalAction` / `updateGoalAction` / `trashGoalAction` | Goals (xóa mềm, hoàn tác trong 8 giây) |
 | Nhìn lại / châm ngôn | `saveReflectionAction` | Reflections: 1 bản ghi / kỳ (có thì cập nhật) |
 | Thêm / đổi tên / tạm dừng / sắp thứ tự / xoá thói quen | `addHabitAction` / `renameHabitAction` / `setHabitEndAction` / `reorderHabitAction` / `deleteHabitAction` | Habits |
-| Ghi chú kiến thức | `createNoteAction` / `updateNoteAction` / `deleteNoteAction` / `restoreNoteAction` | knowledge, knowledge_links |
+| Ghi chú kiến thức | `createNoteAction` / `patchNoteAction` / `relateNoteAction` / `deleteNoteAction` / `restoreNoteAction` | knowledge, knowledge_links |
 | Lĩnh vực | `createFieldAction` / `renameFieldAction` / `deleteFieldAction` | fields |
 
 ### 3.3 Mục tiêu "tự xong"

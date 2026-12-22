@@ -36,7 +36,10 @@ export function LongText({ label, field, problem, className }: { label: string; 
           id={id}
           maxLength={MAX_TEXT}
           value={field.draft}
-          onChange={(e) => field.setDraft(e.target.value)}
+          onChange={(e) => {
+            field.dismiss();
+            field.setDraft(e.target.value);
+          }}
           onFocus={() => setWriting(true)}
           onBlur={() => {
             void field.commit();

@@ -119,7 +119,8 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
   tại chỗ, có Hoàn tác; việc xong ở nguyên chỗ tới hết ngày. Việc nào quan trọng thì chọn trong ngăn chi tiết; server chặn việc thứ 4; dời ngày
   thì hết quan trọng.
 - **Thói quen:** mỗi thói quen một ô vuông của hôm nay. Ngày khác tích ở màn Thói quen.
-- **Từ 18:00** có thêm "Viết nhật ký" và "Chọn việc cho mai" mở ngay tại chỗ; ban ngày chỉ là link.
+- **Từ 18:00** có thêm "Viết nhật ký" và "Việc cho mai" mở ngay tại chỗ; ban ngày chỉ là link. Chọn cho mai: mỗi việc một
+  nút "Để mai", bấm lại thì về ngày cũ.
 
 ### 5.2 Việc — "Còn những gì?"
 
@@ -147,7 +148,9 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
   thì xét %, chưa hết kỳ thì phải làm đủ số ngày của cả kỳ); hoặc mọi việc gắn kèm đã xong.
   Mục tiêu lớn **không** tự xong theo mục tiêu nhỏ.
 - **Bấm tên** mở ngăn chi tiết, sửa và tự lưu ở đó: tên, để tới mục tiêu lớn hơn, gắn thói quen và ngưỡng %, đánh dấu xong, chia nhỏ (mục 13.2), xoá.
-- **Chuyển sang kỳ sau** chỉ hiện khi kỳ đã hết: tạo bản sao các mục tiêu chưa xong, có Hoàn tác.
+- **Chuyển sang kỳ sau** chỉ hiện khi kỳ đã hết và còn mục tiêu chưa có ở kỳ sau: tạo bản sao các mục tiêu chưa xong, giữ thói quen và số % cần
+  đạt, không kèm việc; có Hoàn tác.
+- Một tuần chỉ có một tên: "Tuần này" hoặc khoảng ngày "Tuần 14–20/12", không dùng số thứ tự tuần.
 - **Nhìn lại** thu gọn cuối trang, một bản ghi mỗi kỳ, bản nháp tự lưu. Loại Ưu tiên / Thường không còn trên giao diện, giá trị cũ giữ nguyên.
 
 ### 5.5 Cài đặt
@@ -159,7 +162,8 @@ Tên · sáng / tối · đếm ngược tới một ngày · Dự án và Lĩnh
 
 Ba chữ lớn trên cùng, mỗi chữ một trang:
 - **Nhật ký** `/journal`: ô "Hôm nay thế nào?", rồi các ngày cũ. Mục 13.3.
-- **Ghi chú** `/knowledge`: thêm bằng một dòng; mở ra để viết thêm, đặt lĩnh vực, nguồn, ngày học, ghi chú liên quan (hai chiều, tối đa 20).
+- **Ghi chú** `/knowledge`: thêm bằng một dòng; bấm tên mở ngăn để viết thêm, đặt lĩnh vực, ngày ghi, link nguồn, nối với ghi chú khác (hai chiều,
+  tối đa 20); mỗi ô tự lưu.
   Lọc theo lĩnh vực, tìm không dấu. Mức hiểu không còn trên giao diện, giá trị cũ giữ nguyên.
 - **Ý tưởng** `/journal?tab=ideas`: ghi nhanh, sau đó chuyển thành việc hoặc ghi chú, hoặc xoá.
 
@@ -167,6 +171,9 @@ Ba chữ lớn trên cùng, mỗi chữ một trang:
 
 - **Hoàn tác:** mọi thao tác xoá / dời / tích xong / bỏ gắn hiện toast có nút Hoàn tác **8 giây**, dừng đếm khi rê
   chuột hoặc có focus bàn phím (`sonner`, `useAutoDismiss`).
+- **Dòng thêm:** Enter là ô trống ngay để gõ mục kế, các lần thêm lưu lần lượt đúng thứ tự gõ. Lưu lỗi thì chữ quay lại ô; ô đã có chữ khác hoặc
+  đã rời trang thì câu báo giữ nó, kèm nút "Thử lại", tới khi lưu được hoặc bấm đóng.
+- **Mất mạng** không làm mất chữ đang gõ và không báo "đã xong" khi chưa lưu được; đóng ngăn lúc chưa lưu được thì câu báo có nút "Thử lại".
 - **Giao diện** theo `DESIGN.md` (hướng "Lịch bloc"): dùng mảnh dùng chung ở đó; màu qua CSS variables cho cả hai theme.
 - **Theme:** mặc định theo hệ điều hành, nhớ lựa chọn, không nhấp nháy khi tải.
 - **Tiếp cận:** vòng focus rõ, tương phản đạt AA, tôn trọng `prefers-reduced-motion`, không tràn ngang ở 320–768px.
@@ -309,6 +316,6 @@ xoá dữ liệu.
 - **Diện mạo mới** lấy từ tờ lịch bloc treo tường: giấy trắng, một màu xanh lá, số ngày in thật to, đỏ cho Chủ nhật và việc trễ, dòng kẻ thay cho
   thẻ. Vầng trăng, thẻ bo góc, thanh bên, chữ mẫu trong ô nhập đều bỏ. Hệ giao diện: `DESIGN.md`.
 - **Trang Tạo tài khoản riêng** (mục 5.0).
-- **Bỏ:** xem Việc theo tuần (danh sách đã nhóm theo ngày), khối mục tiêu tuần ở Hôm nay (tên mục tiêu nằm dưới việc), form sửa việc tại chỗ
-  (ngăn chi tiết tự lưu), nút "Nhắc tới…" (gõ `[[`).
+- **Bỏ:** xem Việc theo tuần (danh sách đã nhóm theo ngày), khối mục tiêu tuần ở Hôm nay (tên mục tiêu nằm dưới việc), mọi form sửa trong trang
+  (việc, mục tiêu, thói quen, ghi chú sửa trong ngăn chi tiết, tự lưu), nút "Nhắc tới…" (gõ `[[`).
 - **Agent tự quyết** thay đổi sản phẩm và giao diện (`AGENTS.md`, mục "Quyền tự quyết").

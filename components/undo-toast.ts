@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { reach } from "@/lib/reach";
 
 /** Toast "Hoàn tác" hiện 8 giây (SPEC.md mục 6); sonner tạm dừng khi rê chuột / focus và xếp chồng nhiều toast. */
 export const UNDO_MS = 8000;
@@ -11,4 +12,22 @@ export function undoToast(message: string, onUndo?: () => void) {
     onUndo?.();
   };
   return toast(message, { duration: UNDO_MS, action: onUndo ? { label: "Hoàn tác", onClick: click } : undefined });
+}
+
+/**
+ * Chữ người dùng vừa gõ mà lưu lỗi, lúc ô nhập không còn giữ được nó nữa: câu báo ở lại tới khi "Thử lại" lưu được hoặc bấm đóng.
+ * `start`: "Chưa lưu được “…”.". `call` lưu xong thì tự báo, không thì truyền `done`.
+ */
+export function retryToast(start: string, reason: string, call: () => Promise<{ ok: true } | { ok: false; error: string }>, done?: string) {
+  toast.error(`${start} ${reason}`, {
+    duration: Infinity,
+    action: {
+      label: "Thử lại",
+      onClick: async () => {
+        const res = await reach(call);
+        if (!res.ok) retryToast(start, res.error, call, done);
+        else if (done) toast(done);
+      },
+    },
+  });
 }

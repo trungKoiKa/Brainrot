@@ -30,12 +30,12 @@ export function EndOfDay({ userId, today, todayLog, tasks, onPlan }: { userId: s
   });
   return (
     <>
-      <div className="mt-2 flex flex-wrap gap-x-7">
+      <div className="mt-2 flex flex-wrap gap-x-7 max-md:gap-x-6">
         <Link href="/tasks" className={TEXT_ACTION}>
           Tất cả việc
         </Link>
         <button {...tab("log")}>{todayLog && !isBlank(todayLog) ? "Sửa nhật ký" : "Viết nhật ký"}</button>
-        <button {...tab("tomorrow")}>Chọn việc cho mai</button>
+        <button {...tab("tomorrow")}>Việc cho mai</button>
       </div>
       {/* Luôn có trong trang, chỉ ẩn: chữ đang gõ dở không mất khi đóng lại */}
       <div id="cuoi-ngay" hidden={open !== "log"} className="mt-4">

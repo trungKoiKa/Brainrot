@@ -22,10 +22,16 @@ export function openItem(ref: ItemRef) {
   window.history.pushState({ xemDepth: opened && depth() === 0 ? 0 : depth() + 1 }, "", url);
 }
 
-export function closeItem() {
+/** `only`: chỉ đóng khi ngăn vẫn đang mở đúng mục này (xoá xong mục cũ mà người dùng đã mở mục khác). Trả true nếu có đóng. */
+export function closeItem(only?: ItemRef): boolean {
+  if (only && new URLSearchParams(window.location.search).get(ITEM_PARAM) !== only) return false;
   const n = depth();
-  if (n > 0) return window.history.go(-n);
+  if (n > 0) {
+    window.history.go(-n);
+    return true;
+  }
   const url = new URL(window.location.href);
   url.searchParams.delete(ITEM_PARAM);
   window.history.replaceState(null, "", url);
+  return true;
 }
