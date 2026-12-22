@@ -87,7 +87,11 @@ Mỗi ô văn bản ≤ 2000 ký tự.
 - **Tự đăng ký** ở `/signup`: chỉ hỏi email và mật khẩu (từ 8 ký tự, chặn mật khẩu quá phổ biến), tạo xong vào thẳng app. Tên đặt sau ở Cài đặt.
   Email đã có tài khoản thì báo ngay dưới ô và mời đăng nhập. Không gửi thư xác minh. Có giới hạn số lần đăng ký theo địa chỉ mạng và theo ngày
   (`lib/db/login-throttle.ts`).
-- **Đăng nhập** bằng email + mật khẩu ở `/login`. Quên mật khẩu: Trung đặt lại bằng `npm run user:password`. Không có Google.
+- **Đăng nhập** bằng email + mật khẩu ở `/login`. Không có Google.
+- **Quên mật khẩu** (`/forgot`): email + **mã lấy lại mật khẩu** + mật khẩu mới → vào luôn, các máy khác bị đăng xuất. Mã 16 ký tự hiện một lần sau khi
+  tạo tài khoản, xem lại ở Cài đặt (phải nhập mật khẩu). Mã tính từ `AUTH_SECRET` và hash mật khẩu (`lib/recovery.ts`), không lưu trong database; đổi
+  mật khẩu hay đổi `AUTH_SECRET` thì mã cũ hết dùng và app đưa mã mới. Sai 5 lần trong 15 phút thì khoá tạm, đếm riêng với đăng nhập. Mất cả mã thì
+  Trung đặt lại bằng `npm run user:password`.
 - Đăng xuất về trang đăng nhập kèm dòng "Bạn đã đăng xuất."
 - Cookie phiên `sb_session` = `<userId>.<hạn>.<dấu mật khẩu>.<chữ ký HMAC>`, sống 30 ngày, ký bằng `AUTH_SECRET`. Dấu mật khẩu là HMAC của hash
   đang lưu, không để lộ hash.
@@ -117,9 +121,9 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
   khoản xong thì vào thẳng tài khoản mới, bỏ qua câu hỏi đầu. Bên dưới mỗi điều app làm được đi kèm chính thứ đó, không ảnh chụp, không lời khen.
 - `/privacy`: lưu gì, ở đâu, không làm gì, cách lấy lại và xoá. Chỉ ghi điều code đang làm thật; đổi nơi lưu hay thêm công cụ đo đếm thì sửa trang này.
 
-- `/signup`: email + mật khẩu (ít nhất 8 ký tự), không hỏi tên. Tạo xong vào thẳng trang đang định mở, không thì Hôm nay. Email đã có thì báo và
+- `/signup`: email + mật khẩu (ít nhất 8 ký tự), không hỏi tên. Tạo xong hiện mã lấy lại mật khẩu (tải về hoặc chép), bấm tiếp thì tới trang đang định mở, không thì Hôm nay. Email đã có thì báo và
   có lối sang Đăng nhập. `/login` có lối sang Tạo tài khoản; hai trang giữ `?next=` cho nhau.
-- Chưa xác minh email và chưa tự lấy lại được mật khẩu (cần dịch vụ gửi thư).
+- Chưa xác minh email (cần dịch vụ gửi thư).
 
 ### 5.1 Hôm nay — "Giờ làm gì?"
 
@@ -177,10 +181,12 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
 ### 5.5 Cài đặt
 
 - **Nhắc mỗi ngày:** chọn giờ, tải một sự kiện lặp hằng ngày có chuông vào ứng dụng Lịch của máy. Không xin quyền thông báo, không gửi gì ra ngoài.
-- **Cài lên máy này:** chỉ hiện khi trình duyệt cài được (iPhone thì chỉ cách bấm). Mất mạng thì có trang báo và tự mở lại; app không lưu dữ liệu để xem khi mất mạng.
+- **Cài lên máy này:** chỉ hiện khi trình duyệt cài được (iPhone thì chỉ cách bấm).
+- **Mất mạng vẫn xem được** năm mục và Ghi chú (bản tuần, danh sách đang mở): app tự lưu bản mới nhất vào máy (`lib/offline.ts`, `public/sw.js`), hiện dải
+  báo kèm giờ của bản lưu, có mạng lại thì tự lấy bản mới. Chỉ xem: thêm hay tích lúc này báo lỗi và giữ nguyên chữ. Về trang đăng nhập là bản lưu bị xoá.
 - **Tải dữ liệu về:** một trang HTML đọc và in được, hoặc JSON.
 
-Còn lại: tên · sáng / tối · đếm ngược tới một ngày · Dự án và Lĩnh vực (thu gọn; xoá khi không còn dùng) · đổi mật khẩu · đăng xuất ·
+Còn lại: tên · sáng / tối · đếm ngược tới một ngày · Dự án và Lĩnh vực (thu gọn; xoá khi không còn dùng) · đổi mật khẩu · mã lấy lại mật khẩu · đăng xuất ·
 **Xoá tài khoản** (gõ lại email + mật khẩu; xoá toàn bộ dữ liệu, không hoàn tác).
 
 ### 5.6 Ghi chép — "Đã qua thế nào, học được gì?"
@@ -222,7 +228,7 @@ Ba chữ lớn trên cùng, mỗi chữ một trang:
 ## 9. Ngoài phạm vi
 
 Chia sẻ / việc nhóm giữa các tài khoản · thông báo đẩy (nhắc bằng ứng dụng Lịch, mục 5.5) · app trên App Store, Google Play · thu phí · đa ngôn ngữ · nhập dữ liệu
-từ Notion · thư xác minh email, tự lấy lại mật khẩu (cần dịch vụ gửi thư) · đăng nhập Google · kéo thả việc giữa các ngày, khối giờ trong ngày ·
+từ Notion · thư xác minh email (cần dịch vụ gửi thư) · thêm, sửa khi mất mạng · đăng nhập Google · kéo thả việc giữa các ngày, khối giờ trong ngày ·
 kéo thả sắp xếp mục tiêu, mục tiêu dạng số đo · bảng thống kê riêng · đồ thị 3D · LLM (chờ ngân sách) ·
 Google Calendar và thẻ Next up trên Today (Trung bỏ 12/11/2026; code đọc lịch cũ đã xoá khỏi repo cùng ngày, còn trong
 lịch sử git: `lib/calendar/google.ts`, `lib/next-up.ts`).
@@ -286,6 +292,7 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 22/12/2026 | v5: font Mona Sans + Be Vietnam Pro, viết ngày trong câu, trang giới thiệu gõ thử được, cài như ứng dụng, nhắc qua Lịch, tải dữ liệu, máy chủ về Singapore | mục 5, 16, `DESIGN.md` |
 | 22/12/2026 | Đổi mật khẩu hoặc xoá tài khoản thì đăng xuất các máy khác, bằng dấu mật khẩu trong cookie; không đổi schema, không bắt ai đăng nhập lại | mục 4 |
 | 22/12/2026 | Việc lặp lại; thói quen 1–6 ngày mỗi tuần (trước đó chỉ có mỗi ngày) | mục 5.2, 5.3 |
+| 22/12/2026 | Tự lấy lại mật khẩu bằng mã (không cần dịch vụ thư, không đổi schema); mất mạng vẫn xem được các trang chính | mục 4, 5.0, 5.5 |
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 

@@ -23,7 +23,7 @@ thấy nó liên quan tới những gì. **Đỏ** là trễ.
 
 ### 2.1 Lần đầu mở
 
-Bấm **Tạo tài khoản**, nhập email và mật khẩu. Web hỏi ba câu, câu nào cũng bỏ qua được: hôm nay cần làm gì, muốn giữ thói quen nào, tuần
+Bấm **Tạo tài khoản**, nhập email và mật khẩu, rồi lưu lại **mã lấy lại mật khẩu**. Web hỏi ba câu, câu nào cũng bỏ qua được: hôm nay cần làm gì, muốn giữ thói quen nào, tuần
 này muốn đạt điều gì. Trả lời xong là trang Hôm nay đã có sẵn việc, thói quen và mục tiêu của bạn.
 
 ### 2.2 Mỗi sáng: Hôm nay
@@ -125,12 +125,14 @@ sau chỉ tính lúc hiển thị, không ghi vào database.
 - **Cài lên máy này**: Brainrot nằm trên màn hình chính như một ứng dụng.
 - **Tải dữ liệu về**: một file mở bằng trình duyệt để đọc, in; hoặc JSON để mang sang app khác.
 - **Đăng xuất**: cùng menu đó.
+- Quên mật khẩu: bấm **Quên mật khẩu?** ở trang đăng nhập, nhập email và mã đã lưu. Xem lại mã ở Cài đặt. Đổi mật khẩu thì có mã mới.
+- Mất mạng vẫn xem được các trang chính, có dải báo ở trên cùng; thêm hay sửa thì đợi có mạng.
 - Sai mật khẩu **5 lần** trong 15 phút thì email đó bị khóa tạm 15 phút.
 
-### Dành cho Trung: khi có người quên mật khẩu
+### Dành cho Trung: khi có người quên mật khẩu và mất cả mã
 
 ```bash
 npm run user:password -- ban@example.com
 ```
 
-Lệnh hỏi mật khẩu mới (không hiện khi gõ). Gửi mật khẩu đó cho họ và nhắc đổi lại ở Cài đặt. Web chưa tự gửi được thư lấy lại mật khẩu.
+Lệnh hỏi mật khẩu mới (không hiện khi gõ). Gửi mật khẩu đó cho họ và nhắc đổi lại ở Cài đặt.

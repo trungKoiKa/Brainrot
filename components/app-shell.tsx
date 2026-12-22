@@ -6,6 +6,7 @@ import { useLayoutEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { openPalette } from "@/components/links/command-palette";
+import { OfflineBar } from "@/components/offline";
 import { Toaster } from "@/components/ui/sonner";
 import { NAV, isCurrent } from "@/lib/nav";
 import { applyPage } from "@/lib/theme";
@@ -49,6 +50,7 @@ export function AppShell({ account, children }: { account?: React.ReactNode; chi
           </div>
         </div>
       </header>
+      <OfflineBar />
       <main id="noi-dung" tabIndex={-1} className="mx-auto w-full max-w-[79rem] flex-1 px-4 pt-6 pb-32 outline-none md:px-8 md:pt-12 md:pb-24">
         {children}
       </main>
