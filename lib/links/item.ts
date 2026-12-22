@@ -1,10 +1,10 @@
 // Một mục và mọi thứ nối tới nó (SPEC.md mục 13.1). Hàm thuần: dữ liệu do lib/db/links.ts tải sẵn cho một người dùng.
-import { addDays, daysBetween, formatDay, toVNDate } from "@/lib/date";
+import { addDays, formatDay, toVNDate } from "@/lib/date";
 import { goalChain, goalProgress as moonOf, goalProgressText, isGoalDone, parentOptions, type Goal } from "@/lib/goals";
-import { doneHabits, streaks } from "@/lib/habits";
+import { doneHabits, habitPeriodPct, streaks } from "@/lib/habits";
 import { weekdayName } from "@/lib/journal";
 import { noteDay, sortNotes } from "@/lib/knowledge";
-import { daysOfMonth, goalsHref, monthLabel, monthOf, periodLabel, periodOf } from "@/lib/period";
+import { goalsHref, monthLabel, monthOf, periodLabel, periodOf } from "@/lib/period";
 import type { Reflection } from "@/lib/reflections";
 import type { DailyLog, Habit, Knowledge, Task } from "@/lib/types";
 import { mentionKey, mentionsIn } from "./mentions";
@@ -158,18 +158,15 @@ function goalProgress(g: Goal, tasks: readonly Task[], smaller: readonly Goal[])
 
 /**
  * Số ngày đã làm trong 28 ngày gần nhất. Chỉ tính từ lần tích đầu tiên (thói quen mới không bị coi là lỡ những ngày trước
- * đó), hôm nay chưa tích thì chưa tính, thói quen đã dừng thì tính tới tháng cuối.
+ * đó), hôm nay chưa tích thì chưa tính, thói quen đã tạm dừng thì tính tới ngày dừng.
  */
 function habitProgress(h: Habit, done: ReadonlySet<string>, today: string): Pick<ItemDetail, "progress"> {
   const first = [...done].sort()[0];
   if (!first) return {};
   const from = [first, addDays(today, 1 - HABIT_DAYS)].sort()[1];
-  const last = [today, ...(h.to ? daysOfMonth(monthOf(h.to)).slice(-1) : [])].sort()[0];
-  const to = last === today && !done.has(today) ? addDays(today, -1) : last;
-  const total = daysBetween(from, to) + 1;
-  if (total < 1) return {};
-  const n = [...done].filter((day) => day >= from && day <= to).length;
-  return { progress: { value: n / total, text: `${n}/${total} ngày gần đây` } };
+  const byDay = Object.fromEntries([...done].map((day) => [day, [h.name]]));
+  const stat = habitPeriodPct(h, byDay, from, today, today);
+  return stat ? { progress: { value: stat.count / stat.tracked, text: `${stat.count}/${stat.tracked} ngày gần đây` } } : {};
 }
 
 // ---------- Chi tiết một mục ----------
@@ -261,7 +258,7 @@ export function buildItem(raw: unknown, d: LinkData): ItemDetail | null {
         options: {
           ...base.options,
           parents: parentOptions(d.goals, g).map((p) => ({ id: p.id, title: p.title })),
-          tasks: d.tasks.filter((t) => !isDone(t) && !g.taskIds.includes(t.id)).map((t) => ({ id: t.id, title: named(t.title) })),
+          tasks: d.tasks.filter((t) => !isDone(t) && t.goalIds.length === 0).map((t) => ({ id: t.id, title: named(t.title) })),
         },
       };
     }

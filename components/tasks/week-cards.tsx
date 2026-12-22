@@ -36,7 +36,7 @@ export function WeekCards({
   /** id việc của các mục tiêu tuần này (nhóm "Chưa chọn ngày") */
   trayIds: string[];
 }) {
-  const { tasks, complete, reopen, plan, error, dismissError } = usePlanTasks(initial);
+  const { tasks, complete, reopen, plan, star, error, dismissError } = usePlanTasks(initial);
   const [moving, setMoving] = useState<string | null>(null); // id việc đang mở hàng chọn ngày
 
   const cards = weekDayCards(weekStart, tasks);
@@ -53,7 +53,10 @@ export function WeekCards({
     setMoving(null);
     const from = t.plannedOn;
     plan(t, to);
-    undoToast(to === null ? `“${nameOf(t)}” để sau` : `Đã dời “${nameOf(t)}” sang ${where(to)}`, () => plan({ ...t, plannedOn: to }, from));
+    undoToast(to === null ? `“${nameOf(t)}” để sau` : `Đã dời “${nameOf(t)}” sang ${where(to)}`, () =>
+      // Dời ngày làm mất sao, nên hoàn tác thì gắn lại
+      from && t.topOn === from ? star(t, from) : plan({ ...t, plannedOn: to }, from),
+    );
   }
 
   function renderTask(t: Task & Partial<Pick<DayTask, "dueOnly">>, day: string | null) {

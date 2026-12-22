@@ -9,11 +9,13 @@ import { updateDoneTaskAction } from "@/app/actions/tasks";
 import { LogFields, isBlank } from "@/components/journal/log-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { writeJson } from "@/lib/local-store";
 import { MAX_GOAL_TITLE, type Goal } from "@/lib/goals";
 import type { LogText } from "@/lib/journal";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import type { DailyLog, Task } from "@/lib/types";
 import { MentionTextarea } from "./mention-textarea";
+import { reach } from "@/lib/reach";
 
 type Close = { onClose: () => void; reload: () => Promise<void> };
 
@@ -23,7 +25,7 @@ function useSave({ onClose, reload }: Close) {
   const save = (call: () => Promise<{ ok?: boolean; error?: string; message?: string }>) =>
     start(async () => {
       setError(null);
-      const res = await call();
+      const res = await reach(call);
       if (!res.ok) return setError(res.error ?? res.message ?? "Chưa lưu được.");
       await reload();
       onClose();
@@ -43,7 +45,7 @@ function Actions({ error, pending, disabled, onClose }: { error: string | null; 
         {pending ? "Đang lưu…" : "Lưu"}
       </Button>
       <Button type="button" variant="ghost" onClick={onClose}>
-        Hủy
+        Huỷ
       </Button>
     </div>
   );
@@ -93,7 +95,8 @@ export function RenameGoalForm({ goal, ...close }: { goal: Goal } & Close) {
 }
 
 export function DayLogForm({ day, log, today, ...close }: { day: string; log: DailyLog | null; today: boolean } & Close) {
-  const [values, setValues] = useState<LogText>({ done: log?.done ?? "", dropped: log?.dropped ?? "", learned: log?.learned ?? "" });
+  const saved: LogText = { done: log?.done ?? "", dropped: log?.dropped ?? "", learned: log?.learned ?? "" };
+  const [values, setValues] = useState(saved);
   const { error, pending, save } = useSave(close);
   return (
     <form
@@ -103,11 +106,16 @@ export function DayLogForm({ day, log, today, ...close }: { day: string; log: Da
         const form = new FormData();
         form.set("day", day);
         for (const [key, value] of Object.entries(values)) form.set(key, value);
-        save(() => saveDailyLogAction({}, form));
+        save(async () => {
+          const res = await saveDailyLogAction({}, form);
+          // Bản nháp cũ của ngày này ở trang Nhật ký, Hôm nay không còn đúng nữa
+          if (res.ok) writeJson(`daily-log-draft:${day}`, null);
+          return res;
+        });
       }}
     >
       <LogFields values={values} onChange={(key, value) => setValues((v) => ({ ...v, [key]: value }))} question={today ? "Hôm nay thế nào?" : "Hôm đó thế nào?"} autoFocus />
-      <Actions error={error} pending={pending} disabled={isBlank(values)} onClose={close.onClose} />
+      <Actions error={error} pending={pending} disabled={isBlank(values) && isBlank(saved)} onClose={close.onClose} />
     </form>
   );
 }

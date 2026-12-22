@@ -107,6 +107,9 @@ describe("buildItem", () => {
     const h = buildItem(`habit:${uid(40)}`, d)!;
     expect(h.progress).toEqual({ value: 1, text: "2/2 ngày gần đây" }); // tính từ lần tích đầu; hôm nay chưa tích thì chưa tính
     expect(h.pageHref).toBe("/habits");
+    // Tạm dừng rồi thì những ngày sau đó không bị tính là lỡ
+    const paused = { ...d, habits: d.habits.map((x) => (x.id === uid(40) ? { ...x, to: "2026-12-21" } : x)), today: "2026-12-30" };
+    expect(buildItem(`habit:${uid(40)}`, paused)!.progress!.text).toBe("2/2 ngày gần đây");
     expect(h.sections[0].rows.map((r) => r.title)).toEqual(["Quý bốn"]);
     expect(buildItem("project:Đồ án", d)?.sections[0].rows).toHaveLength(1);
     expect(buildItem("field:Nhúng", d)?.sections[0].rows[0].title).toBe("Bộ lọc Kalman");

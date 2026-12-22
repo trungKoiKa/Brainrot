@@ -28,6 +28,7 @@ import { ItemLink } from "./item-link";
 import { KindIcon } from "./kind-icon";
 import { LinkPicker } from "./link-picker";
 import { MentionText } from "./mention-text";
+import { reach } from "@/lib/reach";
 
 const OPEN_PAGE: Record<RealKind, string> = {
   task: "Mở trang Việc",
@@ -73,7 +74,7 @@ export function ItemView({
     start(async () => {
       if (optimistic) setChecked(optimistic);
       setError(null);
-      const res = await call();
+      const res = await reach(call);
       if (!res.ok) return setError(res.error);
       after?.();
       await reload();
@@ -90,7 +91,7 @@ export function ItemView({
   const removeTask = (t: Task) =>
     start(async () => {
       setError(null);
-      const res = await deleteTaskAction(t.id);
+      const res = await reach(() => deleteTaskAction(t.id));
       if (!res.ok) return setError(`Chưa xoá được việc này. ${res.error}`);
       closeItem();
       undoToast(`Đã xoá “${t.title}”.`, () => void restoreTask(t));
@@ -104,7 +105,8 @@ export function ItemView({
 
   const done = checked[detail.ref] ?? (task ? task.status === "Xong" : goal ? isGoalDone(goal) : false);
   const canEdit = Boolean(task || note || goal || (day && day <= workdayVN()));
-  const tickable = task || goal;
+  // Mục tiêu tự xong (đủ việc, đủ thói quen) thì không bỏ xong bằng tay được, nên không có ô tích
+  const tickable = task || (goal && !(isGoalDone(goal) && !goal.done));
   const setParent = (goalId: string, parentId: string | null, before: string | null, message: string) =>
     run(
       () => setGoalParentAction(goalId, parentId),

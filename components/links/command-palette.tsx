@@ -8,13 +8,14 @@ import { Dialog } from "@base-ui/react/dialog";
 import { ArrowRightIcon, LightbulbIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { toast } from "sonner";
 import { addIdeaAction } from "@/app/actions/capture";
-import { createTaskAction, planTaskAction } from "@/app/actions/tasks";
+import { createTaskAction, deleteTaskAction } from "@/app/actions/tasks";
 import { UNDO_MS, undoToast } from "@/components/undo-toast";
 import { workdayVN } from "@/lib/date";
 import { openItem } from "@/lib/links/open";
 import { fold } from "@/lib/text";
 import { clearItemIndex, searchIndex, useItemIndex } from "./item-index";
 import { KindIcon } from "./kind-icon";
+import { reach } from "@/lib/reach";
 
 const PAGES = [
   { href: "/today", label: "Hôm nay", also: "today" },
@@ -97,34 +98,19 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
     start(async () => {
       const form = new FormData();
       form.set("title", text);
-      const res = await createTaskAction({}, form);
+      form.set("plannedOn", workdayVN());
+      const res = await reach(() => createTaskAction({}, form));
       if (!res.ok) return setProblem(res.message ?? "Chưa thêm được việc.");
-      const newId = res.id;
+      const newId = "id" in res ? res.id : undefined;
       setPalette(false);
-      toast("Đã thêm, chưa xếp ngày", {
-        description: text.length > 80 ? `${text.slice(0, 79)}…` : text,
-        duration: UNDO_MS,
-        action: newId
-          ? {
-              label: "Làm hôm nay",
-              onClick: async () => {
-                const planned = await planTaskAction(newId, workdayVN());
-                if (!planned.ok) return toast.error(`Chưa xếp được vào hôm nay. ${planned.error}`);
-                undoToast("Đã xếp vào hôm nay", async () => {
-                  const undo = await planTaskAction(newId, null);
-                  if (!undo.ok) toast.error(`Chưa hoàn tác được. ${undo.error}`);
-                });
-              },
-            }
-          : undefined,
-      });
+      undoToast(`Đã thêm “${text.length > 80 ? `${text.slice(0, 79)}…` : text}” vào hôm nay`, newId ? () => void reach(() => deleteTaskAction(newId)) : undefined);
     });
 
   const addIdea = () =>
     start(async () => {
       const form = new FormData();
       form.set("idea", text);
-      const res = await addIdeaAction({}, form);
+      const res = await reach(() => addIdeaAction({}, form));
       if (!res.ok) return setProblem(res.message ?? "Chưa lưu được ý tưởng.");
       setPalette(false);
       toast("Đã lưu ý tưởng.", { duration: UNDO_MS, action: { label: "Xem", onClick: () => router.push("/journal?tab=ideas") } });
@@ -148,7 +134,7 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
     })),
     ...(text
       ? [
-          { key: "task", icon: <PlusIcon aria-hidden="true" className="size-4 shrink-0 text-ink-3" />, text: `Thêm việc: “${text}”`, run: addTask },
+          { key: "task", icon: <PlusIcon aria-hidden="true" className="size-4 shrink-0 text-ink-3" />, text: `Thêm vào hôm nay: “${text}”`, run: addTask },
           { key: "idea", icon: <LightbulbIcon aria-hidden="true" className="size-4 shrink-0 text-ink-3" />, text: `Ghi ý tưởng: “${text}”`, run: addIdea },
         ]
       : []),

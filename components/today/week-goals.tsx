@@ -18,6 +18,7 @@ import { MAX_GOAL_TITLE } from "@/lib/goals";
 import { itemRef } from "@/lib/links/types";
 import { goalsHref, periodOf } from "@/lib/period";
 import type { Task } from "@/lib/types";
+import { reach } from "@/lib/reach";
 
 /** Phần sáng của trăng và chữ bên dưới tên, cùng quy tắc với trang Mục tiêu (`goalProgress`): thói quen gắn kèm trước, rồi tới việc. */
 function progress(goal: RowGoal, tasks: Task[]): { value: number; text: string } {
@@ -80,7 +81,7 @@ function AddWeekGoal({ periodKey }: { periodKey: string }) {
     if (!text) return input.current?.focus();
     setProblem(null);
     start(async () => {
-      const res = await createGoalAction("week", periodKey, text, "Thường");
+      const res = await reach(() => createGoalAction("week", periodKey, text, "Thường"));
       if (!res.ok) return setProblem(res.error);
       setTitle("");
       undoToast(`Đã đặt mục tiêu “${text}”`, async () => {

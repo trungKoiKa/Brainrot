@@ -5,6 +5,7 @@ import { linkTaskAction } from "@/app/actions/goals";
 import { completeTask, planTaskAction, reopenTaskAction, setTopAction } from "@/app/actions/tasks";
 import { workdayVN } from "@/lib/date";
 import type { Task } from "@/lib/types";
+import { reach } from "@/lib/reach";
 
 type Patch = { id: string; status?: "Xong" | "Chưa làm" | "Đang làm"; doneOn?: string | null; plannedOn?: string | null; topOn?: string | null; goalIds?: string[] };
 
@@ -34,7 +35,7 @@ export function usePlanTasks(initial: Task[]) {
     setError(null);
     startTransition(async () => {
       apply(patch);
-      const res = await call();
+      const res = await reach(call);
       if (!res.ok) setError(`${what} ${res.error}`);
     });
   };

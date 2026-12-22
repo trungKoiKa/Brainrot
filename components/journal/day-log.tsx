@@ -151,7 +151,8 @@ function LogForm({ day, log, today, onClose, onCancel }: { day: string; log: Log
       ref={formRef}
       action={action}
       onSubmit={(e) => {
-        if (!isBlank(values)) return;
+        // Xoá hết chữ của ngày đã viết là muốn xoá nhật ký ngày đó: vẫn lưu
+        if (!isBlank(values) || !isBlank(log)) return;
         e.preventDefault();
         formRef.current?.querySelector("textarea")?.focus();
       }}

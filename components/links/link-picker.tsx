@@ -65,7 +65,9 @@ export function LinkPicker({
             close();
           } else if (e.key === "Enter" && query.trim() && !disabled) {
             e.preventDefault();
-            if (found[0]) onPick(found[0]);
+            // Tạo mới được thì Enter chỉ chọn mục có sẵn khi trùng hẳn tên, để gõ việc mới không dính vào việc na ná
+            const hit = onCreate ? found.find((o) => fold(o.title) === fold(query.trim())) : found[0];
+            if (hit) onPick(hit);
             else onCreate?.(query.trim());
             close();
           }
@@ -92,7 +94,7 @@ export function LinkPicker({
       </ul>
       {found.length === 0 && !(onCreate && query.trim()) && <p className="px-2 text-muted-foreground">{query.trim() ? `Không có mục nào khớp “${query.trim()}”.` : empty}</p>}
       <Button type="button" variant="ghost" className="-ml-1 px-3" onClick={close}>
-        Hủy
+        Huỷ
       </Button>
     </div>
   );

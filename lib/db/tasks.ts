@@ -91,14 +91,14 @@ export const TOP_FULL = "Đã đủ 3 việc cho ngày này.";
 
 /**
  * Gắn / bỏ sao "3 việc" (SPEC.md mục 12.1). Gắn cho ngày `day` thì Ngày làm cũng thành `day` (việc trễ được kéo về).
- * Ngày đó đã đủ 3 việc khác → lỗi TOP_FULL. `day` null = bỏ sao, giữ Ngày làm.
+ * Ngày đó đã đủ 3 việc khác chưa xong → lỗi TOP_FULL. `day` null = bỏ sao, giữ Ngày làm.
  */
 export async function setTaskTop(db: Db, userId: string, id: string, day: string | null): Promise<void> {
   if (day) {
     const [{ n }] = await db
       .select({ n: count() })
       .from(tasks)
-      .where(and(eq(tasks.userId, userId), eq(tasks.topOn, day), ne(tasks.id, id)));
+      .where(and(eq(tasks.userId, userId), eq(tasks.topOn, day), ne(tasks.id, id), ne(tasks.status, "Xong")));
     if (n >= MAX_TOP) throw new Error(TOP_FULL);
   }
   const res = await db

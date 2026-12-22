@@ -78,7 +78,7 @@ export function TodayPlan({
 }) {
   const { tasks, complete, reopen, plan, star, link } = board;
   const { rows, suggesting } = list;
-  const full = topOf(today, tasks).length >= MAX_TOP;
+  const full = topOf(today, tasks).filter((t) => t.status !== "Xong").length >= MAX_TOP;
   const stars = !suggesting && rows.length >= STARS_FROM;
 
   function toggle(t: Task) {

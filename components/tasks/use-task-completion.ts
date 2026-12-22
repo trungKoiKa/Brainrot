@@ -4,6 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import { linkTaskAction } from "@/app/actions/goals";
 import { completeTask, deleteTaskAction, reopenTaskAction, restoreTaskAction } from "@/app/actions/tasks";
 import type { Task } from "@/lib/types";
+import { reach } from "@/lib/reach";
 
 type Change = { type: "done" | "reopen" | "delete"; id: string; status?: "Chưa làm" | "Đang làm" } | { type: "link"; id: string; goalIds: string[] } | { type: "restore"; task: Task };
 
@@ -34,7 +35,7 @@ export function useTaskCompletion(tasks: Task[]) {
     setError(null);
     startTransition(async () => {
       apply({ type: "done", id: task.id });
-      const res = await completeTask(task.id);
+      const res = await reach(() => completeTask(task.id));
       if (!res.ok) setError(`Chưa đánh dấu xong “${task.title}”. ${res.error}`);
     });
   }
@@ -46,7 +47,7 @@ export function useTaskCompletion(tasks: Task[]) {
     setError(null);
     startTransition(async () => {
       apply({ type: "reopen", id: task.id, status });
-      const res = await reopenTaskAction(task.id, status);
+      const res = await reach(() => reopenTaskAction(task.id, status));
       if (!res.ok) setError(`Chưa mở lại được “${task.title}”. ${res.error}`);
     });
   }
@@ -56,7 +57,7 @@ export function useTaskCompletion(tasks: Task[]) {
     setError(null);
     startTransition(async () => {
       apply({ type: "delete", id: task.id });
-      const res = await deleteTaskAction(task.id);
+      const res = await reach(() => deleteTaskAction(task.id));
       if (!res.ok) setError(`Chưa xoá được “${task.title}”. ${res.error}`);
     });
   }
@@ -66,7 +67,7 @@ export function useTaskCompletion(tasks: Task[]) {
     setError(null);
     startTransition(async () => {
       apply({ type: "restore", task });
-      const res = await restoreTaskAction({
+      const res = await reach(() => restoreTaskAction({
         id: task.id,
         title: task.title,
         project: task.project,
@@ -79,7 +80,7 @@ export function useTaskCompletion(tasks: Task[]) {
         note: task.note,
         createdTime: task.createdTime,
         goalIds: task.goalIds,
-      });
+      }));
       if (!res.ok) setError(`Chưa hoàn tác được việc “${task.title}”. ${res.error}`);
     });
   }
@@ -89,7 +90,7 @@ export function useTaskCompletion(tasks: Task[]) {
     setError(null);
     startTransition(async () => {
       apply({ type: "link", id: task.id, goalIds: goalId ? [goalId] : [] });
-      const res = await linkTaskAction(task.id, goalId);
+      const res = await reach(() => linkTaskAction(task.id, goalId));
       if (!res.ok) setError(`Chưa đổi được mục tiêu của “${task.title}”. ${res.error}`);
     });
   }

@@ -10,7 +10,7 @@ import { TaskBoard } from "@/components/tasks/task-board";
 import type { GoalOption } from "@/components/tasks/task-forms";
 import { WeekCards } from "@/components/tasks/week-cards";
 import { Skeleton } from "@/components/ui/skeleton";
-import { todayVN } from "@/lib/date";
+import { workdayVN } from "@/lib/date";
 import { getGoals, getTaskProjects, getTasks } from "@/lib/db/data";
 import { goalsOf, periodName } from "@/lib/goals";
 import { parsePeriod, periodLabel, periodOf, shiftPeriod, type Period } from "@/lib/period";
@@ -41,7 +41,7 @@ const weekHref = (p: Period) => `/tasks?view=week&week=${p.key}`;
 async function TasksContent({ searchParams }: Pick<PageProps<"/tasks">, "searchParams">) {
   await connection(); // nhóm Trễ / Hôm nay phụ thuộc ngày hôm nay
   const { view, week: weekKey } = await searchParams;
-  const today = todayVN();
+  const today = workdayVN();
   // Một tầng truy vấn song song (rà soát A4)
   const [tasks, goals, projects] = await Promise.all([getTasks(), getGoals(), getTaskProjects()]);
   const open = tasks.filter((t) => t.status !== "Xong");

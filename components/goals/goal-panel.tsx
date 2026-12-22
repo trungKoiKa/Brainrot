@@ -13,6 +13,7 @@ import { isGoalDone, type Goal } from "@/lib/goals";
 import type { Level } from "@/lib/period";
 import { AddGoal, CarryOver } from "./goal-forms";
 import { GoalRow } from "./goal-row";
+import { reach } from "@/lib/reach";
 
 /** `doing`: đang ở trạng thái "Đang làm" cũ; bỏ tích thì trả về đúng trạng thái đó. */
 export type LinkedTask = { id: string; title: string; plannedOn: string | null; done: boolean; doing: boolean };
@@ -49,7 +50,7 @@ function useGoalActions(initial: GoalItem[]) {
       start(async () => {
         setError(null);
         if (optimistic) change(optimistic);
-        const res = await call();
+        const res = await reach(call);
         if (res.ok) after?.();
         else setError(res.error);
         resolve(res.ok);

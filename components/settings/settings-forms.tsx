@@ -204,7 +204,7 @@ function NameListManager({
 
   return (
     <div className="space-y-3 text-[0.9375rem]">
-      <form action={action} className="flex gap-2" key={state.ok ? `ok-${state.message}` : "form"}>
+      <form action={action} onSubmit={() => setNote({})} className="flex gap-2" key={state.ok ? `ok-${state.message}` : "form"}>
         <Input name="name" aria-label={`Tên ${noun} mới`} placeholder={example} maxLength={40} required autoComplete="off" className="min-w-0 flex-1" />
         <Button type="submit" variant="secondary" disabled={pending}>
           <PlusIcon aria-hidden="true" />
@@ -242,7 +242,7 @@ function NameListManager({
                     Lưu
                   </Button>
                   <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
-                    Hủy
+                    Huỷ
                   </Button>
                 </form>
               ) : (

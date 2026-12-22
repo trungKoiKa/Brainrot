@@ -178,7 +178,7 @@ export function EditNoteForm({ note, fields, others, onClose }: { note: Knowledg
           {pending ? "Đang lưu…" : "Lưu"}
         </Button>
         <Button type="button" variant="ghost" onClick={onClose}>
-          Hủy
+          Huỷ
         </Button>
       </div>
     </form>
