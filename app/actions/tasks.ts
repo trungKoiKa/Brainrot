@@ -5,6 +5,7 @@ import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-d
 import { createTask, deleteTask, GOAL_GONE, markTaskDone, patchTask, PROJECT_GONE, reopenTask, restoreTask, setTaskPlannedOn, setTaskTop, TOP_FULL, type TaskPatch, type TaskSnapshot } from "@/lib/db/tasks";
 import { isDay, isId } from "@/lib/ids";
 import { MAX_TEXT } from "@/lib/quick-capture";
+import { isRepeat } from "@/lib/repeat";
 import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
 import { parseTaskInput, parseTaskPatch } from "@/lib/task-form";
 
@@ -95,6 +96,7 @@ export async function restoreTaskAction(snapshot: TaskSnapshot): Promise<Complet
     dayOrNull(s.plannedOn) &&
     dayOrNull(s.doneOn) &&
     (s.topOn === undefined || dayOrNull(s.topOn)) &&
+    (s.repeat === undefined || s.repeat === null || isRepeat(s.repeat)) &&
     typeof s.createdTime === "string" &&
     !Number.isNaN(Date.parse(s.createdTime)) &&
     Array.isArray(s.goalIds) &&

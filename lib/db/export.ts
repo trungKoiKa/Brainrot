@@ -50,10 +50,11 @@ export async function loadExport(db: Db, userId: string): Promise<ExportData | n
       plannedOn: t.plannedOn,
       deadline: t.deadline,
       doneOn: t.doneOn,
+      repeat: t.repeat,
       note: t.note,
       createdAt: t.createdAt.toISOString(),
     })),
-    habits: habitRows.map((h) => ({ name: h.name, fromMonth: h.fromMonth, toMonth: h.toMonth, days: dayRows.filter((d) => d.habitId === h.id).map((d) => d.day) })),
+    habits: habitRows.map((h) => ({ name: h.name, fromMonth: h.fromMonth, toMonth: h.toMonth, perWeek: h.perWeek, days: dayRows.filter((d) => d.habitId === h.id).map((d) => d.day) })),
     goals: goalRows
       .filter((g) => !g.deletedAt)
       .map((g) => ({

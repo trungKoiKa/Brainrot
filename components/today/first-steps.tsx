@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { UNDO_MS } from "@/components/undo-toast";
 import { focusSoon } from "@/lib/focus";
 import { MAX_GOAL_TITLE } from "@/lib/goals";
-import { MAX_HABIT_NAME, SUGGESTED_HABITS } from "@/lib/habits";
+import { MAX_HABIT_NAME, SUGGESTED_HABITS, readPerWeek } from "@/lib/habits";
 import { monthOf, periodOf } from "@/lib/period";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { reach } from "@/lib/reach";
@@ -215,7 +215,7 @@ function HabitStep({ today, onDone }: { today: string; onDone: () => void }) {
     start(async () => {
       for (const name of names) {
         if (added.current.has(name)) continue;
-        const res = await reach(() => addHabitAction(monthOf(today), name));
+        const res = await reach(() => addHabitAction(monthOf(today), readPerWeek(name).name, readPerWeek(name).perWeek ?? null));
         if (!res.ok) return setProblem(`Chưa thêm được “${name}”. ${res.error}`);
         added.current.add(name);
       }
@@ -226,7 +226,7 @@ function HabitStep({ today, onDone }: { today: string; onDone: () => void }) {
   return (
     <div>
       <h2 ref={heading} tabIndex={-1} className={`${QUESTION} mb-4`}>
-        Bạn muốn giữ thói quen nào mỗi ngày?
+        Bạn muốn giữ thói quen nào?
       </h2>
       <ul>
         {options.map((name) => (

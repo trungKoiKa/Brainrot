@@ -59,7 +59,8 @@ export function autoStatus(
   if (habit && goal.threshold !== null) {
     const stat = habitPeriodPct(habit, ctx.doneByDay, ctx.period.start, ctx.period.end, ctx.today);
     const from = habit.from > ctx.period.start && habit.from <= ctx.period.end ? habit.from : ctx.period.start;
-    const need = Math.ceil(((daysBetween(from, ctx.period.end) + 1) * goal.threshold) / 100);
+    const days = daysBetween(from, ctx.period.end) + 1;
+    const need = Math.ceil((days * (habit.perWeek ?? 7) * goal.threshold) / 700);
     auto.push({ kind: "habit", habit: habit.name, count: stat?.count ?? 0, need });
     if (stat && (ctx.period.end < ctx.today ? stat.pct >= goal.threshold : stat.count >= need)) autoDone = true;
   }

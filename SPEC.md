@@ -67,10 +67,10 @@ Mọi bảng có `user_id` → `users.id` **ON DELETE CASCADE**. Ngày lưu ki�
 |---|---|
 | `users` | email (duy nhất), name, password_hash (scrypt), target_date, target_label |
 | `projects` | name (duy nhất theo user, ≤ 40 ký tự), sort |
-| `tasks` | title, project_id?, status (Chưa làm / Đang làm / Xong), priority? (Cao / Vừa / Thấp), deadline?, planned_on?, done_on?, top_on? ("3 việc" của ngày đó, tối đa 3 việc / ngày), note |
+| `tasks` | title, project_id?, status (Chưa làm / Đang làm / Xong), priority? (Cao / Vừa / Thấp), deadline?, planned_on?, done_on?, top_on? ("3 việc" của ngày đó, tối đa 3 việc / ngày), repeat? (cách lặp lại), repeat_of? (là lần kế tiếp của việc nào; mỗi việc một lần kế tiếp), note |
 | `goals` | title, level (năm / quý / tháng / tuần), start (ngày đầu kỳ; tuần = thứ Hai), type (Ưu tiên / Thường), done, habit_id?, threshold?, parent_id? (mục tiêu một cấp trên mà nó thuộc về, mục 13.2), deleted_at (xoá mềm) |
 | `goal_tasks` | goal_id, task_id (mỗi việc gắn tối đa một mục tiêu) |
-| `habits` | name, from_month, to_month? (trống = còn theo dõi), sort |
+| `habits` | name, from_month, to_month? (trống = còn theo dõi), per_week? (1–6 ngày mỗi tuần, trống = mỗi ngày), sort |
 | `habit_days` | habit_id, day (lưu theo id nên đổi tên không mất lịch sử) |
 | `daily_logs` | day (duy nhất theo user), done, dropped, learned |
 | `reflections` | level, start, went_well, lesson, grateful, next_focus, motto (duy nhất theo user + level + start) |
@@ -141,6 +141,9 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
 - **Viết ngày ngay trong câu** (`lib/quick-date.ts`), ở mọi chỗ thêm việc kể cả Ctrl+K: "mai", "thứ 6 tuần sau", "3 ngày nữa", "cuối tháng", "25/12" ở đầu
   hoặc cuối câu thành ngày làm; có "hạn" hay "trước" đứng trước thì thành hạn. Gõ không dấu cũng được. Ngày đọc được hiện ngay dưới ô, bấm "Giữ
   nguyên chữ" thì thôi. Phân vân thì không đọc: "sinh nhật chị Mai", "đọc 1/2 chương" giữ nguyên.
+- **Lặp lại** (`lib/repeat.ts`): mỗi ngày, thứ Hai tới thứ Sáu, mỗi thứ …, ngày … mỗi tháng. Đặt trong ngăn chi tiết hoặc viết trong câu ("đổ rác mỗi
+  thứ 6"). Tích xong thì lần kế tiếp tự hiện ở ngày của nó; lần đã lỡ thì bỏ qua, không dồn. Dời một lần không làm lệch các lần sau. Bỏ tích thì
+  lần kế tiếp mất, trừ khi đã sửa. Mục tiêu đã hết kỳ thì lần kế tiếp không thuộc mục tiêu đó nữa. Muốn dừng thì chọn "Không" hoặc xoá việc.
 - **Danh sách:** nhóm theo Trễ, từng ngày, Để sau, số ngày nằm ở lề. Lọc dự án chỉ hiện khi có từ hai dự án, nằm trong URL.
 - **Tích xong** → ngày xong = hôm nay; mục "Đã xong" thu gọn, bỏ tích được. **Xoá** ngay, có Hoàn tác chèn lại đúng như cũ.
 - Mức ưu tiên và trạng thái "Đang làm" không còn trên giao diện, giá trị cũ giữ nguyên.
@@ -150,6 +153,8 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
 - Địa chỉ `/habits?level=week|month|quarter|year&period=…`, mặc định tuần.
 - **Tuần:** mỗi thói quen bảy ô vuông, bấm để tích hôm nay và ngày đã qua. **Tháng:** tờ lịch của thói quen đang chọn, chạm ngày để tích.
   **Quý, Năm:** mỗi tháng một con số là số ngày đã làm, làm nhiều thì số to hơn; bấm để mở tháng đó. Không dùng lưới ô kiểu GitHub.
+- **Cần làm:** mỗi ngày (mặc định) hoặc 1–6 ngày mỗi tuần, chọn lúc thêm hay trong ngăn chi tiết; viết "3 buổi/tuần" trong tên cũng được. Vài ngày
+  mỗi tuần thì hiện "1/3 tuần này", ngày nghỉ không bị tính là lỡ, mẫu số tính theo tỉ lệ số ngày đã qua, và không đếm ngày liền.
 - **Cách tính:** số ngày làm trên số ngày đã qua kể từ ngày tạo (hoặc ngày tích bù sớm nhất). Hôm nay chưa tích thì chưa tính là lỡ.
 - Bấm tên một thói quen để đổi tên (giữ lịch sử, vì lưu theo id), sắp thứ tự, **tạm nghỉ** (giữ ngày đã tích, theo dõi tiếp được), **xoá hẳn**
   (có Hoàn tác) và thấy mục tiêu nó đang giúp.
@@ -217,7 +222,7 @@ Ba chữ lớn trên cùng, mỗi chữ một trang:
 ## 9. Ngoài phạm vi
 
 Chia sẻ / việc nhóm giữa các tài khoản · thông báo đẩy (nhắc bằng ứng dụng Lịch, mục 5.5) · app trên App Store, Google Play · thu phí · đa ngôn ngữ · nhập dữ liệu
-từ Notion · thư xác minh email, tự lấy lại mật khẩu (cần dịch vụ gửi thư) · đăng nhập Google · việc lặp lại · kéo thả việc giữa các ngày, khối giờ trong ngày ·
+từ Notion · thư xác minh email, tự lấy lại mật khẩu (cần dịch vụ gửi thư) · đăng nhập Google · kéo thả việc giữa các ngày, khối giờ trong ngày ·
 kéo thả sắp xếp mục tiêu, mục tiêu dạng số đo · bảng thống kê riêng · đồ thị 3D · LLM (chờ ngân sách) ·
 Google Calendar và thẻ Next up trên Today (Trung bỏ 12/11/2026; code đọc lịch cũ đã xoá khỏi repo cùng ngày, còn trong
 lịch sử git: `lib/calendar/google.ts`, `lib/next-up.ts`).
@@ -280,6 +285,7 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 22/12/2026 | v4 "Lịch bloc": tự đăng ký, giao diện mới thay "Trăng tròn dần", bỏ chữ mẫu và câu phụ, sửa mọi thứ trong ngăn chi tiết; agent tự quyết phạm vi | mục 4, 5, 15, `DESIGN.md` |
 | 22/12/2026 | v5: font Mona Sans + Be Vietnam Pro, viết ngày trong câu, trang giới thiệu gõ thử được, cài như ứng dụng, nhắc qua Lịch, tải dữ liệu, máy chủ về Singapore | mục 5, 16, `DESIGN.md` |
 | 22/12/2026 | Đổi mật khẩu hoặc xoá tài khoản thì đăng xuất các máy khác, bằng dấu mật khẩu trong cookie; không đổi schema, không bắt ai đăng nhập lại | mục 4 |
+| 22/12/2026 | Việc lặp lại; thói quen 1–6 ngày mỗi tuần (trước đó chỉ có mỗi ngày) | mục 5.2, 5.3 |
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 
@@ -344,8 +350,8 @@ xoá dữ liệu.
 
 ## 16. v5 (Trung yêu cầu 22/12/2026)
 
-Trung: chưa ưng font, thích font của Vinamilk; nâng web lên hàng đầu so với các trang cùng loại. Plan: `docs/plans/active/v5.md`.
+Trung: chưa ưng font, thích font của Vinamilk; nâng web lên hàng đầu so với các trang cùng loại. Plan: `docs/plans/completed/v5.md`.
 
 - **Font:** font Vinamilk (VNM) là font đặt riêng, không có bản để mua hay dùng. Chọn Mona Sans khép hẹp, đậm nhất: gần chất chữ đó nhất trong các
   font miễn phí có tiếng Việt. Chữ đọc là Be Vietnam Pro.
-- **Lấy từ các app đứng đầu:** viết ngày trong câu (Todoist), đếm ngày làm được thay vì chuỗi (đã có từ v3), dữ liệu mang đi được, cài như ứng dụng.
+- **Lấy từ các app đứng đầu:** viết ngày trong câu (Todoist), đếm ngày làm được thay vì chuỗi (đã có từ v3), dữ liệu mang đi được, cài như ứng dụng, việc lặp lại tự sinh lần sau, thói quen vài ngày mỗi tuần.

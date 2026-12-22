@@ -5,6 +5,7 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AddLine } from "@/components/add-line";
+import { sayWhen } from "@/components/tasks/new-task";
 import { ReadDate } from "@/components/tasks/use-add-task";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -99,7 +100,7 @@ export function TryIt() {
   );
 }
 
-const PHRASES = ["Nộp báo cáo thứ 6", "Khám răng 2 tuần nữa", "Đóng tiền nhà cuối tháng", "Làm slide mai, hạn thứ 7"];
+const PHRASES = ["Nộp báo cáo thứ 6", "Khám răng 2 tuần nữa", "Đóng tiền nhà cuối tháng", "Làm slide mai, hạn thứ 7", "Đổ rác mỗi thứ 6"];
 
 /** Bên trái là câu gõ, bên phải là ngày app đọc ra, tính thật theo hôm nay. */
 export function DatePhrases() {
@@ -112,7 +113,7 @@ export function DatePhrases() {
           <div key={p} className="grid gap-x-8 border-b border-line py-3 md:grid-cols-2 md:py-4">
             <dt>{p}</dt>
             <dd className="min-h-[1.45em] font-semibold text-primary first-letter:uppercase">
-              {hit && today && [hit.day && sayDay(hit.day, today), hit.deadline && `hạn ${sayDay(hit.deadline, today)}`].filter(Boolean).join(", ")}
+              {hit && today && sayWhen(hit.day ?? "", hit, today)}
             </dd>
           </div>
         );

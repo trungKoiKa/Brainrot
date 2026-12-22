@@ -9,6 +9,7 @@ import { undoToast } from "@/components/undo-toast";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { dayRows, sinceLabel, type DayRow } from "@/lib/today";
 import type { Task } from "@/lib/types";
+import { doneText } from "./done-text";
 import { TaskRow, taskName } from "./task-row";
 import { ReadDate, useAddTask } from "./use-add-task";
 import type { usePlanTasks } from "./use-plan-tasks";
@@ -27,7 +28,7 @@ export function TodayPlan({ today, board, goalTitles }: { today: string; board: 
 
   function toggle(t: Task) {
     if (t.status === "Xong") return reopen(t);
-    complete(t, () => undoToast(`Đã xong “${taskName(t)}”`, () => reopen(t)));
+    complete(t, () => undoToast(doneText(t), () => reopen(t)));
   }
 
   const right = ({ task, state }: DayRow) =>

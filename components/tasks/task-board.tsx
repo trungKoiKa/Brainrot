@@ -15,8 +15,9 @@ import { formatDay } from "@/lib/date";
 import { focusSoon, focusUndo } from "@/lib/focus";
 import type { Task } from "@/lib/types";
 import { dayHeading, groupTasks, plannedNote } from "@/lib/week-days";
+import { doneText } from "./done-text";
 import { NewTaskForm } from "./task-forms";
-import { TaskRow, taskName } from "./task-row";
+import { TaskRow } from "./task-row";
 import { usePlanTasks } from "./use-plan-tasks";
 
 const NO_PROJECT = "Không có dự án";
@@ -50,7 +51,7 @@ export function TaskBoard({ tasks: initial, projects, today }: { tasks: Task[]; 
 
   function finish(t: Task) {
     complete(t, () => {
-      undoToast(`Đã xong “${taskName(t)}”`, () => {
+      undoToast(doneText(t), () => {
         reopen(t);
         focusSoon(`[data-task-id="${t.id}"] [role=checkbox]`);
       });

@@ -36,7 +36,7 @@ export function TodayBoard({
   goalTitles: Record<string, string>;
   todayLog: DailyLog | null;
   habits: Habit[];
-  /** Tên các thói quen đã làm hôm nay, theo ngày */
+  /** Tên các thói quen đã làm, theo từng ngày của tuần này */
   doneByDay: Record<string, string[]>;
 }) {
   const board = usePlanTasks(initial);

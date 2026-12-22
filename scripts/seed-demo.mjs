@@ -137,19 +137,23 @@ const tops = [
 ];
 for (const [title, d] of tops) await sql`update tasks set top_on = ${addDays(today, d)} where id = ${taskId[title]}`;
 
+// Việc lặp lại
+await sql`update tasks set repeat = ${`week:${new Date(`${addDays(today, 1)}T00:00:00Z`).getUTCDay()}`} where id = ${taskId["Cập nhật báo cáo tuần cho anh mentor"]}`;
+await sql`update tasks set repeat = ${"day"} where id = ${taskId["Chạy bộ 5 km"]}`;
+
 // ---------- thói quen + ngày đã làm (3 tuần gần nhất, tỉ lệ khác nhau) ----------
 const yearStart = `${today.slice(0, 4)}-01-01`;
 const habitDefs = [
   ["Ngủ trước 0h", 0.8],
   ["Đọc sách 20 phút", 0.6],
-  ["Tập thể dục", 0.45],
+  ["Tập thể dục", 0.45, 3], // 3 ngày mỗi tuần
   ["Không dùng điện thoại sau 23h", 0.3],
 ];
 const habitId = {};
 let seed = 7;
 const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-for (const [i, [name, rate]] of habitDefs.entries()) {
-  const [h] = await sql`insert into habits (user_id, name, from_month, sort) values (${uid}, ${name}, ${yearStart}, ${i}) returning id`;
+for (const [i, [name, rate, perWeek = null]] of habitDefs.entries()) {
+  const [h] = await sql`insert into habits (user_id, name, from_month, sort, per_week) values (${uid}, ${name}, ${yearStart}, ${i}, ${perWeek}) returning id`;
   habitId[name] = h.id;
   // Từ đầu năm tới hôm qua, lên xuống theo mùa, để Quý và Năm có gì mà xem
   const done = [];

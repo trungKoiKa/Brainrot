@@ -1,5 +1,6 @@
 // Đọc ngày viết bằng lời trong tên việc: "nộp bài thứ 6", "mai gọi cho mẹ", "làm slide hạn 25/12" (SPEC.md mục 5.2). Hàm thuần.
 import { addDays, mondayOf } from "./date";
+import { firstRepeat, monthlyOn, weeklyOn } from "./repeat";
 
 export type QuickDate = {
   /** Tên việc sau khi bỏ phần chỉ ngày */
@@ -8,6 +9,8 @@ export type QuickDate = {
   day?: string;
   /** Hạn, khi có chữ "hạn" hoặc "trước" đứng trước ngày */
   deadline?: string;
+  /** Lặp lại: "mỗi thứ 6", "hằng tháng" (lib/repeat.ts) */
+  repeat?: string;
 };
 
 // Có dấu trước, không dấu sau. Không dấu chỉ dùng khi cả câu không có dấu nào, để "tôi mai" không lẫn với chữ khác.
@@ -107,17 +110,56 @@ function takeOne(text: string, today: string, plainText: boolean): { rest: strin
   return null;
 }
 
-/** Tách ngày làm và hạn khỏi tên việc. Không nhắc ngày nào, hoặc bỏ đi thì chẳng còn tên, thì trả null. */
+type RepeatRule = { re: string; plain: string; read: (m: RegExpMatchArray) => string };
+const EVERY = ["(?:mỗi|hằng|hàng)", "(?:moi|hang)"];
+/** "week", "month" chưa có ngày neo: lấy theo ngày làm. */
+const REPEATS: RepeatRule[] = [
+  { re: "(?:mỗi|các)\\sngày\\strong\\stuần", plain: "(?:moi|cac)\\sngay\\strong\\stuan", read: () => "weekdays" },
+  { re: `ngày\\s([1-9]|[12]\\d|3[01])\\s${EVERY[0]}\\stháng`, plain: `ngay\\s([1-9]|[12]\\d|3[01])\\s${EVERY[1]}\\sthang`, read: (m) => `month:${Number(m[1])}` },
+  { re: `cuối\\s${EVERY[0]}\\stháng|${EVERY[0]}\\scuối\\stháng`, plain: `cuoi\\s${EVERY[1]}\\sthang|${EVERY[1]}\\scuoi\\sthang`, read: () => "month:31" },
+  ...WEEKDAY.map(([re, plain, offset]): RepeatRule => ({
+    re: `${EVERY[0]}\\s(?:${re})|(?:${re})\\s${EVERY[0]}\\stuần`,
+    plain: `${EVERY[1]}\\s(?:${plain})|(?:${plain})\\s${EVERY[1]}\\stuan`,
+    read: () => `week:${(offset + 1) % 7}`,
+  })),
+  { re: `${EVERY[0]}\\sngày`, plain: `${EVERY[1]}\\sngay`, read: () => "day" },
+  { re: `${EVERY[0]}\\stuần`, plain: `${EVERY[1]}\\stuan`, read: () => "week" },
+  { re: `${EVERY[0]}\\stháng`, plain: `${EVERY[1]}\\sthang`, read: () => "month" },
+];
+
+/** Bỏ cụm lặp lại ở cuối (ưu tiên) hoặc ở đầu câu. "3 lần mỗi tuần" không phải một ngày cụ thể nên giữ nguyên chữ. */
+function takeRepeat(text: string, plainText: boolean): { rest: string; repeat: string } | null {
+  for (const at of ["end", "start"] as const) {
+    for (const rule of REPEATS) {
+      const body = plainText ? rule.plain : rule.re;
+      const m = text.match(at === "end" ? new RegExp(`(?:^|[\\s,])(?:vào\\s|vao\\s)?(?<when>${body})$`, "iu") : new RegExp(`^(?<when>${body})(?=[\\s,:])`, "iu"));
+      if (!m) continue;
+      const rest = clean(at === "end" ? text.slice(0, m.index) : text.slice(m[0].length));
+      if (!rest || (at === "end" && /\d+\s(?:lần|lan|buổi|buoi|ngày|ngay)$/i.test(rest))) continue;
+      return { rest, repeat: rule.read(m.groups!.when.match(new RegExp(`^(?:${body})$`, "iu"))!) };
+    }
+  }
+  return null;
+}
+
+/** Tách ngày làm, hạn và lặp lại khỏi tên việc. Không nhắc ngày nào, hoặc bỏ đi thì chẳng còn tên, thì trả null. */
 export function readQuickDate(text: string, today: string): QuickDate | null {
   let rest = clean(text.normalize("NFC"));
   const plainText = !/[^\x00-\x7f]/.test(rest);
   const out: QuickDate = { title: rest };
+  const again = takeRepeat(rest, plainText);
+  if (again) rest = again.rest;
   for (let i = 0; i < 2; i++) {
     const hit = takeOne(rest, today, plainText);
     if (!hit || !hit.rest || (hit.due ? out.deadline : out.day)) break;
     rest = hit.rest;
     if (hit.due) out.deadline = hit.day;
     else out.day = hit.day;
+  }
+  if (again) {
+    const near = out.day ?? today;
+    out.repeat = again.repeat === "week" ? weeklyOn(near) : again.repeat === "month" ? monthlyOn(near) : again.repeat;
+    out.day ??= firstRepeat(out.repeat, today);
   }
   if (!out.day && !out.deadline) return null;
   return { ...out, title: rest };

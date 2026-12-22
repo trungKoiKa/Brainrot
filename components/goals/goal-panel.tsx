@@ -5,6 +5,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { linkTaskAction, updateGoalAction } from "@/app/actions/goals";
+import { doneText } from "@/components/tasks/done-text";
 import { newTask, sayWhen } from "@/components/tasks/new-task";
 import { completeTask, createTaskAction, deleteTaskAction, reopenTaskAction } from "@/app/actions/tasks";
 import { Ask } from "@/components/ask";
@@ -78,7 +79,7 @@ function useGoalActions(initial: GoalItem[]) {
       const status = t.status === "Đang làm" ? "Đang làm" : "Chưa làm";
       const reopen = () => run(() => reopenTaskAction(t.id, status), { optimistic: { type: "task", id: t.id, status } });
       if (t.status === "Xong") return reopen();
-      return run(() => completeTask(t.id), { optimistic: { type: "task", id: t.id, status: "Xong" }, after: () => undoToast(`Đã xong “${t.title}”`, reopen) });
+      return run(() => completeTask(t.id), { optimistic: { type: "task", id: t.id, status: "Xong" }, after: () => undoToast(doneText(t), reopen) });
     },
     pickTask: (g: Goal, t: Named) =>
       run(() => linkTaskAction(t.id, g.id), { inline: true, after: () => undoToast(`Đã thêm “${t.title}” vào mục tiêu`, () => run(() => linkTaskAction(t.id, null))) }),

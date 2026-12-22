@@ -9,6 +9,7 @@ import { completeTask, deleteTaskAction, patchTaskAction, planTaskAction, reopen
 import { DeadlineField } from "@/components/deadline-field";
 import { ErrorNotice } from "@/components/error-notice";
 import { NativeSelect } from "@/components/native-select";
+import { doneText } from "@/components/tasks/done-text";
 import { TextTabs, textTab } from "@/components/text-tabs";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,13 +20,16 @@ import { closeItem } from "@/lib/links/open";
 import { itemRef } from "@/lib/links/types";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { reach } from "@/lib/reach";
+import { firstRepeat, repeatChoices, sayRepeat } from "@/lib/repeat";
 import type { Task } from "@/lib/types";
-import { EditableTitle, Field, PickField, undoable, useDraft, useSaved, type Result } from "./item-fields";
+import { EditableTitle, Field, PickField, PLAIN_SELECT, undoable, useDraft, useSaved, type Result } from "./item-fields";
 import { ItemLink } from "./item-link";
 import { LongText, TEXT_IDLE_MS } from "./long-text";
 
-const restore = ({ id, title, project, status, priority, deadline, plannedOn, doneOn, topOn, note, createdTime, goalIds }: Task) =>
-  restoreTaskAction({ id, title, project, status, priority, deadline, plannedOn, doneOn, topOn, note, createdTime, goalIds });
+const upperFirst = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+const restore = ({ id, title, project, status, priority, deadline, plannedOn, doneOn, topOn, repeat, note, createdTime, goalIds }: Task) =>
+  restoreTaskAction({ id, title, project, status, priority, deadline, plannedOn, doneOn, topOn, repeat, note, createdTime, goalIds });
 
 export function TaskView({ detail, task: saved, reload, children }: { detail: ItemDetail; task: Task; reload: () => Promise<void>; /** Các mục nhắc tới việc này */ children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
@@ -62,12 +66,17 @@ export function TaskView({ detail, task: saved, reload, children }: { detail: It
   function toggle() {
     const back = () => reopenTaskAction(saved.id, saved.status === "Đang làm" ? "Đang làm" : "Chưa làm");
     if (done) run({ status: "Chưa làm", doneOn: null }, back);
-    else run({ status: "Xong", doneOn: today }, () => completeTask(saved.id), () => undoable(`Đã xong “${name}”`, back));
+    else run({ status: "Xong", doneOn: today }, () => completeTask(saved.id), () => undoable(doneText(saved), back));
   }
 
   // Dời sang ngày khác thì không còn là việc quan trọng của ngày cũ, giống server
   const plan = (to: string | null) =>
     to !== task.plannedOn && run({ plannedOn: to, ...(task.topOn && task.topOn >= today && task.topOn !== to && { topOn: null }) }, () => planTaskAction(saved.id, to));
+
+  const choices = repeatChoices(task.plannedOn ?? task.deadline ?? today, task.repeat);
+  // Việc "Để sau" đặt lặp lại thì có ngày bắt đầu, giống server
+  const setRepeat = (repeat: string | null) =>
+    run({ repeat, ...(repeat && !task.plannedOn && !task.deadline && { plannedOn: firstRepeat(repeat, today) }) }, () => patchTaskAction(saved.id, { repeat }));
 
   const link = (to: string | null, message: string) => run({ goalIds: to ? [to] : [] }, () => linkTaskAction(saved.id, to), () => undoable(message, () => linkTaskAction(saved.id, goalId)));
 
@@ -149,6 +158,17 @@ export function TaskView({ detail, task: saved, reload, children }: { detail: It
               />
               {task.deadline && late >= 0 && <span className={`ml-4 font-semibold ${late > 0 ? "text-danger" : ""}`}>{late > 0 ? `trễ ${late} ngày` : "hạn hôm nay"}</span>}
             </Field>
+            <Field label="Lặp lại">
+              <NativeSelect
+                label="Lặp lại"
+                value={task.repeat ?? ""}
+                options={choices}
+                labels={Object.fromEntries(choices.map((c) => [c, upperFirst(sayRepeat(c))]))}
+                empty="Không"
+                onChange={(v) => setRepeat(v || null)}
+                className={PLAIN_SELECT}
+              />
+            </Field>
           </>
         )}
         <PickField
@@ -171,7 +191,7 @@ export function TaskView({ detail, task: saved, reload, children }: { detail: It
               options={task.project && !projects.includes(task.project) ? [...projects, task.project] : projects}
               empty="Không có"
               onChange={(v) => run({ project: v || null }, () => patchTaskAction(saved.id, { project: v || null }))}
-              className="min-h-11! max-w-full truncate border-0! bg-transparent pr-7! pl-0! [background-position-x:right]!"
+              className={PLAIN_SELECT}
             />
           </Field>
         )}
