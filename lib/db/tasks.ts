@@ -56,17 +56,18 @@ export const ownTask = (userId: string, id: string) => and(eq(tasks.id, id), eq(
 /**
  * Tích xong task: Trạng thái = Xong, Ngày xong = ngày làm việc hôm nay. Đổi ngày lúc 4:00 như Daily Log (SPEC.md mục 13.3),
  * nên việc xong lúc 1 giờ sáng nằm cùng ngày với nhật ký đêm đó.
+ * `day`: ngày bấm, khi tích lúc mất mạng rồi hôm sau mới gửi được.
  * Việc lặp lại thì tạo lần kế tiếp **trước** khi đánh dấu xong: đứt giữa chừng thì tích lại là được, không mất chuỗi.
  */
-export async function markTaskDone(db: Db, userId: string, id: string): Promise<void> {
+export async function markTaskDone(db: Db, userId: string, id: string, day: string = workdayVN()): Promise<void> {
   const [t] = await db.select().from(tasks).where(ownTask(userId, id));
-  if (t?.repeat && t.status !== "Xong") await createNext(db, userId, t, t.repeat);
-  const res = await db.update(tasks).set({ status: "Xong", doneOn: workdayVN() }).where(ownTask(userId, id)).returning({ id: tasks.id });
+  if (t?.repeat && t.status !== "Xong") await createNext(db, userId, t, t.repeat, day);
+  const res = await db.update(tasks).set({ status: "Xong", doneOn: day }).where(ownTask(userId, id)).returning({ id: tasks.id });
   if (!res.length) throw new Error("Không tìm thấy task");
 }
 
-async function createNext(db: Db, userId: string, t: typeof tasks.$inferSelect, repeat: string): Promise<void> {
-  const { on, plannedOn, deadline } = nextRepeat(repeat, t, workdayVN());
+async function createNext(db: Db, userId: string, t: typeof tasks.$inferSelect, repeat: string, day: string): Promise<void> {
+  const { on, plannedOn, deadline } = nextRepeat(repeat, t, day);
   const [next] = await db
     .insert(tasks)
     .values({ userId, title: t.title, projectId: t.projectId, priority: t.priority, note: t.note, plannedOn, deadline, repeat, repeatOf: t.id })
@@ -138,7 +139,10 @@ export async function setTaskTop(db: Db, userId: string, id: string, day: string
   if (!res.length) throw new Error("Không tìm thấy task");
 }
 
-/** Thêm việc, trả id. `goalId`: gắn luôn vào mục tiêu đó (của đúng user, chưa xoá; không có thì báo lỗi, không tạo việc). */
+/**
+ * Thêm việc, trả id. `goalId`: gắn luôn vào mục tiêu đó (của đúng user, chưa xoá; không có thì báo lỗi, không tạo việc).
+ * `id`: máy người dùng đặt sẵn, để mạng chập chờn mà gửi lại thì không ra hai việc; id của người khác thì báo lỗi.
+ */
 export async function createTask(db: Db, userId: string, input: NewTask): Promise<string> {
   if (input.goalId) {
     const [goal] = await db.select({ id: goals.id }).from(goals).where(and(eq(goals.id, input.goalId), eq(goals.userId, userId), isNull(goals.deletedAt)));
@@ -147,6 +151,7 @@ export async function createTask(db: Db, userId: string, input: NewTask): Promis
   const [row] = await db
     .insert(tasks)
     .values({
+      ...(input.id && { id: input.id }),
       userId,
       title: input.title,
       projectId: await projectId(db, userId, input.project),
@@ -155,9 +160,12 @@ export async function createTask(db: Db, userId: string, input: NewTask): Promis
       plannedOn: input.plannedOn,
       repeat: input.repeat ?? null,
     })
+    .onConflictDoNothing({ target: tasks.id })
     .returning({ id: tasks.id });
-  if (input.goalId) await db.insert(goalTasks).values({ goalId: input.goalId, taskId: row.id });
-  return row.id;
+  const id = row?.id ?? input.id!;
+  if (!row && !(await db.select({ id: tasks.id }).from(tasks).where(ownTask(userId, id))).length) throw new Error("Không thêm được việc");
+  if (input.goalId) await db.insert(goalTasks).values({ goalId: input.goalId, taskId: id }).onConflictDoNothing();
+  return id;
 }
 
 export const GOAL_GONE = "Mục tiêu này không còn nữa.";

@@ -8,6 +8,7 @@ import { DayLeaf } from "@/components/day-leaf";
 import { ErrorNotice } from "@/components/error-notice";
 import { HabitToday } from "@/components/habits/habit-today";
 import { TodayPlan } from "@/components/tasks/today-plan";
+import { useToday } from "@/components/offline";
 import { usePlanTasks } from "@/components/tasks/use-plan-tasks";
 import type { DailyLog, Habit, Task } from "@/lib/types";
 import { EndOfDay } from "./end-of-day";
@@ -17,11 +18,11 @@ import { TODAY_GRID, WORK_COLUMN } from "./today-skeleton";
 export function TodayBoard({
   userId,
   countdown,
-  today,
+  today: served,
   evening,
   tasks: initial,
   goalTitles,
-  todayLog,
+  todayLog: servedLog,
   habits,
   doneByDay,
 }: {
@@ -40,11 +41,15 @@ export function TodayBoard({
   doneByDay: Record<string, string[]>;
 }) {
   const board = usePlanTasks(initial);
+  const today = useToday(served);
+  // Bản lưu từ hôm trước: nhật ký và số ngày đếm ngược trong đó là của ngày cũ
+  const old = today !== served;
+  const todayLog = old ? null : servedLog;
 
   return (
     <div className={TODAY_GRID}>
       <DayLeaf day={today} heading>
-        {countdown && <p>{countdown}</p>}
+        {countdown && !old && <p>{countdown}</p>}
       </DayLeaf>
       <div className={WORK_COLUMN}>
         {board.error && <ErrorNotice message={board.error} onDismiss={board.dismissError} />}

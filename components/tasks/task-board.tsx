@@ -8,6 +8,7 @@ import { Ask } from "@/components/ask";
 import { ErrorNotice } from "@/components/error-notice";
 import { MarginSection } from "@/components/margin-section";
 import { NativeSelect } from "@/components/native-select";
+import { useToday } from "@/components/offline";
 import { PageHeader } from "@/components/page-header";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { undoToast } from "@/components/undo-toast";
@@ -35,8 +36,9 @@ function setProject(project: string) {
   window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
 }
 
-export function TaskBoard({ tasks: initial, projects, today }: { tasks: Task[]; projects: string[]; today: string }) {
+export function TaskBoard({ tasks: initial, projects, today: served }: { tasks: Task[]; projects: string[]; today: string }) {
   const { tasks, complete, reopen, error, dismissError } = usePlanTasks(initial);
+  const today = useToday(served);
   const project = useSearchParams().get("project") || null;
 
   const inProject = (t: Task) => project === null || projectOf(t) === project;

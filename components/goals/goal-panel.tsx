@@ -3,11 +3,11 @@
 // Các mục tiêu của một kỳ (SPEC.md mục 5.4): mỗi mục tiêu một nhóm có con số ở lề, dòng thêm mục tiêu ở cuối. Mọi thao tác
 // đổi giao diện ngay; ghi lỗi thì useOptimistic tự quay về dữ liệu server.
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { linkTaskAction, updateGoalAction } from "@/app/actions/goals";
 import { doneText } from "@/components/tasks/done-text";
 import { newTask, sayWhen } from "@/components/tasks/new-task";
-import { completeTask, createTaskAction, deleteTaskAction, reopenTaskAction } from "@/app/actions/tasks";
+import { addTask, tickTask, undoAddTask, untickTask } from "@/components/tasks/write-task";
 import { Ask } from "@/components/ask";
 import { ErrorNotice } from "@/components/error-notice";
 import { undoToast } from "@/components/undo-toast";
@@ -15,7 +15,9 @@ import { workdayVN } from "@/lib/date";
 import type { GoalMark } from "@/lib/goal-mark";
 import { isGoalDone, type Goal } from "@/lib/goals";
 import type { Level } from "@/lib/period";
+import { useOutbox, type Saved } from "@/lib/outbox";
 import { reach } from "@/lib/reach";
+import { withTaskOps } from "@/lib/sync";
 import type { Task } from "@/lib/types";
 import { AddGoal, CarryOver } from "./goal-forms";
 import { GoalRow } from "./goal-row";
@@ -34,8 +36,18 @@ type Change = { type: "done"; id: string; done: boolean } | { type: "task"; id: 
 /** Mọi việc xong thì mục tiêu tự xong (như `autoStatus` ở server); mục tiêu theo thói quen thì chờ server tính. */
 function withTask(item: GoalItem, c: Extract<Change, { type: "task" }>): GoalItem {
   if (!item.tasks.some((t) => t.id === c.id)) return item;
-  const tasks = item.tasks.map((t) => (t.id === c.id ? { ...t, status: c.status } : t));
-  return { ...item, tasks, goal: item.goal.habitId ? item.goal : { ...item.goal, autoDone: tasks.every((t) => t.status === "Xong") } };
+  return setTasks(item, item.tasks.map((t) => (t.id === c.id ? { ...t, status: c.status } : t)));
+}
+const setTasks = (item: GoalItem, tasks: Task[]): GoalItem => ({
+  ...item,
+  tasks,
+  goal: item.goal.habitId ? item.goal : { ...item.goal, autoDone: tasks.length > 0 && tasks.every((t) => t.status === "Xong") },
+});
+
+/** Việc thêm hay tích lúc mất mạng, chưa có trong dữ liệu server */
+function withOps(item: GoalItem, ops: readonly Saved[]): GoalItem {
+  const tasks = withTaskOps(item.tasks, ops.filter((o) => o.k !== "add" || o.fields.goal === item.goal.id));
+  return tasks === item.tasks || tasks.every((t, i) => t === item.tasks[i]) && tasks.length === item.tasks.length ? item : setTasks(item, tasks);
 }
 
 const apply = (items: GoalItem[], c: Change): GoalItem[] => {
@@ -52,7 +64,9 @@ export type GoalActions = ReturnType<typeof useGoalActions>;
 
 function useGoalActions(initial: GoalItem[]) {
   const [error, setError] = useState<string | null>(null);
-  const [items, change] = useOptimistic(initial, apply);
+  const ops = useOutbox();
+  const base = useMemo(() => initial.map((i) => withOps(i, ops)), [initial, ops]);
+  const [items, change] = useOptimistic(base, apply);
   const [, start] = useTransition();
 
   /** Trả về câu lỗi, null khi đã lưu. `inline`: chỗ gọi tự hiện lỗi ngay cạnh ô nhập. */
@@ -77,9 +91,9 @@ function useGoalActions(initial: GoalItem[]) {
     setDone: (g: Named, done: boolean) => setDone(g.id, done, () => undoToast(done ? `Đã xong “${g.title}”` : `Đã bỏ xong “${g.title}”`, () => setDone(g.id, !done))),
     toggleTask: (t: Task) => {
       const status = t.status === "Đang làm" ? "Đang làm" : "Chưa làm";
-      const reopen = () => run(() => reopenTaskAction(t.id, status), { optimistic: { type: "task", id: t.id, status } });
+      const reopen = () => run(() => untickTask(t, status), { optimistic: { type: "task", id: t.id, status } });
       if (t.status === "Xong") return reopen();
-      return run(() => completeTask(t.id), { optimistic: { type: "task", id: t.id, status: "Xong" }, after: () => undoToast(doneText(t), reopen) });
+      return run(() => tickTask(t), { optimistic: { type: "task", id: t.id, status: "Xong" }, after: () => undoToast(doneText(t), reopen) });
     },
     pickTask: (g: Goal, t: Named) =>
       run(() => linkTaskAction(t.id, g.id), { inline: true, after: () => undoToast(`Đã thêm “${t.title}” vào mục tiêu`, () => run(() => linkTaskAction(t.id, null))) }),
@@ -90,11 +104,11 @@ function useGoalActions(initial: GoalItem[]) {
       const when = sayWhen(plannedOn, read, today);
       return run(
         async () => {
-          const res = await createTaskAction({}, form);
-          id = res.id ?? "";
-          return res.ok ? { ok: true } : { ok: false, error: res.message ?? "Chưa thêm được việc." };
+          const res = await addTask(form);
+          if (res.ok) id = res.id;
+          return res;
         },
-        { inline: true, after: () => undoToast(`Đã thêm “${title}”${when && `, ${when}`}`, id ? () => run(() => deleteTaskAction(id)) : undefined) },
+        { inline: true, after: () => undoToast(`Đã thêm “${title}”${when && `, ${when}`}`, () => run(() => undoAddTask(id))) },
       );
     },
   };

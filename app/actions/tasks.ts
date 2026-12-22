@@ -36,7 +36,8 @@ export async function createTaskAction(_prev: TaskFormState, form: FormData): Pr
   const goal = form.get("goal");
   if (goal && !isId(goal)) return { ok: false, message: "Mục tiêu không hợp lệ." };
   const goalId = isId(goal) ? goal : null;
-  const r = await runWrite("createTask", (db, userId) => createTask(db, userId, { ...parsed.data, goalId }), { [GOAL_GONE]: GOAL_GONE });
+  const id = form.get("id");
+  const r = await runWrite("createTask", (db, userId) => createTask(db, userId, { ...parsed.data, goalId, ...(isId(id) && { id }) }), { [GOAL_GONE]: GOAL_GONE });
   if (!r.ok) return { ok: false, message: r.error };
   return { ok: true, message: `Đã thêm “${parsed.data.title}”.`, at: Date.now(), id: r.value };
 }

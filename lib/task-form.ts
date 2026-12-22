@@ -18,7 +18,7 @@ export type TaskInput = {
 };
 
 /** Thêm việc có thể gắn sẵn mục tiêu (SPEC.md mục 13.1). */
-export type NewTask = TaskInput & { goalId?: string | null };
+export type NewTask = TaskInput & { goalId?: string | null; /** Id đặt sẵn ở máy người dùng */ id?: string };
 
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : "");
 

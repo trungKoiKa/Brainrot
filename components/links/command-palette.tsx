@@ -8,8 +8,8 @@ import { Dialog } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { addIdeaAction } from "@/app/actions/capture";
-import { createTaskAction, deleteTaskAction } from "@/app/actions/tasks";
 import { newTask, sayWhen } from "@/components/tasks/new-task";
+import { addTask as writeTask, undoAddTask } from "@/components/tasks/write-task";
 import { Button } from "@/components/ui/button";
 import { UNDO_MS, undoToast } from "@/components/undo-toast";
 import { workdayVN } from "@/lib/date";
@@ -102,11 +102,10 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
 
   const addTask = () =>
     start(async () => {
-      const res = await reach(() => createTaskAction({}, task.form));
-      if (!res.ok) return setProblem(res.message ?? "Chưa thêm được việc.");
-      const newId = "id" in res ? res.id : undefined;
+      const res = await reach(() => writeTask(task.form));
+      if (!res.ok) return setProblem(res.error);
       setPalette(false);
-      undoToast(`Đã thêm “${task.title}”, ${when}`, newId ? () => void reach(() => deleteTaskAction(newId)) : undefined);
+      undoToast(`Đã thêm “${task.title}”, ${when}`, () => void reach(() => undoAddTask(res.id)));
     });
 
   const addIdea = () =>

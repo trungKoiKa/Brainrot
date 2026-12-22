@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toggleHabitDayAction } from "@/app/actions/habits";
 import { toggleHabit } from "@/lib/habits";
+import { useOutbox, writeOrKeep } from "@/lib/outbox";
+import { withHabitOps } from "@/lib/sync";
 
 type Days = Record<string, string[]>;
 type HabitRef = { id: string; name: string };
@@ -15,9 +17,12 @@ const keyOf = (day: string, name: string) => `${day}|${name}`;
 /**
  * Thói quen đã làm theo ngày, tích là thấy ngay. Mỗi lần tích chỉ gửi **một** thói quen của một ngày, nên không đụng tới
  * những gì vừa tích ở màn khác (bản cũ gửi cả danh sách của ngày). Màn hình = dữ liệu server + các lần tích đang chờ:
- * server gửi bản mới thì bản đó thắng, trừ những lần tích chưa lưu xong. Lỗi thì bỏ đúng lần tích đó và báo.
+ * server gửi bản mới thì bản đó thắng, trừ những lần tích chưa lưu xong. Lỗi thì bỏ đúng lần tích đó và báo; mất mạng thì
+ * lần tích nằm trong máy chờ gửi (lib/outbox.ts).
  */
 export function useHabitDays(server: Days) {
+  const outbox = useOutbox();
+  const base = useMemo(() => withHabitOps(server, outbox), [server, outbox]);
   const [ops, setOps] = useState<Record<string, Op>>({});
   const [seen, setSeen] = useState(server);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +36,7 @@ export function useHabitDays(server: Days) {
   if (fresh) setSeen(server);
   if (kept.length !== list.length) setOps(Object.fromEntries(kept));
 
-  const days = kept.reduce<Days>((acc, [, o]) => ({ ...acc, [o.day]: toggleHabit(acc[o.day] ?? [], o.name, o.on) }), server);
+  const days = kept.reduce<Days>((acc, [, o]) => ({ ...acc, [o.day]: toggleHabit(acc[o.day] ?? [], o.name, o.on) }), base);
 
   function toggle(day: string, habit: HabitRef, on: boolean) {
     const key = keyOf(day, habit.name);
@@ -41,9 +46,11 @@ export function useHabitDays(server: Days) {
     // Xếp hàng: bấm hai lần liền trên một ô thì server nhận đúng thứ tự
     queue.current = queue.current.then(async () => {
       let message: string | null = null;
+      let inBox = false;
       try {
-        const res = await toggleHabitDayAction(day, habit.id, on);
+        const res = await writeOrKeep({ k: "habit", id: habit.id, name: habit.name, day, on }, () => toggleHabitDayAction(day, habit.id, on));
         if (!res.ok) message = res.error;
+        inBox = "kept" in res;
       } catch {
         message = "Mất kết nối, thử lại sau.";
       }
@@ -51,7 +58,7 @@ export function useHabitDays(server: Days) {
       setOps((s) => {
         if (s[key]?.n !== n) return s; // đã có lần bấm mới hơn trên ô này
         const { [key]: op, ...rest } = s;
-        return message ? rest : { ...rest, [key]: { ...op, saved: true } };
+        return message || inBox ? rest : { ...rest, [key]: { ...op, saved: true } };
       });
     });
   }

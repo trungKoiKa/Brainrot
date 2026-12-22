@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { Ask } from "@/components/ask";
 import { ErrorNotice } from "@/components/error-notice";
 import { ItemLink } from "@/components/links/item-link";
+import { useToday } from "@/components/offline";
 import { PageHeader } from "@/components/page-header";
 import { LinkTabs, PeriodHeader } from "@/components/period-nav";
 import { addDays, daysBetween, mondayOf, weekdayShort } from "@/lib/date";
@@ -32,8 +33,9 @@ type Props = {
   selected?: string;
 };
 
-export function HabitBoard({ period, today, habits, doneByDay, selected }: Props) {
+export function HabitBoard({ period, today: served, habits, doneByDay, selected }: Props) {
   const router = useRouter();
+  const today = useToday(served);
   const { days: done, toggle, error, dismissError } = useHabitDays(doneByDay);
   const [picked, setPicked] = useState(selected);
   // Dòng thêm đứng ở chỗ khác nhau tuỳ đã có thói quen chưa và đang xem gì, nên chữ đang gõ giữ ở đây

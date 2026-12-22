@@ -3,13 +3,14 @@
 // Việc trong ngăn chi tiết: mở ra là sửa được ngay, mỗi ô tự lưu. Danh sách việc không có nút trên dòng nên đây là chỗ
 // duy nhất để đổi ngày, hạn, mục tiêu, dự án, ghi chú và xoá.
 
-import { useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { useMemo, useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { createGoalForTaskAction, linkTaskAction, trashGoalAction } from "@/app/actions/goals";
-import { completeTask, deleteTaskAction, patchTaskAction, planTaskAction, reopenTaskAction, restoreTaskAction, setTopAction } from "@/app/actions/tasks";
+import { deleteTaskAction, patchTaskAction, planTaskAction, restoreTaskAction, setTopAction } from "@/app/actions/tasks";
 import { DeadlineField } from "@/components/deadline-field";
 import { ErrorNotice } from "@/components/error-notice";
 import { NativeSelect } from "@/components/native-select";
 import { doneText } from "@/components/tasks/done-text";
+import { tickTask, untickTask } from "@/components/tasks/write-task";
 import { TextTabs, textTab } from "@/components/text-tabs";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,7 +20,9 @@ import type { ItemDetail } from "@/lib/links/item";
 import { closeItem } from "@/lib/links/open";
 import { itemRef } from "@/lib/links/types";
 import { MAX_TEXT } from "@/lib/quick-capture";
+import { useOutbox } from "@/lib/outbox";
 import { reach } from "@/lib/reach";
+import { withTaskOps } from "@/lib/sync";
 import { firstRepeat, repeatChoices, sayRepeat } from "@/lib/repeat";
 import type { Task } from "@/lib/types";
 import { EditableTitle, Field, PickField, PLAIN_SELECT, undoable, useDraft, useSaved, type Result } from "./item-fields";
@@ -31,7 +34,9 @@ const upperFirst = (s: string) => s[0].toUpperCase() + s.slice(1);
 const restore = ({ id, title, project, status, priority, deadline, plannedOn, doneOn, topOn, repeat, note, createdTime, goalIds }: Task) =>
   restoreTaskAction({ id, title, project, status, priority, deadline, plannedOn, doneOn, topOn, repeat, note, createdTime, goalIds });
 
-export function TaskView({ detail, task: saved, reload, children }: { detail: ItemDetail; task: Task; reload: () => Promise<void>; /** Các mục nhắc tới việc này */ children: ReactNode }) {
+export function TaskView({ detail, task: server, reload, children }: { detail: ItemDetail; task: Task; reload: () => Promise<void>; /** Các mục nhắc tới việc này */ children: ReactNode }) {
+  const ops = useOutbox();
+  const saved = useMemo(() => withTaskOps([server], ops)[0] ?? server, [server, ops]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const showSaved = useSaved();
@@ -64,9 +69,9 @@ export function TaskView({ detail, task: saved, reload, children }: { detail: It
     });
 
   function toggle() {
-    const back = () => reopenTaskAction(saved.id, saved.status === "Đang làm" ? "Đang làm" : "Chưa làm");
+    const back = () => untickTask(saved, saved.status === "Đang làm" ? "Đang làm" : "Chưa làm");
     if (done) run({ status: "Chưa làm", doneOn: null }, back);
-    else run({ status: "Xong", doneOn: today }, () => completeTask(saved.id), () => undoable(doneText(saved), back));
+    else run({ status: "Xong", doneOn: today }, () => tickTask(saved), () => undoable(doneText(saved), back));
   }
 
   // Dời sang ngày khác thì không còn là việc quan trọng của ngày cũ, giống server

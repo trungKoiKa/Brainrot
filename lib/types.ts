@@ -24,6 +24,8 @@ export type Task = {
   createdTime: string;
   /** Relation "Mục tiêu" (Goals, từ v0.4) */
   goalIds: string[];
+  /** Thêm hay tích lúc mất mạng, còn nằm trong máy này (lib/outbox.ts) */
+  unsent?: boolean;
 };
 
 export type Knowledge = {
