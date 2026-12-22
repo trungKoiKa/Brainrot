@@ -38,6 +38,7 @@ export async function signUp(_prev: SignUpState, form: FormData): Promise<SignUp
   if (String(form.get("nickname") ?? "")) return { email, error: "Chưa tạo được tài khoản, thử lại nhé." };
 
   let userId: string | null;
+  let passwordHash: string;
   try {
     const db = getDb();
     const key = signUpKey(clientIp(await headers()), secret);
@@ -45,13 +46,14 @@ export async function signUp(_prev: SignUpState, form: FormData): Promise<SignUp
     if (mine >= MAX_SIGN_UPS_PER_NETWORK_DAY || all >= MAX_SIGN_UPS_PER_DAY) return { email, error: "Hôm nay có quá nhiều người đăng ký. Mai bạn thử lại nhé." };
     // Tính cả lần trùng email, để không dò được hàng loạt email nào đã có tài khoản
     if (!(await takeTurn(db, key, MAX_SIGN_UPS_PER_HOUR, 60))) return { email, error: "Đang có quá nhiều người đăng ký. Thử lại sau một giờ nhé." };
-    userId = await createUser(db, { email, passwordHash: await hashPassword(password) });
+    passwordHash = await hashPassword(password);
+    userId = await createUser(db, { email, passwordHash });
   } catch (e) {
     console.error("signUp failed:", e instanceof Error ? e.message : e);
     return { email, error: "Chưa tạo được tài khoản, thử lại sau ít phút." };
   }
   if (!userId) return { email, taken: true, emailError: "Email này đã có tài khoản." };
 
-  await startSession(userId);
+  await startSession(userId, passwordHash);
   redirect(safeNextPath(form.get("next")));
 }

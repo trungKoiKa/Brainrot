@@ -17,7 +17,7 @@ Sửa 22/12/2026: mở **trang tự đăng ký** (Trung yêu cầu).
 
 - Mật khẩu băm **scrypt** lưu ở `users.password_hash` (`lib/password.ts`). Trung đặt lại mật khẩu cho ai đó
   bằng `npm run user:password -- <email> "Tên"` và tự gõ mật khẩu.
-- Phiên là cookie `sb_session` = `<userId>.<hạn>.<chữ ký HMAC-SHA256>`, 30 ngày, ký bằng `AUTH_SECRET` (`lib/auth.ts`);
+- Phiên là cookie `sb_session` = `<userId>.<hạn>.<dấu mật khẩu>.<chữ ký HMAC-SHA256>` (dấu mật khẩu thêm 22/12/2026, để đổi mật khẩu là thu hồi được phiên cũ), 30 ngày, ký bằng `AUTH_SECRET` (`lib/auth.ts`);
   `proxy.ts` chặn route khi chưa có cookie hợp lệ.
 - **Chống dò mật khẩu:** sai 5 lần trong 15 phút thì email đó bị khoá tạm 15 phút (bảng `login_attempts`,
   `lib/db/login-throttle.ts`); email lạ cũng được ghi; lỗi ở bước kiểm tra thì bỏ qua để không khoá cả ứng dụng.

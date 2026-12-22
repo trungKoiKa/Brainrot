@@ -27,7 +27,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     return { email, error: "Trang web chưa sẵn sàng. Bạn báo người quản lý giúp nhé." };
   }
 
-  let userId: string | null = null;
+  let account: { id: string; hash: string } | null = null;
   const db = getDb();
   // Khoá tạm sau nhiều lần sai (SPEC.md mục 4C). Lỗi bảng/kết nối ở bước này thì bỏ qua (mở) để không khoá cả ứng dụng.
   // Lượt này được ghi trước khi kiểm mật khẩu, đúng thì xoá, nên gửi nhiều yêu cầu cùng lúc cũng không lách được.
@@ -48,13 +48,13 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   try {
     const [user] = email ? await db.select({ id: users.id, hash: users.passwordHash }).from(users).where(eq(users.email, email)) : [];
     const ok = await verifyPassword(password, user?.hash ?? DUMMY_HASH);
-    if (user && ok) userId = user.id;
+    if (user?.hash && ok) account = { id: user.id, hash: user.hash };
   } catch (e) {
     console.error("login failed:", e instanceof Error ? e.message : e);
     return { email, error: "Chưa tải được dữ liệu, thử lại sau ít phút." };
   }
 
-  if (!userId) {
+  if (!account) {
     if (email) {
       try {
         await recordFailure(db, network);
@@ -73,6 +73,6 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     // bỏ qua: chỉ là dọn lịch sử
   }
 
-  await startSession(userId);
+  await startSession(account.id, account.hash);
   redirect(safeNextPath(formData.get("next")));
 }
