@@ -4,6 +4,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { ChevronRightIcon } from "lucide-react";
+import { Ask } from "@/components/ask";
 import { ErrorNotice } from "@/components/error-notice";
 import { MarginSection } from "@/components/margin-section";
 import { NativeSelect } from "@/components/native-select";
@@ -75,6 +76,7 @@ export function TaskBoard({ tasks: initial, projects, today }: { tasks: Task[]; 
         }
       />
       {error && <ErrorNotice message={error} onDismiss={dismissError} />}
+      {tasks.length === 0 && <Ask>Bạn cần làm những gì?</Ask>}
       <NewTaskForm today={today} project={project && projects.includes(project) ? project : ""} />
 
       {project !== null && open.length === 0 && <p className="pt-6 text-muted-foreground">Không còn việc nào ở đây.</p>}

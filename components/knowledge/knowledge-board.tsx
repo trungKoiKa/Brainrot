@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Ask } from "@/components/ask";
 import { ErrorNotice } from "@/components/error-notice";
 import { shortDay } from "@/components/journal/short-day";
 import { ItemLink } from "@/components/links/item-link";
@@ -70,12 +71,11 @@ export function KnowledgeBoard({
         </div>
       )}
       {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
+      {notes.length === 0 && <Ask>Bạn vừa học được điều gì?</Ask>}
       {/* Đang lọc một lĩnh vực thì ghi chú mới vào luôn lĩnh vực đó, để không biến mất khỏi danh sách đang xem */}
       <NewNoteForm field={field && fields.includes(field) ? field : ""} onError={setError} />
 
-      {notes.length === 0 ? (
-        <p className="pt-5 text-pretty text-muted-foreground">Đọc được, nghe được điều gì hay thì ghi vào đây.</p>
-      ) : (
+      {notes.length > 0 && (
         <>
           <p role="status" className="sr-only">
             {filtering ? `${shown.length} trên ${notes.length} ghi chú` : ""}

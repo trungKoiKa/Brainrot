@@ -5,6 +5,7 @@
 import { toast } from "sonner";
 import { createTaskAction, deleteTaskAction } from "@/app/actions/tasks";
 import { AddLine } from "@/components/add-line";
+import { Ask } from "@/components/ask";
 import { Button } from "@/components/ui/button";
 import { undoToast } from "@/components/undo-toast";
 import { useAddLine } from "@/components/use-add-line";
@@ -60,7 +61,7 @@ export function TodayPlan({ today, board, goalTitles }: { today: string; board: 
           ))}
         </ul>
       )}
-      {(rows.length === 0 || suggesting) && <p className="py-3 text-muted-foreground">{suggesting ? "Hôm nay chưa có việc nào. Chọn một việc đang chờ:" : tasks.length ? "Hôm nay chưa có việc nào." : "Hôm nay bạn cần làm gì?"}</p>}
+      {tasks.length === 0 ? <Ask>Hôm nay bạn cần làm gì?</Ask> : (rows.length === 0 || suggesting) && <p className="py-3 text-muted-foreground">{suggesting ? "Hôm nay chưa có việc nào. Chọn một việc đang chờ:" : "Hôm nay chưa có việc nào."}</p>}
       {rest.length > 0 && (
         <ul>
           {rest.map((r) => (

@@ -6,7 +6,7 @@ const show = (...a: Parameters<typeof goalMark>) => {
   const m = goalMark(...a);
   return m && [m.big + m.small, m.note].filter(Boolean).join(", ");
 };
-const habit = (pct: number | null) => [{ kind: "habit" as const, habit: "Đọc sách", pct, threshold: 80 }];
+const habit = (count: number) => [{ kind: "habit" as const, habit: "Đọc sách", count, need: 25 }];
 
 describe("con số ở lề mục tiêu", () => {
   it("đếm việc và mục tiêu nhỏ hơn", () => {
@@ -17,10 +17,9 @@ describe("con số ở lề mục tiêu", () => {
   it("chưa có gì để tính thì không có số", () => {
     expect(show({ done: false }, [])).toBeNull();
   });
-  it("theo thói quen, không ghi 0%", () => {
-    expect(show({ done: false, auto: habit(67) }, [yes])).toBe("67%, cần 80%");
-    expect(show({ done: false, auto: habit(0) }, [])).toBe("0, cần 80%");
-    expect(show({ done: false, auto: habit(null) }, [])).toBe("0, cần 80%");
+  it("theo thói quen: số ngày đã làm trên số ngày cần", () => {
+    expect(show({ done: false, auto: habit(14) }, [yes])).toBe("14/25, ngày");
+    expect(show({ done: false, auto: habit(0) }, [])).toBe("0/25, ngày");
   });
   it("tích tay khi con số chưa đủ thì ghi Xong", () => {
     expect(show({ done: true }, [])).toBe("Xong");

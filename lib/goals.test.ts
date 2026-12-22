@@ -77,7 +77,7 @@ describe("tự xong (SPEC.md mục 5.3)", () => {
     const g = goal("Đọc 80%", { habitId: "h1", threshold: 75 });
     const three = { "2026-10-01": ["Đọc sách"], "2026-10-02": ["Đọc sách"], "2026-10-04": ["Đọc sách"] }; // lỡ ngày 3
     // mới ngày 4: 75% nhưng chưa đủ 24/31 ngày
-    expect(autoStatus(g, ctx(three))).toEqual({ autoDone: false, auto: [{ kind: "habit", habit: "Đọc sách", pct: 75, threshold: 75 }] });
+    expect(autoStatus(g, ctx(three))).toEqual({ autoDone: false, auto: [{ kind: "habit", habit: "Đọc sách", count: 3, need: 24 }] });
     const days = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`2026-10-${String(i + 1).padStart(2, "0")}`, ["Đọc sách"]]));
     expect(autoStatus(g, { ...ctx(days(24)), today: "2026-10-25" }).autoDone).toBe(true); // làm đủ rồi, không cần chờ hết tháng
     expect(autoStatus(g, { ...ctx(days(23)), today: "2026-10-25" }).autoDone).toBe(false);
@@ -85,11 +85,11 @@ describe("tự xong (SPEC.md mục 5.3)", () => {
     expect(autoStatus(g, { ...ctx(days(20)), today: "2026-11-01" }).autoDone).toBe(false);
   });
 
-  it("kỳ chưa tới → % null, không tự xong", () => {
+  it("kỳ chưa tới → 0 ngày, không tự xong", () => {
     const g = goal("Tháng sau", { habitId: "h1", threshold: 50, start: "2026-11-01" });
     expect(autoStatus(g, { ...ctx({}), period: parsePeriod("month", "2026-11")! })).toEqual({
       autoDone: false,
-      auto: [{ kind: "habit", habit: "Đọc sách", pct: null, threshold: 50 }],
+      auto: [{ kind: "habit", habit: "Đọc sách", count: 0, need: 15 }],
     });
   });
 

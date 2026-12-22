@@ -27,8 +27,11 @@ export function DeadlineField({
   name = "deadline",
   label = "Hạn",
   valueLabel = label,
+  marked = value,
 }: {
   value: string;
+  /** Ngày tô sẵn trên lịch khi nút không ghi ngày đó (việc đang ở "Mai") */
+  marked?: string;
   onChange: (v: string) => void;
   triggerClass: string;
   /** Tên input ẩn gửi kèm form; null = form tự gửi giá trị */
@@ -58,7 +61,7 @@ export function DeadlineField({
           />
         }
       >
-        <span className={value ? "" : "text-muted-foreground"}>{value ? `${valueLabel ? `${valueLabel}: ` : ""}${formatDay(value)}` : label}</span>
+        <span>{value ? `${valueLabel ? `${valueLabel}: ` : ""}${formatDay(value)}` : label}</span>
         <CalendarIcon aria-hidden="true" className="size-4 opacity-60" />
       </PopoverTrigger>
       <PopoverContent
@@ -73,10 +76,11 @@ export function DeadlineField({
           mode="single"
           locale={vi}
           // "Th 2" của locale vi quá rộng cho ô 28px → "T2"…"CN"
-          formatters={{ formatWeekdayName: (d) => (d.getDay() === 0 ? "CN" : `T${d.getDay() + 1}`) }}
-          selected={toDate(value)}
-          defaultMonth={toDate(value)}
-          onSelect={(d) => pick(d ? format(d, "yyyy-MM-dd") : "")}
+          formatters={{ formatWeekdayName: (d) => (d.getDay() === 0 ? "CN" : `T${d.getDay() + 1}`), formatCaption: (d) => `Tháng ${d.getMonth() + 1}/${d.getFullYear()}` }}
+          selected={toDate(marked)}
+          defaultMonth={toDate(marked)}
+          // Bấm lại đúng ngày đang chọn: giữ nguyên, muốn bỏ thì có nút riêng
+          onSelect={(d) => pick(d ? format(d, "yyyy-MM-dd") : marked)}
         />
         {value && (
           <Button type="button" variant="ghost" size="sm" onClick={() => pick("")} className="mx-2.5 mb-2.5 self-start">

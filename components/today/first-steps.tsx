@@ -7,11 +7,14 @@ import { useEffect, useId, useRef, useState, useTransition, type FormEvent, type
 import { createGoalAction, createGoalForTaskAction } from "@/app/actions/goals";
 import { addHabitAction } from "@/app/actions/habits";
 import { createTaskAction } from "@/app/actions/tasks";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { AddLine } from "@/components/add-line";
 import { DayLeaf } from "@/components/day-leaf";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { UNDO_MS } from "@/components/undo-toast";
 import { focusSoon } from "@/lib/focus";
 import { MAX_GOAL_TITLE } from "@/lib/goals";
 import { MAX_HABIT_NAME, SUGGESTED_HABITS } from "@/lib/habits";
@@ -236,6 +239,7 @@ function GoalStep({ today, task, onDone }: { today: string; task: { id: string; 
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -248,6 +252,8 @@ function GoalStep({ today, task, onDone }: { today: string; task: { id: string; 
     start(async () => {
       const res = await reach(() => (task && helps ? createGoalForTaskAction(task.id, text) : createGoalAction("week", periodOf("week", today).key, text, "Thường")));
       if (!res.ok) return setProblem(`Chưa đặt được mục tiêu. ${res.error}`);
+      // Mục tiêu nằm ở trang khác: nói đã lưu và chỉ đường tới đó
+      toast("Đã đặt mục tiêu tuần này.", { duration: UNDO_MS, action: { label: "Xem", onClick: () => router.push("/goals") } });
       onDone();
     });
   }

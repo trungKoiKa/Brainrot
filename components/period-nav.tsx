@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { underline } from "@/components/text-tabs";
 
 const tab = (on: boolean) =>
-  `flex h-11 items-center justify-center px-3.5 transition-colors max-md:flex-1 max-md:px-0 max-md:text-[min(1.0625rem,5vw)] ${on ? "font-semibold shadow-[inset_0_-3px_0_var(--primary)]" : "text-muted-foreground hover:text-foreground"}`;
+  `relative flex h-11 items-center justify-center px-3.5 transition-colors max-md:flex-1 max-md:px-0 max-md:text-[min(1.0625rem,5vw)] ${on ? `font-semibold ${underline} after:inset-x-0 md:after:inset-x-3.5` : "text-muted-foreground hover:text-foreground"}`;
 
 export function LinkTabs({ label, items }: { label: string; items: { href: string; label: string; on: boolean }[] }) {
   return (
@@ -52,19 +53,19 @@ export function PeriodHeader({
       }
       aside={aside}
     >
-      <nav aria-label={`Đổi ${word}`} className="flex items-center">
+      <nav aria-label={`Đổi ${word}`} className="flex shrink-0 items-center max-md:-mr-2.5">
         <Link href={prev} aria-label={`Xem ${word} trước`} className={step}>
           <ChevronLeftIcon aria-hidden="true" className="size-6" strokeWidth={2.6} />
         </Link>
         <Link href={next} aria-label={`Xem ${word} sau`} className={step}>
           <ChevronRightIcon aria-hidden="true" className="size-6" strokeWidth={2.6} />
         </Link>
-        {now && (
-          <Link href={now} className="flex h-11 items-center rounded-sm px-3 font-semibold text-primary hover:bg-accent-soft">
-            Về {word === "năm" ? "năm nay" : `${word} này`}
-          </Link>
-        )}
       </nav>
+      {now && (
+        <Link href={now} className="flex h-11 items-center rounded-sm px-3 font-semibold text-primary hover:bg-accent-soft max-md:-ml-3 max-md:basis-full">
+          Về {word === "năm" ? "năm nay" : `${word} này`}
+        </Link>
+      )}
     </PageHeader>
   );
 }

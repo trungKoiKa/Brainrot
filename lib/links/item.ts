@@ -160,7 +160,7 @@ function backlinks(d: LinkData, names: Map<string, ItemRef>, ref: ItemRef): Link
 
 // ---------- Tiến độ ----------
 
-/** Cùng con số với lề trang Mục tiêu: "1/5", "67% cần 80%". Chưa có gì để đếm thì không có dòng này. */
+/** Cùng con số với lề trang Mục tiêu: "1/5", "14/25 ngày". Chưa có gì để đếm thì không có dòng này. */
 function goalProgress(g: Goal, tasks: readonly Task[], smaller: readonly Goal[]): ItemFact[] {
   const mark = goalMark(g, [...smaller.map((c) => ({ done: isGoalDone(c) })), ...tasks.map((t) => ({ done: isDone(t) }))]);
   return mark ? [{ label: "Tiến độ", value: `${mark.big}${mark.small}${mark.note ? ` ${mark.note}` : ""}` }] : [];

@@ -4,18 +4,17 @@ import type { Goal } from "@/lib/goals";
 
 type Step = { done: boolean };
 
-/** `big` + `small`: "1" + "/5", "67" + "%". `text`: câu đọc cho trình đọc màn hình. */
+/** `big` + `small`: "1" + "/5". `note`: "ngày". `text`: câu đọc cho trình đọc màn hình. */
 export type GoalMark = { big: string; small: string; note?: string; text: string };
 
 /**
- * Gắn thói quen thì theo % số ngày; còn lại đếm việc và mục tiêu nhỏ hơn đã xong. Mục tiêu đã xong mà con số chưa đủ (tích tay)
+ * Gắn thói quen thì đếm số ngày đã làm trên số ngày cả kỳ cần làm; còn lại đếm việc và mục tiêu nhỏ hơn đã xong. Mục tiêu đã xong mà con số chưa đủ (tích tay)
  * thì ghi "Xong". Chưa có gì để tính thì null.
  */
 export function goalMark(goal: Pick<Goal, "done" | "autoDone" | "auto">, steps: readonly Step[]): GoalMark | null {
   const habit = goal.auto?.find((a) => a.kind === "habit");
   if (habit && !goal.done) {
-    const need = `cần ${habit.threshold}%`;
-    return habit.pct ? { big: `${habit.pct}`, small: "%", note: need, text: `${habit.habit} ${habit.pct}% số ngày, ${need}` } : { big: "0", small: "", note: need, text: `${habit.habit}, ${need} số ngày` };
+    return { big: `${habit.count}`, small: `/${habit.need}`, note: "ngày", text: `${habit.habit}: đã làm ${habit.count} ngày, cần ${habit.need} ngày` };
   }
   const n = steps.length;
   const done = steps.filter((s) => s.done).length;

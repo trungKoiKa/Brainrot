@@ -4,7 +4,7 @@
 
 import { useId, useState } from "react";
 import { PlusIcon } from "lucide-react";
-import { MentionTextarea } from "@/components/links/mention-textarea";
+import { MentionBox } from "@/components/links/mention-box";
 import { Button } from "@/components/ui/button";
 import type { LogText } from "@/lib/journal";
 import { MAX_TEXT } from "@/lib/quick-capture";
@@ -22,12 +22,15 @@ export function LogFields({
   values,
   onChange,
   question,
+  settled = false,
   autoFocus = false,
 }: {
   values: LogText;
   onChange: (key: keyof LogText, value: string) => void;
   /** "Hôm nay thế nào?": chữ mờ trong ô, cũng là tên ô cho trình đọc màn hình */
   question: string;
+  /** Chữ đã lưu xong: không viết nữa thì `[[Tên]]` hiện thành link. Đang có chữ chưa lưu thì ô đứng yên để bấm Lưu không trượt */
+  settled?: boolean;
   autoFocus?: boolean;
 }) {
   const id = useId();
@@ -47,7 +50,10 @@ export function LogFields({
         <label htmlFor={`${id}-done`} className="sr-only">
           {question}
         </label>
-        <MentionTextarea
+        <MentionBox
+          label={question}
+          readable={settled && values.done.includes("[[")}
+          readClass="min-h-28 border-b-2 border-primary py-3 text-xl leading-normal md:text-[1.4375rem]"
           id={`${id}-done`}
           name="done"
           autoFocus={autoFocus}
@@ -63,7 +69,7 @@ export function LogFields({
           <label htmlFor={`${id}-${k}`} className="font-semibold">
             {LOG_LABEL[k]}
           </label>
-          <MentionTextarea id={`${id}-${k}`} name={k} autoFocus={clicked === k} value={values[k]} onChange={(e) => onChange(k, e.target.value)} maxLength={MAX_TEXT} className={`${PAPER} min-h-12`} />
+          <MentionBox label={LOG_LABEL[k]} readable={settled && values[k].includes("[[")} readClass="min-h-12 border-b-2 border-primary py-2 text-[1.0625rem] leading-relaxed" id={`${id}-${k}`} name={k} autoFocus={clicked === k} value={values[k]} onChange={(e) => onChange(k, e.target.value)} maxLength={MAX_TEXT} className={`${PAPER} min-h-12`} />
         </div>
       ))}
       {closed.length > 0 && (touched || !isBlank(values)) && (

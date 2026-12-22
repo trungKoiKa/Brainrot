@@ -83,6 +83,7 @@ async function GoalsContent({ searchParams }: Pick<PageProps<"/goals">, "searchP
       title: c.title,
       done: isGoalDone(c),
       mark: goalMark(c, [...childrenOf(c.id).map((g) => ({ done: isGoalDone(g) })), ...tasksOf(c).map((t) => ({ done: t.status === "Xong" }))]),
+      byHand: !c.habitId && childrenOf(c.id).length === 0 && tasksOf(c).length === 0,
       period: periodName(c.level, c.start),
     })),
   }));

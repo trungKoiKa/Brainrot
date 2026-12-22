@@ -113,8 +113,8 @@ export function GoalView({
         )}
         {habits.length > 0 && (
           <PickField
-            label="Tính theo"
-            pick="Thói quen (không bắt buộc)"
+            label="Thói quen"
+            pick="Chọn thói quen"
             search="Tìm thói quen"
             change="Đổi thói quen"
             empty="Chưa có thói quen nào khác."

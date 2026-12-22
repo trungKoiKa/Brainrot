@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Ask } from "@/components/ask";
 import { ErrorNotice } from "@/components/error-notice";
 import { ItemLink } from "@/components/links/item-link";
 import { PageHeader } from "@/components/page-header";
@@ -45,11 +46,11 @@ export function HabitBoard({ period, today, habits, doneByDay, selected }: Props
 
   if (habits.length === 0)
     return (
-      <div className="slim">
+      <>
         <PageHeader title="Thói quen" />
-        <p>Bạn muốn làm gì đều mỗi ngày?</p>
+        <Ask>Bạn muốn làm gì đều mỗi ngày?</Ask>
         <AddHabit month={monthOf(today)} row={adding} />
-      </div>
+      </>
     );
 
   const days = Array.from({ length: daysBetween(period.start, period.end) + 1 }, (_, i) => addDays(period.start, i));
@@ -186,9 +187,8 @@ function MonthView({ rows, days, today, done, toggle, picked, onPick, children }
         })}
       </ul>
       <div className="mt-6 grid grid-cols-7 content-start gap-y-1 md:row-span-2 md:mt-0 md:gap-y-2">
-        <h2 className="col-span-full pb-2 text-[1.4375rem] md:pb-3">
-          <HabitName habit={row.habit} />
-        </h2>
+        {/* Chỉ là tên của tờ lịch; mở ngăn thì bấm tên ở danh sách. Có một thói quen thì khỏi nhắc lại */}
+        <h2 className={`col-span-full pb-2 text-[1.4375rem] leading-snug font-semibold break-words md:pb-3 ${rows.length === 1 ? "sr-only" : ""}`}>{row.habit.name}</h2>
         {Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((d) => (
           <span key={d} aria-hidden="true" className={`pb-1 text-center text-[0.9375rem] md:pb-1.5 md:text-[1.0625rem] ${isSunday(d) ? "text-danger" : "text-muted-foreground"}`}>
             {weekdayShort(d)}

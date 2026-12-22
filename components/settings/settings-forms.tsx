@@ -102,7 +102,7 @@ export function CountdownForm({ date: saved, label: savedLabel }: { date: string
   return (
     <form action={action} className="max-w-sm space-y-4">
       <label className={label}>
-        <span className={labelText}>Tên của ngày đó</span>
+        <span className={labelText}>Tên ngày đó, hiện ở Hôm nay</span>
         <Input name="targetLabel" defaultValue={savedLabel} maxLength={40} autoComplete="off" />
       </label>
       <div className={label}>
@@ -113,7 +113,7 @@ export function CountdownForm({ date: saved, label: savedLabel }: { date: string
           valueLabel=""
           value={date}
           onChange={setDate}
-          triggerClass={`${fieldClass} justify-between text-left`}
+          triggerClass={`${fieldClass} justify-between text-left ${date ? "" : "text-muted-foreground"}`}
         />
       </div>
       <div className="flex flex-wrap items-center gap-3">

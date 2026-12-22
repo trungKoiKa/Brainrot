@@ -6,6 +6,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { linkTaskAction, updateGoalAction } from "@/app/actions/goals";
 import { completeTask, createTaskAction, deleteTaskAction, reopenTaskAction } from "@/app/actions/tasks";
+import { Ask } from "@/components/ask";
 import { ErrorNotice } from "@/components/error-notice";
 import { undoToast } from "@/components/undo-toast";
 import type { GoalMark } from "@/lib/goal-mark";
@@ -18,7 +19,7 @@ import { GoalRow } from "./goal-row";
 
 export type Named = { id: string; title: string };
 /** Mục tiêu nhỏ hơn; `period`: "Tuần 51". */
-export type ChildGoal = Named & { done: boolean; mark: GoalMark | null; period: string };
+export type ChildGoal = Named & { done: boolean; mark: GoalMark | null; /** Chưa có gì để đếm: tự tay tích xong */ byHand: boolean; period: string };
 export type GoalItem = { goal: Goal; tasks: Task[]; children: ChildGoal[] };
 
 /** Mục tiêu lớn hơn chọn được cho kỳ này; `word`: "tháng", `period`: "Tháng 12". */
@@ -35,7 +36,12 @@ function withTask(item: GoalItem, c: Extract<Change, { type: "task" }>): GoalIte
 }
 
 const apply = (items: GoalItem[], c: Change): GoalItem[] => {
-  if (c.type === "done") return items.map((i) => (i.goal.id === c.id ? { ...i, goal: { ...i.goal, done: c.done } } : i));
+  if (c.type === "done")
+    return items.map((i) => ({
+      ...i,
+      goal: i.goal.id === c.id ? { ...i.goal, done: c.done } : i.goal,
+      children: i.children.map((g) => (g.id === c.id ? { ...g, done: c.done } : g)),
+    }));
   return items.map((i) => withTask(i, c));
 };
 
@@ -65,7 +71,7 @@ function useGoalActions(initial: GoalItem[]) {
     items,
     error,
     setError,
-    setDone: (g: Goal, done: boolean) => setDone(g.id, done, () => undoToast(done ? `Đã xong “${g.title}”` : `Đã bỏ xong “${g.title}”`, () => setDone(g.id, !done))),
+    setDone: (g: Named, done: boolean) => setDone(g.id, done, () => undoToast(done ? `Đã xong “${g.title}”` : `Đã bỏ xong “${g.title}”`, () => setDone(g.id, !done))),
     toggleTask: (t: Task) => {
       const status = t.status === "Đang làm" ? "Đang làm" : "Chưa làm";
       const reopen = () => run(() => reopenTaskAction(t.id, status), { optimistic: { type: "task", id: t.id, status } });
@@ -129,7 +135,7 @@ export function GoalPanel({
       {items.map((item) => (
         <GoalRow key={item.goal.id} item={item} today={today} openTasks={openTasks} up={up} actions={actions} />
       ))}
-      {items.length === 0 && ask && <p className="pt-2 pb-3 text-xl font-semibold text-balance md:text-[1.5625rem]">{ask}</p>}
+      {items.length === 0 && ask && <Ask>{ask}</Ask>}
       {/* Có mục tiêu thì thẳng cột với tên mục tiêu, trang trống thì sát lề như câu hỏi */}
       <div className={items.length ? "lane-grid pt-8 md:pt-10" : ""}>
         <div className={items.length ? "min-w-0 md:col-start-2" : ""}>

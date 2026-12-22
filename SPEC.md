@@ -142,7 +142,7 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
 
 - **Tuần / Tháng / Quý / Năm**, mặc định Tuần, ‹ › đổi kỳ. URL giữ kỳ: `/goals?level=month&period=2026-10` (`2026`, `2026-Q4`,
   `2026-10`, `2026-W44`). Tuần bắt đầu thứ Hai.
-- **Một danh sách:** tiến độ nằm ở lề ("1/5" việc, hoặc "67% cần 80%" nếu gắn thói quen, hoặc một ô tích lớn nếu chưa có gì để đếm), bên phải là
+- **Một danh sách:** tiến độ nằm ở lề ("1/5" việc, hoặc "14/25 ngày" đã làm trên số ngày cả kỳ cần làm nếu gắn thói quen, hoặc một ô tích lớn nếu chưa có gì để đếm), bên phải là
   tên, các việc và mục tiêu nhỏ hơn, dòng thêm việc.
 - **Tự xong** (chỉ tính lúc hiển thị): đã tích tay; hoặc thói quen gắn kèm đạt ngưỡng (mặc định 80%: hết kỳ
   thì xét %, chưa hết kỳ thì phải làm đủ số ngày của cả kỳ); hoặc mọi việc gắn kèm đã xong.

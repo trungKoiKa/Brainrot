@@ -24,8 +24,8 @@ const SAVED_MS = 4000;
 
 type Loaded = { ref: ItemRef; detail: ItemDetail } | { ref: ItemRef; detail: null; status: number };
 
-/** Ô đang gõ mà Esc không nên đóng ngăn; ô tự lưu thì đóng được vì chữ đã gõ vẫn được lưu. */
-const isTyping = (el: Element | null) => el instanceof HTMLElement && !el.matches("[data-autosave], select") && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+/** Ô có chữ gõ dở mà Esc không nên đóng ngăn; ô tự lưu thì đóng được vì chữ đã gõ vẫn được lưu. */
+const isTyping = (el: Element | null) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && !el.matches("[data-autosave]") && el.value !== "";
 /** Có lớp khác đang mở (lịch, menu, bảng tìm nhanh…), không tính chính ngăn này. */
 const popupOpen = (panel: HTMLElement | null) =>
   [...document.querySelectorAll('[data-slot="popover-content"], [data-slot="dropdown-menu-content"], [role="dialog"][aria-modal="true"], [data-slot="alert-dialog-content"]')].some((el) => el !== panel);

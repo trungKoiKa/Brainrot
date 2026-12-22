@@ -6,6 +6,7 @@ import { useOptimistic, useRef, useState, useTransition } from "react";
 import { EllipsisIcon } from "lucide-react";
 import { addIdeaAction } from "@/app/actions/capture";
 import { convertIdeaAction, deleteIdeaAction, restoreIdeaAction, undoConvertIdeaAction } from "@/app/actions/ideas";
+import { Ask } from "@/components/ask";
 import { AddLine } from "@/components/add-line";
 import { ErrorNotice } from "@/components/error-notice";
 import { MentionText } from "@/components/links/mention-text";
@@ -77,10 +78,9 @@ export function IdeaInbox({ ideas: initial, today }: { ideas: Idea[]; today: str
   return (
     <>
       {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
+      {ideas.length === 0 && <Ask>Bạn vừa nghĩ ra điều gì?</Ask>}
       <AddLine label="Thêm ý tưởng" {...line} onSubmit={submit} maxLength={MAX_TEXT} />
-      {ideas.length === 0 ? (
-        <p className="pt-5 text-pretty text-muted-foreground">Chợt nghĩ ra gì thì ghi vào đây, lúc nào làm thì bấm “Thành việc”.</p>
-      ) : (
+      {ideas.length > 0 && (
         <ul>
           {ideas.map((idea) => (
             // Điện thoại: chữ một hàng riêng, ngày và nút ở dưới. Máy tính: ngày ở lề trái.

@@ -84,7 +84,7 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
   const router = useRouter();
   const { items, loading, error } = useItemIndex(true);
   const [query, setQuery] = useState("");
-  /** null = chưa di chuyển, lấy kết quả đầu tiên */
+  /** null = chưa di chuyển, lấy dòng đầu tiên */
   const [active, setActive] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -105,7 +105,7 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
       if (!res.ok) return setProblem(res.message ?? "Chưa thêm được việc.");
       const newId = "id" in res ? res.id : undefined;
       setPalette(false);
-      undoToast(`Đã thêm “${text.length > 80 ? `${text.slice(0, 79)}…` : text}” vào hôm nay`, newId ? () => void reach(() => deleteTaskAction(newId)) : undefined);
+      undoToast(`Đã thêm “${text}” vào hôm nay`, newId ? () => void reach(() => deleteTaskAction(newId)) : undefined);
     });
 
   const addIdea = () =>
@@ -126,8 +126,8 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
     : [];
   // Chưa gõ gì thì chỉ có ô tìm: năm trang chính đã nằm sẵn trên màn hình
   const rows: Row[] = text ? [...found, { key: "task", text: `Thêm việc hôm nay: “${text}”`, run: addTask }, { key: "idea", text: `Ghi ý tưởng: “${text}”`, run: addIdea }] : [];
-  // Không tìm thấy gì thì không chọn sẵn dòng nào: bấm Enter để tìm không được thành thêm nhầm một việc
-  const at = Math.min(active ?? (found.length ? 0 : -1), rows.length - 1);
+  // Không tìm thấy gì thì dòng "Thêm việc hôm nay" được chọn sẵn, đúng như chữ trong ô tìm; thêm nhầm thì có Hoàn tác
+  const at = Math.min(active ?? 0, rows.length - 1);
   const note = problem ?? error ?? (!text ? null : loading ? "Đang tải danh sách…" : found.length ? null : `Không tìm thấy “${text.length > 60 ? `${text.slice(0, 59)}…` : text}”.`);
 
   return (
@@ -154,7 +154,7 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
             if (e.nativeEvent.isComposing) return;
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
-              if (rows.length) setActive(e.key === "ArrowDown" ? (at + 1) % rows.length : (Math.max(at, 0) + rows.length - 1) % rows.length);
+              if (rows.length) setActive(e.key === "ArrowDown" ? (at + 1) % rows.length : (at + rows.length - 1) % rows.length);
             } else if (e.key === "Enter") {
               e.preventDefault();
               // Danh sách chưa về thì chưa biết có gì khớp

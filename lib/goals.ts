@@ -29,7 +29,7 @@ export type Goal = {
 };
 
 export type AutoInfo =
-  | { kind: "habit"; habit: string; pct: number | null; threshold: number }
+  | { kind: "habit"; habit: string; /** Số ngày đã làm, và số ngày cả kỳ cần làm để đạt ngưỡng */ count: number; need: number }
   | { kind: "tasks"; done: number; total: number };
 
 export const DEFAULT_THRESHOLD = 80;
@@ -58,10 +58,9 @@ export function autoStatus(
   const habit = goal.habitId ? ctx.habits.find((h) => h.id === goal.habitId) : undefined;
   if (habit && goal.threshold !== null) {
     const stat = habitPeriodPct(habit, ctx.doneByDay, ctx.period.start, ctx.period.end, ctx.today);
-    const pct = stat?.pct ?? null;
-    auto.push({ kind: "habit", habit: habit.name, pct, threshold: goal.threshold });
-    const from = habit.from > ctx.period.start ? habit.from : ctx.period.start;
-    const need = ((daysBetween(from, ctx.period.end) + 1) * goal.threshold) / 100;
+    const from = habit.from > ctx.period.start && habit.from <= ctx.period.end ? habit.from : ctx.period.start;
+    const need = Math.ceil(((daysBetween(from, ctx.period.end) + 1) * goal.threshold) / 100);
+    auto.push({ kind: "habit", habit: habit.name, count: stat?.count ?? 0, need });
     if (stat && (ctx.period.end < ctx.today ? stat.pct >= goal.threshold : stat.count >= need)) autoDone = true;
   }
 

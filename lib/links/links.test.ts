@@ -103,8 +103,8 @@ describe("buildItem", () => {
   });
 
   it("mục tiêu: đo bằng thói quen, chia nhỏ xuống kỳ dưới", () => {
-    const quarter = buildItem(`goal:${uid(22)}`, { ...d, goals: d.goals.map((g) => (g.id === uid(22) ? { ...g, auto: [{ kind: "habit", habit: "Đọc sách", pct: 67, threshold: 80 }] } : g)) })!;
-    expect(quarter.facts).toContainEqual({ label: "Tiến độ", value: "67% cần 80%" });
+    const quarter = buildItem(`goal:${uid(22)}`, { ...d, goals: d.goals.map((g) => (g.id === uid(22) ? { ...g, auto: [{ kind: "habit", habit: "Đọc sách", count: 14, need: 25 }] } : g)) })!;
+    expect(quarter.facts).toContainEqual({ label: "Tiến độ", value: "14/25 ngày" });
     expect(quarter.options.habits.map((h) => h.id)).toEqual([uid(40)]);
     expect(quarter.smaller).toMatchObject({ level: "month", word: "tháng", defaultKey: "2026-12" });
     expect(quarter.smaller?.periods.map((p) => p.key)).toEqual(["2026-10", "2026-11", "2026-12"]);

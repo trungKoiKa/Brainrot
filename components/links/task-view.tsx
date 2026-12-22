@@ -135,7 +135,7 @@ export function TaskView({ detail, task: saved, reload, children }: { detail: It
                   ]}
                   onChange={(v) => plan(v === "today" ? today : v === "tomorrow" ? tomorrow : null)}
                 />
-                <DeadlineField name={null} label="Chọn ngày" valueLabel="" value={picked ? task.plannedOn! : ""} onChange={(v) => plan(v || null)} triggerClass={`${textTab(picked)} max-md:text-base [&_svg]:hidden`} />
+                <DeadlineField name={null} label="Chọn ngày" valueLabel="" value={picked ? task.plannedOn! : ""} marked={task.plannedOn ?? ""} onChange={(v) => plan(v || null)} triggerClass={`${textTab(picked)} max-md:text-base [&_svg]:hidden`} />
               </div>
             </Field>
             <Field label="Hạn">
@@ -145,7 +145,7 @@ export function TaskView({ detail, task: saved, reload, children }: { detail: It
                 valueLabel=""
                 value={task.deadline ?? ""}
                 onChange={(v) => run({ deadline: v || null }, () => patchTaskAction(saved.id, { deadline: v || null }))}
-                triggerClass="min-h-11 rounded-sm hover:text-primary [&_svg]:hidden"
+                triggerClass={`min-h-11 rounded-sm hover:text-primary [&_svg]:hidden ${task.deadline ? "" : "font-semibold text-primary"}`}
               />
               {task.deadline && late >= 0 && <span className={`ml-4 font-semibold ${late > 0 ? "text-danger" : ""}`}>{late > 0 ? `trễ ${late} ngày` : "hạn hôm nay"}</span>}
             </Field>

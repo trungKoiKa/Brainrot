@@ -1,7 +1,8 @@
-"use client";
+/** Gạch chân chỉ dài bằng chữ, nên mục đầu và cuối thẳng mép nội dung */
+export const underline = "after:absolute after:bottom-0 after:h-[3px] after:bg-primary";
 
 export const textTab = (on: boolean) =>
-  `flex min-h-11 items-center gap-2 px-3 transition-colors ${on ? "font-semibold shadow-[inset_0_-3px_0_var(--primary)]" : "text-muted-foreground hover:text-foreground"}`;
+  `relative flex min-h-11 items-center gap-2 px-3 transition-colors ${on ? `font-semibold ${underline} after:inset-x-3` : "text-muted-foreground hover:text-foreground"}`;
 
 /** Chọn một trong vài giá trị, vẽ bằng chữ: mục đang chọn đậm và có gạch chân (DESIGN.md → Lọc). */
 export function TextTabs<T extends string | number>({

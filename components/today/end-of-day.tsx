@@ -24,7 +24,7 @@ export function EndOfDay({ userId, today, todayLog, tasks, onPlan }: { userId: s
     "aria-expanded": open === key,
     onClick: () => {
       setOpen(open === key ? null : key);
-      if (key === "log" && open !== "log") focusSoon("#cuoi-ngay textarea");
+      if (key === "log" && open !== "log") focusSoon("#cuoi-ngay :is(textarea, button)");
     },
     className: `${TEXT_ACTION} aria-expanded:text-foreground aria-expanded:underline aria-expanded:decoration-primary aria-expanded:decoration-3`,
   });
