@@ -77,7 +77,7 @@ Hai mực trên giấy trắng. Nền tối là giấy xanh rêu đậm, mực s
 | Lề số | `components/margin-section.tsx` | Nhóm theo ngày, mục tiêu với tiến độ, nhật ký |
 | Dòng việc | `components/tasks/task-row.tsx` | Mọi chỗ có việc |
 | Dòng thêm | `components/add-line.tsx` | Mọi chỗ thêm mới |
-| Chọn một trong vài | `components/text-tabs.tsx`, `LinkTabs` | Chữ, mục đang chọn đậm và gạch chân 3px |
+| Chọn một trong vài | `components/text-tabs.tsx`, `LinkTabs` | Chữ, mục đang chọn đậm và gạch chân 3px, dài đúng bằng chữ |
 
 - Bo góc một cỡ 4px. Dòng kẻ 1px, dưới nhóm việc quan trọng 2px đậm.
 - Ô tích vuông 24px (việc quan trọng 28, bảng tuần 56), viền 2px, luôn đứng bên trái và luôn nghĩa là "đã xong"; đã tích thì tô mực xanh, dấu tích, tên gạch ngang.
@@ -86,13 +86,13 @@ Hai mực trên giấy trắng. Nền tối là giấy xanh rêu đậm, mực s
 - **Bấm tên là mở ngăn, sửa trong ngăn, tự lưu.** Không có form sửa trong trang, không có nút "Sửa".
 - Vùng chạm từ 44px. Không có gì chỉ hiện khi rê chuột.
 - Tiến độ là **con số** ("1/5"), không vòng tròn, không thanh. Thói quen theo quý, năm: tổng "244/355" xanh cạnh tên, rồi số ngày
-  từng tháng, tháng làm nhiều thì số to hơn. Mọi nơi viết tiến độ là "a/b".
-- Nút Hoàn tác trong dải báo tối màu ở dưới, 8 giây.
+  từng tháng, tháng làm nhiều thì số to hơn. Mọi nơi viết tiến độ là "a/b", không dùng %.
+- Nút Hoàn tác trong dải báo tối màu ở dưới, 8 giây; tên dài trong câu báo thì cắt ở 40 ký tự.
 
 ## Câu chữ
 
 - Từ đời thường, không tiếng Anh, không thuật ngữ. Ngắn nhất mà vẫn hiểu.
-- Màn trống: tối đa một câu ngắn, rồi tới chỗ gõ.
+- Màn trống: một câu hỏi (`components/ask.tsx`) ngay trên dòng thêm, trang nào cũng vậy, không gì khác.
 - Nút nói đúng việc nó làm: "Tạo tài khoản", "Dời sang mai".
 
 ## Không dùng
