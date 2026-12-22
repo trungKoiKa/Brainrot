@@ -61,7 +61,9 @@ rỗng, bấm để chọn mục tiêu. Mục tiêu chưa có việc hôm nay c�
 Thao tác:
 
 - Tích ô vuông → Trạng thái = **Xong**, Ngày xong = hôm nay. Task gạch ngang tới lần tải lại.
-- **Thói quen 7 ngày**: tích ô của hôm nay → lưu ngay. Chuỗi hạt bên phải là 7 ngày qua; muốn tích ngày cũ thì bấm "xem cả tuần".
+- **Thói quen 7 ngày**: bấm vòng tròn của ngày nào là tích ngày đó, bấm lại để bỏ; vòng cam là hôm nay. Thêm thói quen mới ở
+  "Thêm, sửa thói quen" ngay bên dưới. Bấm **tuần / tháng / quý / năm** để xem lâu dài: % ngày làm được, chuỗi dài nhất, và ở
+  Quý / Năm là % của từng tháng.
 
 Các phần khác chỉ để xem: dòng đếm ngược dưới lời chào và thẻ **Hạn · 14 ngày** (không lặp việc đã nằm trong danh sách hôm nay).
 Thẻ **Kiến thức mới** liệt kê 5 ghi chú mới nhất (bấm tên mở ghi chú đó). Next up (Google Calendar) không có trong sản phẩm.
@@ -100,7 +102,7 @@ Trên điện thoại 7 cột thành danh sách dọc, ngày hôm nay mở sẵn
    thành mục tiêu tuần con. Dòng "x/y mục tiêu tuần xong" cho thấy tiến độ; mục tiêu tháng vẫn tự tích khi xong.
 3. **Các tuần**: số mục tiêu xong của từng tuần trong tháng; bấm để mở tuần đó.
 4. **Thói quen**: chuỗi hạt cả tháng (tích được cho hôm nay và ngày đã qua), ngày liền nhau dính thành một hạt dài;
-   **Quản lý thói quen** để thêm, đổi thứ tự, ngừng từ tháng sau (lịch sử cũ giữ nguyên).
+   **Thêm, sửa thói quen** để thêm, đổi thứ tự, ngừng từ tháng sau (lịch sử cũ giữ nguyên).
 5. Cuối tháng: **Nhìn lại tháng**.
 
 ### 2.6 Đầu quý / năm → Goal, chế độ Quý và Năm

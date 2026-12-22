@@ -11,7 +11,7 @@ import { itemRef } from "@/lib/links/types";
 export type BeadSize = "today" | "week" | "month" | "quarter" | "year";
 /** pitch: bề ngang một ngày; bead: chiều cao hạt; row: chiều cao dòng (px). */
 export const BEADS: Record<BeadSize, { pitch: number; bead: number; row: number }> = {
-  today: { pitch: 14, bead: 8, row: 36 },
+  today: { pitch: 34, bead: 18, row: 36 },
   week: { pitch: 44, bead: 20, row: 40 },
   month: { pitch: 15, bead: 11, row: 40 },
   quarter: { pitch: 8.5, bead: 8, row: 30 },
@@ -63,8 +63,9 @@ export function HabitBeads({
   const inset = bead <= pitch ? (pitch - bead) / 2 / pitch : 0.15;
   const pct = (n: number) => `${(n / slots) * 100}%`;
   const span = ([i, len]: [number, number], pad: number) => ({ left: pct(i + pad), width: pct(len - 2 * pad) });
-  const height = size === "week" ? "h-5 max-md:h-6" : "";
-  const bar = size === "week" ? undefined : bead;
+  // Tuần và Today: hạt to lên trên điện thoại theo bề ngang màn hình
+  const height = { week: "h-5 max-md:h-6", today: "h-[18px] max-md:h-7" }[size as string] ?? "";
+  const bar = height ? undefined : bead;
   const on = (d: string) => done.has(d);
 
   return (
@@ -73,10 +74,15 @@ export function HabitBeads({
         {runs(days, tracked).map((r) => (
           <span key={`t${r[0]}`} className="absolute top-1/2 h-px bg-track" style={span(r, 0)} />
         ))}
-        {size === "week" &&
+        {/* Ngày chưa làm mà tích được: vòng rỗng, để nhìn là biết bấm vào đâu */}
+        {onToggle &&
           days.map((d, i) =>
             d < today && tracked(d) && !on(d) ? (
-              <span key={d} className="absolute top-1/2 size-1 -translate-1/2 rounded-full bg-thread" style={{ left: pct(i + 0.5) }} />
+              <span
+                key={d}
+                className={`absolute top-1/2 aspect-square -translate-1/2 rounded-full border border-thread bg-background ${height} ${mobileReadOnly ? "max-md:hidden" : ""}`}
+                style={{ left: pct(i + 0.5), height: bar }}
+              />
             ) : null,
           )}
         {runs(days, on).map((r) => (
@@ -91,7 +97,7 @@ export function HabitBeads({
         )}
       </div>
       {onToggle ? (
-        <TickRow name={name} days={days} done={done} today={today} slots={slots} tracked={tracked} onToggle={onToggle} week={size === "week"} className={mobileReadOnly ? "max-md:hidden" : ""} />
+        <TickRow name={name} days={days} done={done} today={today} slots={slots} tracked={tracked} onToggle={onToggle} titled={size === "month"} bead={`${height} ${mobileReadOnly ? "max-md:hidden" : ""}`} height={bar} className={mobileReadOnly ? "max-md:hidden" : ""} />
       ) : (
         <DayPicker name={name} days={days} done={done} today={today} slots={slots} />
       )}
@@ -108,7 +114,9 @@ function TickRow({
   slots,
   tracked,
   onToggle,
-  week,
+  titled,
+  bead,
+  height,
   className,
 }: {
   name: string;
@@ -118,7 +126,10 @@ function TickRow({
   slots: number;
   tracked: (day: string) => boolean;
   onToggle: (day: string, on: boolean) => void;
-  week: boolean;
+  /** Tháng không ghi ngày trên từng hạt nên cần tooltip */
+  titled: boolean;
+  bead: string;
+  height?: number;
   className: string;
 }) {
   const open = days.filter((d) => d <= today && tracked(d));
@@ -144,7 +155,7 @@ function TickRow({
             tabIndex={d === stop ? 0 : -1}
             aria-pressed={done.has(d)}
             aria-label={`${name} ${dayLabel(d)}`}
-            title={week ? undefined : dayLabel(d)}
+            title={titled ? dayLabel(d) : undefined}
             onFocus={() => setActive(d)}
             onClick={() => onToggle(d, !done.has(d))}
             className="group/day relative min-w-0 rounded-md outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
@@ -152,7 +163,8 @@ function TickRow({
             {!done.has(d) && (
               <span
                 aria-hidden="true"
-                className={`absolute top-1/2 left-1/2 -translate-1/2 rounded-full border-[1.5px] border-thread bg-background opacity-0 group-hover/day:opacity-100 ${week ? "size-5" : "size-[11px]"} ${d === today ? "border-primary bg-accent-soft" : ""}`}
+                className={`absolute top-1/2 left-1/2 aspect-square -translate-1/2 rounded-full border-[1.5px] border-primary bg-accent-soft opacity-0 group-hover/day:opacity-100 ${bead}`}
+                style={{ height }}
               />
             )}
           </button>

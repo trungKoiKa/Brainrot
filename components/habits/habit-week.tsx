@@ -38,7 +38,7 @@ export function HabitWeek({ days, month, today, habits, doneByDay }: { days: str
           </HabitHead>
           <ul>
             {rows.map((r) => (
-              <HabitLine key={r.habit.id} habit={r.habit} count={r.count} best={r.best} width={width}>
+              <HabitLine key={r.habit.id} row={r} width={width}>
                 <HabitBeads
                   name={r.habit.name}
                   days={days}

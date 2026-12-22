@@ -120,7 +120,8 @@ Màn nào chưa có dữ liệu thì hiện một câu hướng dẫn kèm đư�
   tới đúng mục tiêu đó, việc xong thì sợi đổi màu. Chỉ vẽ liên kết có thật. Việc chưa nối có chấm rỗng, bấm để chọn mục
   tiêu; mục tiêu chưa có việc hôm nay có nút "+ việc". Màn hẹp hơn ghi tên mục tiêu ngay dưới tên việc.
 - **Hạn · 14 ngày:** việc chưa xong có Deadline ≤ hôm nay + 14 ngày; không lặp việc đã nằm trong danh sách hôm nay.
-- **Thói quen 7 ngày:** mỗi thói quen một ô tích cho hôm nay và chuỗi hạt 7 ngày gần nhất (ngày liền nhau dính thành một hạt dài).
+- **Thói quen 7 ngày:** chuỗi hạt 7 ngày gần nhất, bấm vòng nào là tích ngày đó (hôm nay viền màu nhấn, ngày liền nhau dính
+  thành một hạt dài). Dưới có link theo dõi theo tuần / tháng / quý / năm. Chưa có thói quen thì hiện sẵn ô thêm ngay tại đây.
 - **Kiến thức mới:** các ghi chú mới nhất; bấm tên mở ngăn chi tiết. Chưa có ghi chú thì một dòng
   hướng dẫn kèm link.
 - **Ghi nhanh ý tưởng** (một ô + Enter) và **Cuối ngày** (Daily Log: Xong · Chưa xong · Học được; và **Ngày mai
@@ -165,10 +166,11 @@ Màn nào chưa có dữ liệu thì hiện một câu hướng dẫn kèm đư�
   Tháng: các tuần), bấm để mở kỳ đó. Chỉ hiện kỳ con có mục tiêu.
 - **Thói quen (mọi cấp):** ngay dưới dải **Tập trung kỳ này** (mục tiêu Ưu tiên của kỳ), trên mọi khối khác, phạm vi đúng kỳ
   đang xem. Mọi cấp vẽ cùng một kiểu **chuỗi hạt trên sợi chỉ** (không dùng lưới ô kiểu GitHub): ngày làm là một hạt, các ngày
-  liền nhau dính thành một hạt dài, hôm nay là vòng rỗng; bên phải ghi số lần và chuỗi dài nhất.
+  liền nhau dính thành một hạt dài, ngày chưa làm mà tích được là vòng rỗng (hôm nay viền màu nhấn); bên phải ghi % ·
+  số ngày làm / số ngày đã qua và chuỗi dài nhất.
   - **Tuần:** 7 ngày của tuần, bấm hạt để tích hôm nay và ngày đã qua. **Tháng:** cả tháng, tích được như Tuần.
-  - **Quý / Năm:** chỉ xem; link "Tích ở tuần này".
-  - Quản lý (chỉ ở Tuần và Tháng): thêm, đổi thứ tự, **Ngừng theo dõi** từ tháng sau (giữ lịch sử), **Xoá hẳn** (xoá cả
+  - **Quý / Năm:** chỉ xem, dưới mỗi tháng có % của tháng đó để thấy tháng nào đều, tháng nào bỏ; link "Tích ở tuần này".
+  - **Thêm, sửa thói quen** (Today và mọi cấp ở Goal, áp vào tháng hiện tại hoặc tháng đang xem): thêm, đổi thứ tự, **Ngừng theo dõi** từ tháng sau (giữ lịch sử), **Xoá hẳn** (xoá cả
     ngày đã tích, gỡ liên kết mục tiêu, có Hoàn tác). Ở Tuần, thao tác áp vào tháng có hôm nay (hoặc tháng của thứ Hai).
 - **Tuần — 7 cột ngày** đứng trước mục tiêu: mỗi cột gồm việc có Ngày làm ngày đó, việc xong ngày đó, việc có Deadline
   ngày đó (nhãn "hạn"), ghi chú Daily Log; % ngày = việc xong / tổng. **Dời sang…** chỉ cho chọn từ hôm nay trở đi,
@@ -321,6 +323,7 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 19/11/2026 | v1.2: "3 việc hôm nay" (☆, tối đa 3, chọn từ tối hôm trước, không tự chuyển) và chia mục tiêu tháng xuống tuần (chỉ chip x/y, không tự xong) | mục 3, 5.1, 5.3, 5.4, 12 |
 | 22/12/2026 | v2 "Sợi chỉ": ngăn chi tiết, `[[Tên]]`, Ctrl+K, chuỗi mục tiêu đủ cấp, Journal và hộp ý tưởng; Ngày xong đổi lúc 4:00 | mục 13 |
 | 22/12/2026 | Thói quen vẽ bằng chuỗi hạt ở mọi cấp (bỏ lưới kiểu GitHub); giao diện mới thay "Nhật ký kỹ thuật" | mục 5.1, 5.3, `DESIGN.md` |
+| 22/12/2026 | Thói quen phải theo dõi được lâu dài theo tuần / tháng / quý / năm: thêm %, % từng tháng, tích 7 ngày và thêm thói quen ngay trên Today | mục 5.1, 5.3 |
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 
