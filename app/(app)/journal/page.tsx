@@ -18,7 +18,7 @@ import { mentionKey } from "@/lib/links/mentions";
 import { itemRef } from "@/lib/links/types";
 import { monthLabel, monthOf, shiftMonth } from "@/lib/period";
 
-export const metadata: Metadata = { title: "Ghi chép · Brainrot" };
+export const metadata: Metadata = { title: "Ghi chép" };
 
 // SPEC.md mục 13.3. Thẻ Nhật ký: viết cho hôm nay rồi xem lại những ngày trước. Thẻ Ý tưởng: `?tab=ideas`.
 export default function JournalPage({ searchParams }: PageProps<"/journal">) {

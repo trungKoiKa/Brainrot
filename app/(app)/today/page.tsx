@@ -1,6 +1,7 @@
 // Hôm nay (SPEC.md mục 5.1, 14) — "Giờ làm gì?": việc hôm nay, thói quen, mục tiêu tuần; buổi tối thêm Cuối ngày.
 // Tài khoản chưa có gì thì hỏi "3 bước đầu" trước.
 
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { HabitToday } from "@/components/habits/habit-today";
@@ -14,6 +15,8 @@ import { resolveGoals } from "@/lib/db/goal-status";
 import { doneHabits, habitsForMonth } from "@/lib/habits";
 import { monthOf, periodOf } from "@/lib/period";
 import { requireUserId } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Hôm nay" };
 
 export default function TodayPage() {
   return (

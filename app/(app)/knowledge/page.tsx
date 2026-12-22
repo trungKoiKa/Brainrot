@@ -6,7 +6,7 @@ import { KnowledgeBoard } from "@/components/knowledge/knowledge-board";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getKnowledge, getKnowledgeFields } from "@/lib/db/data";
 
-export const metadata: Metadata = { title: "Ghi chú · Brainrot" };
+export const metadata: Metadata = { title: "Ghi chú" };
 
 // SPEC.md mục 5.6: thẻ Ghi chú của Ghi chép. Học được gì thì ghi lại, tìm lại được.
 export default function KnowledgePage({ searchParams }: PageProps<"/knowledge">) {

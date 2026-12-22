@@ -1,5 +1,6 @@
 // Mục tiêu (SPEC.md mục 5.3): "Tôi đang hướng tới đâu?" Tuần / Tháng / Quý / Năm cùng một kiểu danh sách.
 
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Card } from "@/components/card";
@@ -14,6 +15,8 @@ import { resolveGoals } from "@/lib/db/goal-status";
 import { CHILD_LEVEL, goalProgress, goalsOf, isGoalDone, PARENT_LEVEL, parentOptions, periodName, sortGoals, type Goal } from "@/lib/goals";
 import { childPeriods, goalsHref, LEVEL_LABEL, LEVELS, monthOf, parsePeriod, periodLabel, periodOf, shiftPeriod, type Level, type Period } from "@/lib/period";
 import { reflectionOf } from "@/lib/reflections";
+
+export const metadata: Metadata = { title: "Mục tiêu" };
 
 export default function GoalsPage({ searchParams }: PageProps<"/goals">) {
   return (

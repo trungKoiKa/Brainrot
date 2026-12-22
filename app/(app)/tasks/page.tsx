@@ -1,5 +1,6 @@
 // Việc (SPEC.md mục 5.2): "Còn những gì?" Thẻ "Tất cả" xếp theo ngày, thẻ "Theo tuần" (`?view=week`) là 7 ngày.
 
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { LinkTabs, PeriodNav } from "@/components/goals/period-nav";
@@ -14,6 +15,8 @@ import { getGoals, getTaskProjects, getTasks } from "@/lib/db/data";
 import { goalsOf, periodName } from "@/lib/goals";
 import { parsePeriod, periodLabel, periodOf, shiftPeriod, type Period } from "@/lib/period";
 import { taskGroup } from "@/lib/week-days";
+
+export const metadata: Metadata = { title: "Việc" };
 
 export default function TasksPage({ searchParams }: PageProps<"/tasks">) {
   return (
