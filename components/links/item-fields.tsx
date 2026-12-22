@@ -148,6 +148,9 @@ export function EditableTitle({
 }
 
 /** Một dòng "nhãn + giá trị", kẻ dưới như dòng việc. `wide`: giá trị dài thì trên điện thoại xuống dưới nhãn. */
+/** Ô chọn trong ngăn: chữ trần, chỉ có mũi tên, cho khớp các dòng khác. */
+export const PLAIN_SELECT = "min-h-11! max-w-full truncate border-0! bg-transparent pr-7! pl-0! [background-position-x:right]!";
+
 export function Field({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
     <div role="group" aria-label={label} className={`grid min-h-13 items-center border-b border-line py-1 md:grid-cols-[5.75rem_minmax(0,1fr)] ${wide ? "max-md:pt-2.5" : "grid-cols-[5.75rem_minmax(0,1fr)]"}`}>

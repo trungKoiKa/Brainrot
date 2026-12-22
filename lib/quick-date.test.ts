@@ -58,3 +58,32 @@ describe("đọc ngày trong tên việc", () => {
     expect([sayDay(T, T), sayDay("2026-12-23", T), sayDay("2026-12-25", T), sayDay("2027-01-03", T)]).toEqual(["hôm nay", "ngày mai", "thứ Sáu 25/12", "Chủ nhật 3/1/2027"]);
   });
 });
+
+describe("đọc việc lặp lại", () => {
+  const again = (s: string) => {
+    const r = readQuickDate(s, T);
+    return r ? [r.title, r.repeat ?? null, r.day ?? null] : null;
+  };
+  it("mỗi ngày, mỗi thứ, mỗi tháng", () => {
+    expect(again("uống thuốc mỗi ngày")).toEqual(["uống thuốc", "day", T]);
+    expect(again("Hằng ngày tưới cây")).toEqual(["tưới cây", "day", T]);
+    expect(again("đọc 20 trang mỗi ngày")).toEqual(["đọc 20 trang", "day", T]);
+    expect(again("đổ rác mỗi thứ 6")).toEqual(["đổ rác", "week:5", "2026-12-25"]);
+    expect(again("Mỗi chủ nhật gọi về nhà")).toEqual(["gọi về nhà", "week:0", "2026-12-27"]);
+    expect(again("họp nhóm thứ hai hằng tuần")).toEqual(["họp nhóm", "week:1", "2026-12-28"]);
+    expect(again("điểm danh các ngày trong tuần")).toEqual(["điểm danh", "weekdays", T]);
+    expect(again("đóng tiền nhà ngày 5 hàng tháng")).toEqual(["đóng tiền nhà", "month:5", "2027-01-05"]);
+    expect(again("chốt sổ cuối mỗi tháng")).toEqual(["chốt sổ", "month:31", "2026-12-31"]);
+    expect(again("do rac moi thu 6")).toEqual(["do rac", "week:5", "2026-12-25"]);
+  });
+  it("mỗi tuần, mỗi tháng lấy theo ngày làm trong câu", () => {
+    expect(again("nộp báo cáo mỗi tuần")).toEqual(["nộp báo cáo", "week:2", T]);
+    expect(again("nộp báo cáo thứ 6 mỗi tuần")).toEqual(["nộp báo cáo", "week:5", "2026-12-25"]);
+    expect(again("cắt tóc mai hằng tháng")).toEqual(["cắt tóc", "month:23", "2026-12-23"]);
+  });
+  it("không phải lặp lại thì để nguyên", () => {
+    expect(again("tập gym 3 lần mỗi tuần")).toBeNull();
+    expect(again("mỗi ngày")).toBeNull();
+    expect(again("ghi chép mỗi ngày một ít")).toBeNull();
+  });
+});

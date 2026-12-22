@@ -1,5 +1,5 @@
 // Thói quen (SPEC.md mục 5.3). Hàm thuần; tháng là "YYYY-MM", ngày là "YYYY-MM-DD" (giờ VN).
-import { addDays } from "./date";
+import { addDays, mondayOf } from "./date";
 import type { Habit } from "./types";
 import { daysOfMonth, monthOf, shiftMonth, type Period } from "./period";
 
@@ -70,6 +70,27 @@ function countedSpan(h: Habit, done: ReadonlySet<string>): { start: string; end:
   return { start, end };
 }
 
+/** Số ngày cần làm trong `days` ngày: thói quen vài ngày mỗi tuần thì tính theo tỉ lệ, có ngày nào thì ít nhất là 1. */
+export const daysNeeded = (h: Habit, days: number) => (h.perWeek && days ? Math.max(1, Math.round((days * h.perWeek) / 7)) : days);
+
+/** % đã làm; thói quen vài ngày mỗi tuần làm dư thì vẫn là 100. */
+const pctOf = (count: number, need: number) => (need ? Math.min(100, Math.round((count / need) * 100)) : 0);
+
+/** Số ngày đã làm trong tuần chứa `day`. */
+export function weekCount(name: string, doneByDay: Record<string, string[]>, day: string): number {
+  const monday = mondayOf(day);
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((d) => doneByDay[d]?.includes(name)).length;
+}
+
+/** "Mỗi ngày", "3 ngày mỗi tuần" */
+export const sayPerWeek = (perWeek: number | null | undefined) => (perWeek ? `${perWeek} ngày mỗi tuần` : "Mỗi ngày");
+
+/** "Tập gym 3 buổi/tuần" → tên "Tập gym", 3 ngày mỗi tuần. Bảy ngày là mỗi ngày. Không nhắc tới thì giữ nguyên. */
+export function readPerWeek(text: string): { name: string; perWeek: number | null | undefined } {
+  const m = text.normalize("NFC").match(/^(.+?)[\s,]+([1-7])\s?(?:lần|lan|buổi|buoi|ngày|ngay)\s?(?:\/\s?|(?:mỗi|moi|một|mot|1|trong)\s|)(?:tuần|tuan)$/i);
+  return m ? { name: m[1].trim(), perWeek: m[2] === "7" ? null : Number(m[2]) } : { name: text, perWeek: undefined };
+}
+
 /** Các ngày trong `days` được tính: đã qua, trong khoảng theo dõi; hôm nay chỉ tính khi đã làm (chưa hết ngày thì chưa phải lỡ). */
 function countedDays(h: Habit, done: ReadonlySet<string>, days: readonly string[], today: string): string[] {
   const { start, end } = countedSpan(h, done);
@@ -85,7 +106,7 @@ export type HabitRow = {
   /** Các ngày đã làm trong khoảng đang xem */
   done: Set<string>;
   count: number;
-  /** Số ngày được tính (mẫu số của %) */
+  /** Số ngày cần làm tới giờ (mẫu số của %) */
   tracked: number;
   pct: number;
 };
@@ -110,7 +131,8 @@ export function rangeStats(habits: Habit[], doneByDay: Record<string, string[]>,
     if (end !== null && end < days[0]) return [];
     const counted = countedDays(habit, all, days, today);
     const done = new Set(counted.filter((d) => all.has(d)));
-    return [{ habit, done, count: done.size, tracked: counted.length, pct: counted.length ? Math.round((done.size / counted.length) * 100) : 0 }];
+    const tracked = daysNeeded(habit, counted.length);
+    return [{ habit, done, count: done.size, tracked, pct: pctOf(done.size, tracked) }];
   });
 }
 
@@ -155,7 +177,8 @@ export function habitPeriodPct(habit: Habit, doneByDay: Record<string, string[]>
   const all = doneDays(habit, doneByDay);
   const counted = countedDays(habit, all, days, today);
   const count = counted.filter((d) => all.has(d)).length;
-  return counted.length ? { pct: Math.round((count / counted.length) * 100), count, tracked: counted.length } : null;
+  const tracked = daysNeeded(habit, counted.length);
+  return tracked ? { pct: pctOf(count, tracked), count, tracked } : null;
 }
 
 /**

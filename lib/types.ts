@@ -18,6 +18,8 @@ export type Task = {
   doneOn: string | null;
   /** "3 việc hôm nay" (SPEC.md mục 12.1): việc là một trong tối đa 3 việc của ngày này */
   topOn: string | null;
+  /** Lặp lại: "day", "week:2"… (lib/repeat.ts); trống = làm một lần */
+  repeat?: string | null;
   /** ISO, lúc tạo */
   createdTime: string;
   /** Relation "Mục tiêu" (Goals, từ v0.4) */
@@ -68,4 +70,6 @@ export type Habit = {
   /** Tháng cuối còn theo dõi; null = vẫn đang theo dõi */
   to: string | null;
   order: number;
+  /** Số ngày cần làm mỗi tuần (1–6); trống = mỗi ngày */
+  perWeek?: number | null;
 };

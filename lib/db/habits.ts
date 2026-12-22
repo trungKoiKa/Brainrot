@@ -10,12 +10,12 @@ import type { Habit } from "@/lib/types";
 
 export async function listHabits(db: Db, userId: string): Promise<Habit[]> {
   const rows = await db.select().from(habits).where(eq(habits.userId, userId)).orderBy(asc(habits.sort), asc(habits.name));
-  return rows.map((h) => ({ id: h.id, name: h.name, from: h.fromMonth, to: h.toMonth, order: h.sort }));
+  return rows.map((h) => ({ id: h.id, name: h.name, from: h.fromMonth, to: h.toMonth, order: h.sort, perWeek: h.perWeek }));
 }
 
 /** Ảnh chụp một thói quen trước khi xoá — đủ để Hoàn tác (SPEC.md mục 3, Trung chốt 11/11/2026). */
 export type HabitSnapshot = {
-  habit: { id: string; name: string; fromMonth: string; toMonth: string | null; sort: number };
+  habit: { id: string; name: string; fromMonth: string; toMonth: string | null; sort: number; perWeek?: number | null };
   days: string[];
   goals: { id: string; threshold: number | null }[];
 };
@@ -29,7 +29,7 @@ export async function deleteHabit(db: Db, userId: string, id: string): Promise<H
   // thói quen đúng là của userId, không thì bỏ kết quả và trả null.
   const [[h], days, linked] = await Promise.all([
     db
-      .select({ id: habits.id, name: habits.name, fromMonth: habits.fromMonth, toMonth: habits.toMonth, sort: habits.sort })
+      .select({ id: habits.id, name: habits.name, fromMonth: habits.fromMonth, toMonth: habits.toMonth, sort: habits.sort, perWeek: habits.perWeek })
       .from(habits)
       .where(and(eq(habits.id, id), eq(habits.userId, userId))),
     db.select({ day: habitDays.day }).from(habitDays).where(eq(habitDays.habitId, id)),
@@ -51,7 +51,7 @@ export async function restoreHabit(db: Db, userId: string, snap: HabitSnapshot):
   const { habit, days, goals: linked } = snap;
   const inserted = await db
     .insert(habits)
-    .values({ id: habit.id, userId, name: habit.name, fromMonth: habit.fromMonth, toMonth: habit.toMonth, sort: habit.sort })
+    .values({ id: habit.id, userId, name: habit.name, fromMonth: habit.fromMonth, toMonth: habit.toMonth, sort: habit.sort, perWeek: habit.perWeek ?? null })
     .onConflictDoNothing()
     .returning({ id: habits.id });
   if (!inserted.length) return;
@@ -65,8 +65,8 @@ export async function restoreHabit(db: Db, userId: string, snap: HabitSnapshot):
 }
 
 /** Thêm thói quen, theo dõi từ ngày `from` (dữ liệu cũ: ngày 1 của tháng). Trả id. */
-export async function createHabit(db: Db, userId: string, name: string, from: string, order: number): Promise<string> {
-  const [h] = await db.insert(habits).values({ userId, name, fromMonth: from, sort: order }).returning({ id: habits.id });
+export async function createHabit(db: Db, userId: string, name: string, from: string, order: number, perWeek: number | null = null): Promise<string> {
+  const [h] = await db.insert(habits).values({ userId, name, fromMonth: from, sort: order, perWeek }).returning({ id: habits.id });
   return h.id;
 }
 
@@ -97,6 +97,11 @@ export async function renameHabit(db: Db, userId: string, id: string, name: stri
 
 export async function setHabitOrder(db: Db, userId: string, id: string, order: number): Promise<void> {
   await db.update(habits).set({ sort: order }).where(and(eq(habits.id, id), eq(habits.userId, userId)));
+}
+
+/** Số ngày cần làm mỗi tuần; null = mỗi ngày. Các ngày đã tích giữ nguyên. */
+export async function setHabitPerWeek(db: Db, userId: string, id: string, perWeek: number | null): Promise<void> {
+  await db.update(habits).set({ perWeek }).where(and(eq(habits.id, id), eq(habits.userId, userId)));
 }
 
 /** Tạm dừng từ ngày `to` (dữ liệu cũ: ngày 1 = hết tháng đó); null = theo dõi tiếp. Lịch sử giữ nguyên. */

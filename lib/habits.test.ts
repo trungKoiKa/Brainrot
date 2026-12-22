@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  doneHabits, habitPeriodPct, habitsForMonth, isHabitActive, isPaused, monthCounts, nameClash, pauseDay, rangeStats, reorder, streaks, toggleHabit,
+  doneHabits, habitPeriodPct, habitsForMonth, isHabitActive, isPaused, monthCounts, nameClash, pauseDay, rangeStats, readPerWeek, reorder, streaks, toggleHabit, weekCount,
 } from "./habits";
 import type { Habit } from "./types";
 import { daysOfMonth, parsePeriod, periodOf, periodTitle, shiftMonth, weeksOfMonth } from "./period";
@@ -183,5 +183,29 @@ describe("trùng tên, thứ tự", () => {
     expect(reorder(list, "C", "B")).toEqual([{ id: "C", order: 2 }, { id: "B", order: 3 }]);
     expect(reorder(list, "A", "C").map((x) => x.id)).toEqual(["B", "C", "A"]);
     expect(reorder(list, "A", "không có")).toEqual([]);
+  });
+});
+
+describe("vài ngày mỗi tuần", () => {
+  const gym = { id: "g", name: "Tập gym", from: "2026-12-01", to: null, order: 1, perWeek: 3 };
+  const on = (...days: string[]) => Object.fromEntries(days.map((d) => [d, ["Tập gym"]]));
+
+  it("đủ số ngày định làm là 100%, ngày nghỉ không phải lỡ", () => {
+    expect(habitPeriodPct(gym, on("2026-12-14", "2026-12-16", "2026-12-18"), "2026-12-14", "2026-12-20", "2026-12-22")).toEqual({ pct: 100, count: 3, tracked: 3 });
+    expect(habitPeriodPct(gym, on("2026-12-14"), "2026-12-14", "2026-12-20", "2026-12-22")).toEqual({ pct: 33, count: 1, tracked: 3 });
+    // Làm dư vẫn là 100
+    expect(habitPeriodPct(gym, on("2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"), "2026-12-14", "2026-12-20", "2026-12-22")?.pct).toBe(100);
+  });
+  it("tháng: tính theo số ngày đã qua", () => {
+    expect(rangeStats([gym], on("2026-12-02"), Array.from({ length: 14 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`), "2026-12-22")[0]).toMatchObject({ count: 1, tracked: 6 });
+  });
+  it("đếm trong tuần", () => {
+    expect(weekCount("Tập gym", on("2026-12-20", "2026-12-21", "2026-12-22"), "2026-12-22")).toBe(2);
+  });
+  it("đọc từ tên", () => {
+    expect(readPerWeek("Tập gym 3 buổi/tuần")).toEqual({ name: "Tập gym", perWeek: 3 });
+    expect(readPerWeek("Gọi về nhà 2 lần mỗi tuần")).toEqual({ name: "Gọi về nhà", perWeek: 2 });
+    expect(readPerWeek("Đọc sách 7 ngày một tuần")).toEqual({ name: "Đọc sách", perWeek: null });
+    expect(readPerWeek("Đọc sách 20 phút")).toEqual({ name: "Đọc sách 20 phút", perWeek: undefined });
   });
 });

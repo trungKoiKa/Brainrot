@@ -12,7 +12,7 @@ import { ItemLink } from "@/components/links/item-link";
 import { PageHeader } from "@/components/page-header";
 import { LinkTabs, PeriodHeader } from "@/components/period-nav";
 import { addDays, daysBetween, mondayOf, weekdayShort } from "@/lib/date";
-import { isPaused, monthCounts, rangeStats, type HabitRow } from "@/lib/habits";
+import { isPaused, monthCounts, rangeStats, weekCount, type HabitRow } from "@/lib/habits";
 import { daysOfMonth, habitsHref, LEVEL_LABEL, monthOf, periodOf, periodTitle, shiftPeriod, type Level, type Period } from "@/lib/period";
 import { itemRef } from "@/lib/links/types";
 import type { Habit } from "@/lib/types";
@@ -48,7 +48,7 @@ export function HabitBoard({ period, today, habits, doneByDay, selected }: Props
     return (
       <>
         <PageHeader title="Thói quen" />
-        <Ask>Bạn muốn làm gì đều mỗi ngày?</Ask>
+        <Ask>Bạn muốn làm gì cho đều?</Ask>
         <AddHabit month={monthOf(today)} row={adding} />
       </>
     );
@@ -149,7 +149,10 @@ function WeekView({ rows, days, today, done, toggle }: ViewProps) {
       <ul className="border-b border-line">
         {rows.map((r) => (
           <li key={r.habit.id} className={`border-t border-line md:min-h-23 ${WEEK}`}>
-            <HabitName habit={r.habit} className="col-span-full flex items-center pt-3 pb-1.5 md:col-span-1 md:py-3 md:pr-4" />
+            <div className="col-span-full flex items-center gap-x-4 pt-3 pb-1.5 max-md:justify-between md:col-span-1 md:flex-col md:items-start md:justify-center md:py-3 md:pr-4">
+              <HabitName habit={r.habit} />
+              {!!r.habit.perWeek && <WeekGoal count={weekCount(r.habit.name, done, days[0])} perWeek={r.habit.perWeek} />}
+            </div>
             <DayCells habit={r.habit} days={days} done={doneDays(done, r.habit)} today={today} variant="week" onToggle={(d, on) => toggle(d, r.habit, on)} />
           </li>
         ))}
@@ -157,6 +160,13 @@ function WeekView({ rows, days, today, done, toggle }: ViewProps) {
     </>
   );
 }
+
+/** "1/3 ngày": đủ số ngày định làm của tuần thì đậm màu. */
+const WeekGoal = ({ count, perWeek }: { count: number; perWeek: number }) => (
+  <span className={`shrink-0 text-[0.9375rem] ${count >= perWeek ? "font-semibold text-primary" : "text-muted-foreground"}`}>
+    {count}/{perWeek} ngày
+  </span>
+);
 
 // ---------- Tháng ----------
 

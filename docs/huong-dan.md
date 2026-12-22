@@ -30,6 +30,7 @@ này muốn đạt điều gì. Trả lời xong là trang Hôm nay đã có s�
 
 1. Bấm **Thêm việc**, gõ tên rồi Enter. Làm ngày khác thì viết luôn vào câu: "nộp bài thứ 6",
    "khám răng 2 tuần nữa", "làm slide mai hạn 25/12". Ngày web đọc được hiện ngay bên dưới.
+   Việc làm đi làm lại thì viết "đổ rác mỗi thứ 6": tích xong là lần sau tự hiện ra.
 2. Làm xong việc nào thì tích ô bên cạnh. Bấm nhầm thì có nút **Hoàn tác** trong 8 giây.
 3. Bấm tên việc để đặt hạn, mục tiêu, dự án, ghi chú. Đổi ô nào là lưu ô đó.
 4. Tích **Việc quan trọng hôm nay** cho tối đa ba việc, chúng lên đầu trang với chữ to.
@@ -46,6 +47,7 @@ Từ 18 giờ, dưới danh sách việc có **Viết nhật ký** và **Việc 
 - **Tuần**: bảy ô, bấm để tích, quên hôm qua vẫn tích bù được. **Tháng**: tờ lịch của một thói quen, chạm một ngày để tích.
 - **Quý** và **Năm**: mỗi tháng là số ngày bạn đã làm, làm nhiều thì số to hơn. Bấm một tháng để mở lịch tháng đó.
 - Chỉ tính từ ngày bạn tạo thói quen; hôm nay chưa tích thì chưa bị tính là lỡ.
+- Không cần làm mỗi ngày thì chọn số ngày mỗi tuần, hoặc viết "tập gym 3 buổi/tuần".
 - Bấm tên thói quen để đổi tên, sắp thứ tự, **tạm nghỉ** (giữ các ngày đã tích) hoặc **xoá** (mất cả ngày đã tích, có Hoàn tác).
 
 ### 2.5 Mục tiêu

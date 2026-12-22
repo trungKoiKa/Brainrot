@@ -4,10 +4,12 @@
 // Mọi thứ khác (đổi ngày, mục tiêu, dự án, xoá) nằm trong ngăn, để danh sách chỉ là danh sách.
 
 import type { ReactNode } from "react";
+import { RepeatIcon } from "lucide-react";
 import { ItemLink } from "@/components/links/item-link";
 import { Checkbox } from "@/components/ui/checkbox";
 import { daysBetween, formatDay } from "@/lib/date";
 import { itemRef } from "@/lib/links/types";
+import { sayRepeat } from "@/lib/repeat";
 import type { Task } from "@/lib/types";
 
 export const taskName = (t: Pick<Task, "title">) => t.title || "(Chưa đặt tên)";
@@ -43,7 +45,15 @@ export function TaskRow({
         className={big ? "mr-4 size-7 [&_svg]:size-5" : "mr-5"}
       />
       <ItemLink to={itemRef("task", task.id)} title={name} className={`flex min-w-[min(9rem,45vw)] flex-1 flex-col justify-center self-stretch no-underline! hover:text-primary ${big ? "py-3" : "py-[0.6875rem]"}`}>
-        <span className={`break-words ${big ? "text-xl leading-tight font-semibold tracking-[-0.01em] md:text-[1.4375rem]" : ""} ${done ? "text-muted-foreground line-through decoration-2" : ""}`}>{name}</span>
+        <span className={`break-words ${big ? "text-xl leading-tight font-semibold tracking-[-0.01em] md:text-[1.4375rem]" : ""} ${done ? "text-muted-foreground line-through decoration-2" : ""}`}>
+          {name}
+          {task.repeat && !done && (
+            <>
+              <RepeatIcon aria-hidden="true" strokeWidth={2.4} className="ml-2 inline size-4 align-[-0.125em] text-muted-foreground" />
+              <span className="sr-only">, lặp lại {sayRepeat(task.repeat)}</span>
+            </>
+          )}
+        </span>
         {note && <span className="mt-0.5 block text-[0.9375rem] text-muted-foreground">{note}</span>}
       </ItemLink>
       {right ?? <DueText task={task} today={today} />}

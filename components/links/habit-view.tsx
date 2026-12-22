@@ -2,8 +2,8 @@
 
 // Thói quen trong ngăn chi tiết: chỗ duy nhất để đổi tên, đổi thứ tự, tạm nghỉ và xoá. Tên tự lưu như ngăn việc.
 
-import { useState, useTransition, type ReactNode } from "react";
-import { deleteHabitAction, renameHabitAction, reorderHabitAction, restoreHabitAction, setHabitEndAction } from "@/app/actions/habits";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { deleteHabitAction, renameHabitAction, reorderHabitAction, restoreHabitAction, setHabitEndAction, setHabitPerWeekAction } from "@/app/actions/habits";
 import { ErrorNotice } from "@/components/error-notice";
 import {
   AlertDialog,
@@ -15,16 +15,20 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { NativeSelect } from "@/components/native-select";
 import { Button } from "@/components/ui/button";
 import { todayVN } from "@/lib/date";
 import { focusUndo } from "@/lib/focus";
-import { isPaused, MAX_HABIT_NAME, pauseDay } from "@/lib/habits";
+import { isPaused, MAX_HABIT_NAME, pauseDay, sayPerWeek } from "@/lib/habits";
 import type { ItemDetail } from "@/lib/links/item";
 import { closeItem } from "@/lib/links/open";
 import { reach } from "@/lib/reach";
 import type { Habit } from "@/lib/types";
-import { EditableTitle, Field, undoable, useDraft, useSaved, type Result } from "./item-fields";
+import { EditableTitle, Field, PLAIN_SELECT, undoable, useDraft, useSaved, type Result } from "./item-fields";
 import { RemoveButton } from "./task-view";
+
+const PER_WEEK = ["6", "5", "4", "3", "2", "1"];
+const PER_WEEK_LABELS = Object.fromEntries(PER_WEEK.map((n) => [n, sayPerWeek(Number(n))]));
 
 export function HabitView({ detail, habit, reload, children }: { detail: ItemDetail; habit: Habit; reload: () => Promise<void>; /** Mục tiêu đang giúp, các mục nhắc tới */ children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +36,7 @@ export function HabitView({ detail, habit, reload, children }: { detail: ItemDet
   const [pending, start] = useTransition();
   const title = useDraft(habit.name, (v) => renameHabitAction(habit.id, v), { revert: true });
   const showSaved = useSaved();
+  const [perWeek, showPerWeek] = useOptimistic(habit.perWeek ?? null);
 
   const today = todayVN();
   const paused = isPaused(habit, today);
@@ -44,6 +49,16 @@ export function HabitView({ detail, habit, reload, children }: { detail: ItemDet
       if (!res.ok) return setError(res.error);
       showSaved();
       after?.();
+      await reload();
+    });
+
+  const setPerWeek = (n: number | null) =>
+    start(async () => {
+      showPerWeek(n);
+      setError(null);
+      const res = await reach(() => setHabitPerWeekAction(habit.id, n));
+      if (!res.ok) return setError(res.error);
+      showSaved();
       await reload();
     });
 
@@ -79,6 +94,9 @@ export function HabitView({ detail, habit, reload, children }: { detail: ItemDet
       </header>
 
       <div className="border-t border-line">
+        <Field label="Cần làm">
+          <NativeSelect label="Cần làm" value={perWeek ? String(perWeek) : ""} options={PER_WEEK} labels={PER_WEEK_LABELS} empty={sayPerWeek(null)} onChange={(v) => setPerWeek(v ? Number(v) : null)} className={`${PLAIN_SELECT} text-foreground!`} />
+        </Field>
         {detail.facts.map((f) => (
           <Field key={f.label} label={f.label}>
             {f.value}

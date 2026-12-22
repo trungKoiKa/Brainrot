@@ -308,8 +308,9 @@ export function buildItem(raw: unknown, d: LinkData): ItemDetail | null {
         title: named(h.name),
         facts: [
           ...habitProgress(h, done, d.today),
-          ...(current > 1 ? [{ label: "Đang giữ", value: `${current} ngày liền` }] : []),
-          ...(best > 1 && best > current ? [{ label: "Lâu nhất", value: `${best} ngày liền` }] : []),
+          // Vài ngày mỗi tuần thì nghỉ giữa chừng là đúng ý, không đếm ngày liền
+          ...(!h.perWeek && current > 1 ? [{ label: "Đang giữ", value: `${current} ngày liền` }] : []),
+          ...(!h.perWeek && best > 1 && best > current ? [{ label: "Lâu nhất", value: `${best} ngày liền` }] : []),
           { label: "Bắt đầu", value: monthLabel(monthOf(h.from)) },
           ...(h.to && at < 0 ? [{ label: "Tạm nghỉ", value: `từ ${formatDay(pausedFrom(h.to))}` }] : []),
         ],

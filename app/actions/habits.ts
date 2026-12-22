@@ -5,7 +5,7 @@ import { isHabitActive, isPaused, MAX_HABIT_NAME, nameClash, reorder } from "@/l
 import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-db";
 import { getHabits } from "@/lib/db/data";
 import { setHabitDay } from "@/lib/db/daily-logs";
-import { createHabit, deleteHabit, renameHabit, restoreHabit, setHabitEnd, setHabitOrder, type HabitSnapshot } from "@/lib/db/habits";
+import { createHabit, deleteHabit, renameHabit, restoreHabit, setHabitEnd, setHabitOrder, setHabitPerWeek, type HabitSnapshot } from "@/lib/db/habits";
 import { isDay, isId } from "@/lib/ids";
 import { isMonthKey, monthOf } from "@/lib/period";
 import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
@@ -34,14 +34,17 @@ export async function toggleHabitDayAction(day: string, habitId: string, on: boo
  */
 const startDay = (month: string) => [todayVN(), workdayVN()].find((d) => monthOf(d) === month) ?? `${month}-01`;
 
+const isPerWeek = (v: unknown): v is number | null => v === null || (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 6);
+
 const cleanName = (raw: unknown) => (typeof raw === "string" ? raw.trim().replace(/\s+/g, " ") : "");
 const nameError = (name: string) => (!name ? "Nhập tên thói quen." : name.length > MAX_HABIT_NAME ? `Tên tối đa ${MAX_HABIT_NAME} ký tự.` : null);
 const clashError = (h: Habit) =>
   isPaused(h, todayVN()) ? `“${h.name}” đang tạm nghỉ. Bấm tên nó ở trang Thói quen rồi chọn “Theo dõi tiếp”.` : `Bạn đã có thói quen “${h.name}”.`;
 
 /** Thêm thói quen, theo dõi từ `month` (YYYY-MM). Trả id để Hoàn tác. */
-export async function addHabitAction(month: string, rawName: string): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+export async function addHabitAction(month: string, rawName: string, perWeek: number | null = null): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   if (!(await isSignedIn())) return EXPIRED;
+  if (!isPerWeek(perWeek)) return INVALID;
   if (!isMonthKey(month)) return { ok: false, error: "Tháng không hợp lệ." };
   const name = cleanName(rawName);
   const bad = nameError(name);
@@ -52,7 +55,7 @@ export async function addHabitAction(month: string, rawName: string): Promise<{ 
   const clash = nameClash(habits, name, { from, to: null });
   if (clash) return { ok: false, error: clashError(clash) };
   const order = Math.max(0, ...habits.map((h) => h.order)) + 1;
-  const r = await runWrite("createHabit", (db, userId) => createHabit(db, userId, name, from, order));
+  const r = await runWrite("createHabit", (db, userId) => createHabit(db, userId, name, from, order, perWeek));
   return r.ok ? { ok: true, id: r.value } : r;
 }
 
@@ -79,6 +82,13 @@ export async function reorderHabitAction(id: string, targetId: string): Promise<
   const changes = reorder(await getHabits(), id, targetId);
   if (!changes.length) return { ok: true };
   return okOnly(await runWrite("reorderHabit", (db, userId) => Promise.all(changes.map((c) => setHabitOrder(db, userId, c.id, c.order)))));
+}
+
+/** Đổi số ngày cần làm mỗi tuần (1–6), null = mỗi ngày. */
+export async function setHabitPerWeekAction(id: string, perWeek: number | null): Promise<HabitResult> {
+  if (!(await isSignedIn())) return EXPIRED;
+  if (!isId(id) || !isPerWeek(perWeek)) return INVALID;
+  return okOnly(await runWrite("setHabitPerWeek", (db, userId) => setHabitPerWeek(db, userId, id, perWeek)));
 }
 
 /** Tạm dừng từ ngày `to` (xem `pauseDay`) hoặc theo dõi tiếp (`null`). Lịch sử giữ nguyên. */
@@ -115,6 +125,7 @@ export async function restoreHabitAction(snap: HabitSnapshot): Promise<HabitResu
     isDay(h.fromMonth) &&
     (h.toMonth === null || isDay(h.toMonth)) &&
     Number.isInteger(h.sort) &&
+    isPerWeek(h.perWeek ?? null) &&
     Array.isArray(snap.days) &&
     snap.days.length <= 4000 &&
     snap.days.every(isDay) &&

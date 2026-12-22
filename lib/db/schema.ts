@@ -60,6 +60,12 @@ export const tasks = pgTable(
     doneOn: date("done_on"),
     /** "3 việc hôm nay" (SPEC.md mục 12.1): việc là một trong tối đa 3 việc của ngày này */
     topOn: date("top_on"),
+    /** Lặp lại: "day", "weekdays", "week:2", "month:22" (lib/repeat.ts); null = làm một lần */
+    repeat: text("repeat"),
+    /** Lần kế tiếp của việc nào. Mỗi việc chỉ sinh một lần kế tiếp, nên tích hai lần không ra hai việc */
+    repeatOf: uuid("repeat_of")
+      .unique()
+      .references((): AnyPgColumn => tasks.id, { onDelete: "set null" }),
     note: text("note").notNull().default(""),
     createdAt: createdAt(),
   },
@@ -75,6 +81,8 @@ export const habits = pgTable(
     /** Tháng bắt đầu / cuối theo dõi: ngày 1 của tháng; toMonth null = vẫn theo dõi */
     fromMonth: date("from_month").notNull(),
     toMonth: date("to_month"),
+    /** Số ngày cần làm mỗi tuần (1–6); null = mỗi ngày */
+    perWeek: integer("per_week"),
     sort: integer("sort").notNull().default(0),
   },
   (t) => [index("habits_user_idx").on(t.userId)],

@@ -7,7 +7,7 @@ import { connection } from "next/server";
 import { FirstSteps } from "@/components/today/first-steps";
 import { TodayBoard } from "@/components/today/today-board";
 import { TodaySkeleton } from "@/components/today/today-skeleton";
-import { daysBetween, isEveningVN, workdayVN } from "@/lib/date";
+import { daysBetween, isEveningVN, mondayOf, workdayVN } from "@/lib/date";
 import { getGoals, getHabits, getProfile, getRecentDailyLogs, getTasks } from "@/lib/db/data";
 import { doneHabits, habitsForMonth } from "@/lib/habits";
 import { monthOf } from "@/lib/period";
@@ -50,7 +50,8 @@ async function TodayContent() {
         goalTitles={Object.fromEntries(goals.map((g) => [g.id, g.title]))}
         todayLog={todayLog}
         habits={habitsForMonth(allHabits, monthOf(today))}
-        doneByDay={{ [today]: todayLog ? doneHabits(todayLog) : [] }}
+        // Cả tuần: thói quen vài ngày mỗi tuần cần biết tuần này đã làm mấy ngày
+        doneByDay={Object.fromEntries(logs.flatMap((l) => (l.date && l.date >= mondayOf(today) && l.date <= today ? [[l.date, doneHabits(l)]] : [])))}
       />
     </FirstSteps>
   );

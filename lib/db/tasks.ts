@@ -5,6 +5,8 @@ import type { Db } from "./client";
 import { goals, goalTasks, projects, tasks } from "./schema";
 import type { Task } from "@/lib/types";
 import { workdayVN } from "@/lib/date";
+import { periodOf } from "@/lib/period";
+import { firstRepeat, nextRepeat } from "@/lib/repeat";
 import { MAX_TOP } from "@/lib/today";
 import type { NewTask } from "@/lib/task-form";
 import { followRename } from "./mentions";
@@ -36,6 +38,7 @@ export async function listTasks(db: Db, userId: string): Promise<Task[]> {
     note: t.note,
     doneOn: t.doneOn,
     topOn: t.topOn,
+    repeat: t.repeat,
     createdTime: t.createdAt.toISOString(),
     goalIds: goalsOf.get(t.id) ?? [],
   }));
@@ -53,19 +56,45 @@ export const ownTask = (userId: string, id: string) => and(eq(tasks.id, id), eq(
 /**
  * Tích xong task: Trạng thái = Xong, Ngày xong = ngày làm việc hôm nay. Đổi ngày lúc 4:00 như Daily Log (SPEC.md mục 13.3),
  * nên việc xong lúc 1 giờ sáng nằm cùng ngày với nhật ký đêm đó.
+ * Việc lặp lại thì tạo lần kế tiếp **trước** khi đánh dấu xong: đứt giữa chừng thì tích lại là được, không mất chuỗi.
  */
 export async function markTaskDone(db: Db, userId: string, id: string): Promise<void> {
+  const [t] = await db.select().from(tasks).where(ownTask(userId, id));
+  if (t?.repeat && t.status !== "Xong") await createNext(db, userId, t, t.repeat);
   const res = await db.update(tasks).set({ status: "Xong", doneOn: workdayVN() }).where(ownTask(userId, id)).returning({ id: tasks.id });
   if (!res.length) throw new Error("Không tìm thấy task");
 }
 
+async function createNext(db: Db, userId: string, t: typeof tasks.$inferSelect, repeat: string): Promise<void> {
+  const { on, plannedOn, deadline } = nextRepeat(repeat, t, workdayVN());
+  const [next] = await db
+    .insert(tasks)
+    .values({ userId, title: t.title, projectId: t.projectId, priority: t.priority, note: t.note, plannedOn, deadline, repeat, repeatOf: t.id })
+    .onConflictDoNothing({ target: tasks.repeatOf })
+    .returning({ id: tasks.id });
+  if (!next) return;
+  // Mục tiêu còn chạy tới ngày đó thì lần sau vẫn thuộc về nó; hết kỳ rồi thì thôi, không thì mục tiêu tuần không bao giờ xong
+  const linked = await db
+    .select({ id: goals.id, level: goals.level, start: goals.start })
+    .from(goalTasks)
+    .innerJoin(goals, eq(goalTasks.goalId, goals.id))
+    .where(and(eq(goalTasks.taskId, t.id), eq(goals.userId, userId), isNull(goals.deletedAt)));
+  const still = linked.filter((g) => periodOf(g.level, g.start).end >= on);
+  if (still.length) await db.insert(goalTasks).values(still.map((g) => ({ goalId: g.id, taskId: next.id })));
+}
+
 /**
  * Bỏ tích xong (SPEC.md mục 3, 07/11/2026): về Chưa làm (hoặc trạng thái trước khi tích, khi Hoàn tác), xoá Ngày xong;
- * liên kết mục tiêu giữ nguyên.
+ * liên kết mục tiêu giữ nguyên. Lần kế tiếp mà lúc tích đã tạo ra thì bỏ đi, trừ khi đã xong hoặc đã được sửa.
  */
 export async function reopenTask(db: Db, userId: string, id: string, status: "Chưa làm" | "Đang làm" = "Chưa làm"): Promise<void> {
-  const res = await db.update(tasks).set({ status, doneOn: null }).where(ownTask(userId, id)).returning({ id: tasks.id });
-  if (!res.length) throw new Error("Không tìm thấy task");
+  const [t] = await db.update(tasks).set({ status, doneOn: null }).where(ownTask(userId, id)).returning({ title: tasks.title, note: tasks.note, repeat: tasks.repeat });
+  if (!t) throw new Error("Không tìm thấy task");
+  if (t.repeat) {
+    await db
+      .delete(tasks)
+      .where(and(eq(tasks.repeatOf, id), eq(tasks.userId, userId), eq(tasks.status, "Chưa làm"), eq(tasks.title, t.title), eq(tasks.note, t.note), eq(tasks.repeat, t.repeat)));
+  }
 }
 
 /** Xóa hẳn task (SPEC.md mục 3, 05/11/2026); goal_tasks tự xóa theo (ON DELETE CASCADE). */
@@ -124,6 +153,7 @@ export async function createTask(db: Db, userId: string, input: NewTask): Promis
       priority: input.priority,
       deadline: input.deadline,
       plannedOn: input.plannedOn,
+      repeat: input.repeat ?? null,
     })
     .returning({ id: tasks.id });
   if (input.goalId) await db.insert(goalTasks).values({ goalId: input.goalId, taskId: row.id });
@@ -133,17 +163,19 @@ export async function createTask(db: Db, userId: string, input: NewTask): Promis
 export const GOAL_GONE = "Mục tiêu này không còn nữa.";
 
 /** Ngăn chi tiết: ô nào đổi thì gửi ô đó. `null` = để trống. */
-export type TaskPatch = { title?: string; note?: string; deadline?: string | null; project?: string | null };
+export type TaskPatch = { title?: string; note?: string; deadline?: string | null; project?: string | null; repeat?: string | null };
 
 export const PROJECT_GONE = "Dự án này không còn nữa.";
 
 /** Sửa đúng những ô có trong `patch`, việc đã xong cũng sửa được: trạng thái, Ngày xong và các ô khác giữ nguyên. */
-export async function patchTask(db: Db, userId: string, id: string, { title, note, deadline, project }: TaskPatch): Promise<void> {
-  const [old] = await db.select({ title: tasks.title }).from(tasks).where(ownTask(userId, id));
+export async function patchTask(db: Db, userId: string, id: string, { title, note, deadline, project, repeat }: TaskPatch): Promise<void> {
+  const [old] = await db.select({ title: tasks.title, plannedOn: tasks.plannedOn, deadline: tasks.deadline }).from(tasks).where(ownTask(userId, id));
   if (!old) throw new Error("Không tìm thấy task");
   const newProject = project === undefined ? undefined : await projectId(db, userId, project);
   if (project && !newProject) throw new Error(PROJECT_GONE);
-  const set = { ...(title !== undefined && { title }), ...(note !== undefined && { note }), ...(deadline !== undefined && { deadline }), ...(newProject !== undefined && { projectId: newProject }) };
+  // Việc "Để sau" mà đặt lặp lại thì phải có ngày bắt đầu
+  const startOn = repeat && !old.plannedOn && !old.deadline ? firstRepeat(repeat, workdayVN()) : null;
+  const set = { ...(title !== undefined && { title }), ...(note !== undefined && { note }), ...(deadline !== undefined && { deadline }), ...(newProject !== undefined && { projectId: newProject }), ...(repeat !== undefined && { repeat }), ...(startOn && { plannedOn: startOn }) };
   if (Object.keys(set).length === 0) return;
   await db.update(tasks).set(set).where(ownTask(userId, id));
   if (title !== undefined) await followRename(db, userId, old.title, title);
@@ -161,6 +193,7 @@ export type TaskSnapshot = {
   doneOn: string | null;
   /** Thiếu ở ảnh chụp cũ → không gắn sao */
   topOn?: string | null;
+  repeat?: string | null;
   note: string;
   createdTime: string;
   goalIds: string[];
@@ -181,6 +214,7 @@ export async function restoreTask(db: Db, userId: string, s: TaskSnapshot): Prom
     plannedOn: s.plannedOn,
     doneOn: s.doneOn,
     topOn: s.topOn ?? null,
+    repeat: s.repeat ?? null,
     note: s.note,
     createdAt: new Date(s.createdTime),
   });

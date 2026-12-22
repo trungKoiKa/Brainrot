@@ -1,6 +1,7 @@
 // Kiểm tra dữ liệu khi thêm và sửa việc (SPEC.md mục 5.2). Hàm thuần.
 import { isDay } from "./ids";
 import { MAX_TEXT, type Parsed } from "./quick-capture";
+import { isRepeat } from "./repeat";
 import type { Priority } from "./types";
 
 const PRIORITIES: Priority[] = ["Cao", "Vừa", "Thấp"];
@@ -12,6 +13,8 @@ export type TaskInput = {
   deadline: string | null;
   /** Ngày làm (SPEC.md mục 5.2) */
   plannedOn: string | null;
+  /** Lặp lại (lib/repeat.ts) */
+  repeat?: string | null;
 };
 
 /** Thêm việc có thể gắn sẵn mục tiêu (SPEC.md mục 13.1). */
@@ -37,15 +40,19 @@ export function parseTaskInput(form: FormData, projects: readonly string[]): Par
   const plannedOn = str(form.get("plannedOn")) || null;
   if (plannedOn && !isDay(plannedOn)) return { ok: false, error: "Ngày làm không hợp lệ." };
 
-  return { ok: true, data: { title, project, priority: priority as Priority | null, deadline, plannedOn } };
+  const repeat = str(form.get("repeat")) || null;
+  if (repeat && !isRepeat(repeat)) return { ok: false, error: "Cách lặp lại không hợp lệ." };
+
+  return { ok: true, data: { title, project, priority: priority as Priority | null, deadline, plannedOn, ...(repeat && { repeat }) } };
 }
 
 /** Một vài ô của việc, từ ngăn chi tiết. Ô không gửi thì không có trong kết quả; tên dự án do `patchTask` kiểm tra. */
-export function parseTaskPatch(raw: unknown): Parsed<{ title?: string; note?: string; deadline?: string | null; project?: string | null }> {
+type Patch = { title?: string; note?: string; deadline?: string | null; project?: string | null; repeat?: string | null };
+export function parseTaskPatch(raw: unknown): Parsed<Patch> {
   const bad = { ok: false, error: "Yêu cầu không hợp lệ." } as const;
   if (typeof raw !== "object" || raw === null) return bad;
-  const { title, note, deadline, project } = raw as Record<string, unknown>;
-  const data: { title?: string; note?: string; deadline?: string | null; project?: string | null } = {};
+  const { title, note, deadline, project, repeat } = raw as Record<string, unknown>;
+  const data: Patch = {};
   if (title !== undefined) {
     if (typeof title !== "string") return bad;
     data.title = str(title).replace(/\s*\n\s*/g, " ");
@@ -64,6 +71,10 @@ export function parseTaskPatch(raw: unknown): Parsed<{ title?: string; note?: st
   if (project !== undefined) {
     if (project !== null && (typeof project !== "string" || !project)) return bad;
     data.project = project;
+  }
+  if (repeat !== undefined) {
+    if (repeat !== null && !isRepeat(repeat)) return { ok: false, error: "Cách lặp lại không hợp lệ." };
+    data.repeat = repeat;
   }
   return { ok: true, data };
 }
