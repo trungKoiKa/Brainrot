@@ -62,4 +62,15 @@ describe("proxy khi chưa đăng nhập", () => {
     const page = await proxy(new NextRequest("http://localhost/today?xem=project%3Aa"));
     expect(new URL(page.headers.get("location")!).searchParams.get("next")).toBe("/today?xem=project%3Aa");
   });
+
+  it("trang giới thiệu và Quyền riêng tư ai cũng xem được", async () => {
+    for (const path of ["/", "/privacy", "/login", "/signup"]) {
+      const res = await proxy(new NextRequest(`http://localhost${path}`));
+      expect([path, res.headers.get("location")]).toEqual([path, null]);
+    }
+    for (const path of ["/today", "/settings", "/api/export", "/privacy/x"]) {
+      const res = await proxy(new NextRequest(`http://localhost${path}`));
+      expect(res.status === 401 || res.headers.has("location")).toBe(true);
+    }
+  });
 });

@@ -2,18 +2,15 @@
 
 // Việc hôm nay (SPEC.md mục 5.1): tối đa 3 việc quan trọng chữ lớn, dòng kẻ đậm, các việc còn lại, rồi dòng thêm.
 
-import { toast } from "sonner";
-import { createTaskAction, deleteTaskAction } from "@/app/actions/tasks";
 import { AddLine } from "@/components/add-line";
 import { Ask } from "@/components/ask";
 import { Button } from "@/components/ui/button";
 import { undoToast } from "@/components/undo-toast";
-import { useAddLine } from "@/components/use-add-line";
 import { MAX_TEXT } from "@/lib/quick-capture";
-import { reach } from "@/lib/reach";
 import { dayRows, sinceLabel, type DayRow } from "@/lib/today";
 import type { Task } from "@/lib/types";
 import { TaskRow, taskName } from "./task-row";
+import { ReadDate, useAddTask } from "./use-add-task";
 import type { usePlanTasks } from "./use-plan-tasks";
 
 /** Việc xếp từ hôm trước mà chưa tới hạn: "từ hôm qua". Hạn đã tới hoặc đã qua thì để dòng việc tự ghi hạn. */
@@ -69,34 +66,17 @@ export function TodayPlan({ today, board, goalTitles }: { today: string; board: 
           ))}
         </ul>
       )}
-      <AddTask day={today} label="Thêm việc" added="Đã thêm vào hôm nay" />
+      <AddTask today={today} day={today} label="Thêm việc" />
     </section>
   );
 }
 
-/** Dòng thêm việc cho ngày `day`, chỉ cần tên. Thêm xong gõ tiếp được ngay. */
-export function AddTask({ day, label, added }: { day: string; label: string; /** Đầu câu báo sau khi thêm */ added: string }) {
-  const { line, add } = useAddLine();
-
-  const submit = () =>
-    add(async (text) => {
-      const form = new FormData();
-      form.set("title", text);
-      form.set("plannedOn", day);
-      const res = await reach(() => createTaskAction({}, form));
-      if (!res.ok) return res.message ?? "Chưa thêm được việc.";
-      const id = "id" in res ? res.id : undefined;
-      undoToast(
-        `${added}: “${text}”`,
-        id
-          ? async () => {
-              const undo = await reach(() => deleteTaskAction(id));
-              if (!undo.ok) toast.error(`Chưa hoàn tác được. ${undo.error}`);
-            }
-          : undefined,
-      );
-      return null;
-    });
-
-  return <AddLine label={label} {...line} onSubmit={submit} maxLength={MAX_TEXT} />;
+/** Dòng thêm việc cho ngày `day`, chỉ cần tên; viết ngày khác trong câu thì vào ngày đó. Thêm xong gõ tiếp được ngay. */
+export function AddTask({ today, day, label }: { today: string; day: string; label: string }) {
+  const { line, submit, read, keepText } = useAddTask({ today, day });
+  return (
+    <AddLine label={label} {...line} onSubmit={submit} maxLength={MAX_TEXT}>
+      {read && <ReadDate read={read} today={today} onKeep={keepText} />}
+    </AddLine>
+  );
 }

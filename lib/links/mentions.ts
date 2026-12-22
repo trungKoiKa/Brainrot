@@ -31,3 +31,6 @@ export function renameMention(text: string, from: string, to: string): string {
   const key = mentionKey(from);
   return text.replace(MENTION, (all, name: string) => (mentionKey(name) === key ? `[[${to}]]` : all));
 }
+
+/** Chữ để đọc ở ngoài app: `[[Tên]]` thành `Tên`. */
+export const plainText = (text: string): string => text.replace(MENTION, (_, name: string) => name.trim());

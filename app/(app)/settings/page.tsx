@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { logoutAction } from "@/app/actions/account";
 import { PageHeader } from "@/components/page-header";
+import { ExportRow, InstallRow, ReminderRow } from "@/components/settings/device-rows";
 import { CountdownForm, DeleteAccountForm, FieldManager, PasswordForm, ProfileForm, ProjectManager, SettingRow, ThemeChoice } from "@/components/settings/settings-forms";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDay } from "@/lib/date";
@@ -44,6 +45,8 @@ async function SettingsContent() {
           Nền
           <ThemeChoice />
         </div>
+        <ReminderRow />
+        <InstallRow />
       </div>
 
       <div className="mt-10 border-t border-line">
@@ -53,6 +56,7 @@ async function SettingsContent() {
             <span className="ml-auto min-w-0 truncate text-muted-foreground">{profile.email}</span>
           </div>
         )}
+        <ExportRow />
         <SettingRow title="Đổi mật khẩu">
           <PasswordForm />
         </SettingRow>

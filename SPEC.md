@@ -5,7 +5,7 @@
 > (comment trong code trỏ tới mục của file này, kiểu "SPEC.md mục 5.3").
 > Agent được tự đổi phạm vi (`AGENTS.md` → Quyền tự quyết), miễn là sửa file này cho khớp trong cùng PR.
 >
-> **Trạng thái:** **v4 "Lịch bloc"** (22/12/2026): mục 1–9 tả sản phẩm hiện tại, mục 13 tả phần liên kết giữa các màn, mục 14, 15 nói v3, v4 bỏ và gộp gì.
+> **Trạng thái:** **v5** (22/12/2026): mục 1–9 tả sản phẩm hiện tại, mục 13 tả phần liên kết giữa các màn, mục 14, 15, 16 nói v3, v4, v5 đổi gì.
 > Mục 10 và 12 là bản ghi phạm vi v1.1, v1.2 đã xong (`docs/plans/completed/`).
 
 ## 1. Mục đích và ràng buộc
@@ -41,7 +41,8 @@ Trình duyệt ──► Next.js trên Vercel (Server Components + Server Action
   Vitest · Vercel. Không dùng thư viện biểu đồ: tiến độ là con số.
 - Không cache dữ liệu người dùng (cache dùng chung là chỗ dễ lộ dữ liệu nhất). Ghi xong gọi `refreshData()`
   (`lib/db/revalidate.ts`). Giao diện cập nhật lạc quan; lỗi thì trả về như cũ và báo lỗi.
-- Một database Neon dùng chung cho dev và production. Migration ở `lib/db/migrations/`.
+- Một database Neon (Singapore) dùng chung cho dev và production. Migration ở `lib/db/migrations/`. `vercel.json` đặt máy chủ chạy ở Singapore
+  (`sin1`), cạnh database: mỗi trang có nhiều truy vấn, chạy ở Mỹ thì lượt nào cũng đi nửa vòng trái đất.
 - Quyết định kỹ thuật lâu dài: `docs/decisions/`.
 - **Tổ chức code** (dọn 12/11/2026, gom code lặp và tách file 15/11/2026):
   - `app/(app)/<màn>/page.tsx` chỉ đọc dữ liệu và ghép thẻ; thẻ / form nằm ở `components/<màn>/`, trang không
@@ -54,7 +55,7 @@ Trình duyệt ──► Next.js trên Vercel (Server Components + Server Action
   - `lib/db/` mọi truy vấn (server-only), mỗi màn một file đọc + ghi (`tasks`, `projects`, `daily-logs`, `habits`,
     `goals`, `knowledge`, `ideas`, `account`; `links` và `mentions` cho liên kết); `data.ts` là lớp đọc mà trang dùng. Phần còn lại của `lib/` là hàm thuần có test
     đặt cạnh (`*.test.ts`), gom thư mục khi có từ 2 file cùng chủ đề (`lib/links/`).
-  - `app/api/item`, `app/api/index` chỉ đọc, cho ngăn chi tiết và Ctrl+K; `userId` lấy từ cookie như mọi chỗ khác.
+  - `app/api/item`, `app/api/index` chỉ đọc, cho ngăn chi tiết và Ctrl+K; `app/api/export` cho nút tải dữ liệu; `userId` lấy từ cookie như mọi chỗ khác.
   - Một file component nên dưới ~400 dòng; dài hơn thì tách component con ra file cùng thư mục.
 
 ## 3. Dữ liệu
@@ -99,10 +100,14 @@ Mỗi ô văn bản ≤ 2000 ký tự.
 
 Năm mục: **Hôm nay · Việc · Thói quen · Mục tiêu · Ghi chép**, nằm trên băng xanh ở đầu trang (máy tính) hoặc cạnh dưới (điện thoại). Bên phải
 băng có **Tìm** (Ctrl+K) và menu tài khoản: Cài đặt, sáng / tối, Đăng xuất. Bấm tên một mục ở bất kỳ màn nào mở ngăn chi tiết (mục 13.1).
-`/` → `/today`; `/planner` → `/tasks`; `/dashboard` → `/today`; `/brain` → `/knowledge`; `/tasks?view=week` → `/tasks`.
+`/` là trang giới thiệu, đã đăng nhập thì → `/today`; `/planner` → `/tasks`; `/dashboard` → `/today`; `/brain` → `/knowledge`; `/tasks?view=week` → `/tasks`.
 Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì có một dòng "+ Thêm …"; các lựa chọn chỉ hiện khi đã gõ chữ.
 
-### 5.0 Tạo tài khoản và đăng nhập
+### 5.0 Trang giới thiệu, tạo tài khoản và đăng nhập
+
+- `/`: tờ lịch hôm nay và một danh sách việc **gõ thử được ngay**, chưa cần tài khoản. Việc gõ thử chỉ nằm trong thẻ trình duyệt đang mở; tạo tài
+  khoản xong thì vào thẳng tài khoản mới, bỏ qua câu hỏi đầu. Bên dưới mỗi điều app làm được đi kèm chính thứ đó, không ảnh chụp, không lời khen.
+- `/privacy`: lưu gì, ở đâu, không làm gì, cách lấy lại và xoá. Chỉ ghi điều code đang làm thật; đổi nơi lưu hay thêm công cụ đo đếm thì sửa trang này.
 
 - `/signup`: email + mật khẩu (ít nhất 8 ký tự), không hỏi tên. Tạo xong vào thẳng trang đang định mở, không thì Hôm nay. Email đã có thì báo và
   có lối sang Đăng nhập. `/login` có lối sang Tạo tài khoản; hai trang giữ `?next=` cho nhau.
@@ -125,6 +130,9 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
 ### 5.2 Việc — "Còn những gì?"
 
 - **Thêm việc:** gõ tên rồi chọn Hôm nay / Mai / Để sau / Ngày khác, mặc định Hôm nay. Hạn, dự án, mục tiêu đặt trong ngăn chi tiết.
+- **Viết ngày ngay trong câu** (`lib/quick-date.ts`), ở mọi chỗ thêm việc kể cả Ctrl+K: "mai", "thứ 6 tuần sau", "3 ngày nữa", "cuối tháng", "25/12" ở đầu
+  hoặc cuối câu thành ngày làm; có "hạn" hay "trước" đứng trước thì thành hạn. Gõ không dấu cũng được. Ngày đọc được hiện ngay dưới ô, bấm "Giữ
+  nguyên chữ" thì thôi. Phân vân thì không đọc: "sinh nhật chị Mai", "đọc 1/2 chương" giữ nguyên.
 - **Danh sách:** nhóm theo Trễ, từng ngày, Để sau, số ngày nằm ở lề. Lọc dự án chỉ hiện khi có từ hai dự án, nằm trong URL.
 - **Tích xong** → ngày xong = hôm nay; mục "Đã xong" thu gọn, bỏ tích được. **Xoá** ngay, có Hoàn tác chèn lại đúng như cũ.
 - Mức ưu tiên và trạng thái "Đang làm" không còn trên giao diện, giá trị cũ giữ nguyên.
@@ -155,7 +163,11 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
 
 ### 5.5 Cài đặt
 
-Tên · sáng / tối · đếm ngược tới một ngày · Dự án và Lĩnh vực (thu gọn; xoá khi không còn dùng) · đổi mật khẩu · đăng xuất ·
+- **Nhắc mỗi ngày:** chọn giờ, tải một sự kiện lặp hằng ngày có chuông vào ứng dụng Lịch của máy. Không xin quyền thông báo, không gửi gì ra ngoài.
+- **Cài lên máy này:** chỉ hiện khi trình duyệt cài được (iPhone thì chỉ cách bấm). Mất mạng thì có trang báo và tự mở lại; app không lưu dữ liệu để xem khi mất mạng.
+- **Tải dữ liệu về:** một trang HTML đọc và in được, hoặc JSON.
+
+Còn lại: tên · sáng / tối · đếm ngược tới một ngày · Dự án và Lĩnh vực (thu gọn; xoá khi không còn dùng) · đổi mật khẩu · đăng xuất ·
 **Xoá tài khoản** (gõ lại email + mật khẩu; xoá toàn bộ dữ liệu, không hoàn tác).
 
 ### 5.6 Ghi chép — "Đã qua thế nào, học được gì?"
@@ -196,9 +208,9 @@ Ba chữ lớn trên cùng, mỗi chữ một trang:
 
 ## 9. Ngoài phạm vi
 
-Chia sẻ / việc nhóm giữa các tài khoản · thông báo, nhắc nhở · app điện thoại · thu phí · đa ngôn ngữ · nhập dữ liệu
+Chia sẻ / việc nhóm giữa các tài khoản · thông báo đẩy (nhắc bằng ứng dụng Lịch, mục 5.5) · app trên App Store, Google Play · thu phí · đa ngôn ngữ · nhập dữ liệu
 từ Notion · thư xác minh email, tự lấy lại mật khẩu (cần dịch vụ gửi thư) · đăng nhập Google · việc lặp lại · kéo thả việc giữa các ngày, khối giờ trong ngày ·
-kéo thả sắp xếp mục tiêu, mục tiêu dạng số đo · bảng thống kê riêng, export báo cáo · đồ thị 3D · LLM (chờ ngân sách) ·
+kéo thả sắp xếp mục tiêu, mục tiêu dạng số đo · bảng thống kê riêng · đồ thị 3D · LLM (chờ ngân sách) ·
 Google Calendar và thẻ Next up trên Today (Trung bỏ 12/11/2026; code đọc lịch cũ đã xoá khỏi repo cùng ngày, còn trong
 lịch sử git: `lib/calendar/google.ts`, `lib/next-up.ts`).
 
@@ -258,6 +270,7 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 22/12/2026 | Thói quen phải theo dõi được lâu dài theo tuần / tháng / quý / năm: thêm %, % từng tháng, tích 7 ngày và thêm thói quen ngay trên Today | mục 5.1, 5.3 |
 | 22/12/2026 | v3 "Dễ dùng": năm mục tiếng Việt, thói quen có màn riêng (thay "luôn đứng đầu Goal" 19/11), bỏ Dashboard và Brain, 3 bước đầu cho người mới, giao diện "Trăng tròn dần" thay "Sợi chỉ" | mục 5, 14, `DESIGN.md` |
 | 22/12/2026 | v4 "Lịch bloc": tự đăng ký, giao diện mới thay "Trăng tròn dần", bỏ chữ mẫu và câu phụ, sửa mọi thứ trong ngăn chi tiết; agent tự quyết phạm vi | mục 4, 5, 15, `DESIGN.md` |
+| 22/12/2026 | v5: font Mona Sans + Be Vietnam Pro, viết ngày trong câu, trang giới thiệu gõ thử được, cài như ứng dụng, nhắc qua Lịch, tải dữ liệu, máy chủ về Singapore | mục 5, 16, `DESIGN.md` |
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 
@@ -319,3 +332,11 @@ xoá dữ liệu.
 - **Bỏ:** xem Việc theo tuần (danh sách đã nhóm theo ngày), khối mục tiêu tuần ở Hôm nay (tên mục tiêu nằm dưới việc), mọi form sửa trong trang
   (việc, mục tiêu, thói quen, ghi chú sửa trong ngăn chi tiết, tự lưu), nút "Nhắc tới…" (gõ `[[`).
 - **Agent tự quyết** thay đổi sản phẩm và giao diện (`AGENTS.md`, mục "Quyền tự quyết").
+
+## 16. v5 (Trung yêu cầu 22/12/2026)
+
+Trung: chưa ưng font, thích font của Vinamilk; nâng web lên hàng đầu so với các trang cùng loại. Plan: `docs/plans/active/v5.md`.
+
+- **Font:** font Vinamilk (VNM) là font đặt riêng, không có bản để mua hay dùng. Chọn Mona Sans khép hẹp, đậm nhất: gần chất chữ đó nhất trong các
+  font miễn phí có tiếng Việt. Chữ đọc là Be Vietnam Pro.
+- **Lấy từ các app đứng đầu:** viết ngày trong câu (Todoist), đếm ngày làm được thay vì chuỗi (đã có từ v3), dữ liệu mang đi được, cài như ứng dụng.

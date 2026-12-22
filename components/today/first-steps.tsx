@@ -3,7 +3,7 @@
 // "3 bước đầu" (SPEC.md mục 14): tài khoản chưa có gì thì cạnh tờ lịch chỉ có từng câu hỏi một — việc hôm nay, thói quen,
 // mục tiêu tuần này — rồi mới vào màn thật.
 
-import { useEffect, useId, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { createGoalAction, createGoalForTaskAction } from "@/app/actions/goals";
 import { addHabitAction } from "@/app/actions/habits";
 import { createTaskAction } from "@/app/actions/tasks";
@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AddLine } from "@/components/add-line";
 import { DayLeaf } from "@/components/day-leaf";
+import { newTask } from "@/components/tasks/new-task";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ import { MAX_HABIT_NAME, SUGGESTED_HABITS } from "@/lib/habits";
 import { monthOf, periodOf } from "@/lib/period";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { reach } from "@/lib/reach";
+import { readTryTasks, writeTryTasks } from "@/lib/try-tasks";
 import { TODAY_GRID, WORK_COLUMN } from "./today-skeleton";
 import { useFirstSteps } from "./use-first-steps";
 
@@ -119,6 +121,30 @@ function TaskStep({ today, onStart, onDone, onSkip }: { today: string; onStart: 
   const [pending, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
 
+  /** Việc đã gõ thử ở trang giới thiệu thì vào thẳng tài khoản mới, không phải gõ lại */
+  const bring = useEffectEvent(() => {
+    const tried = readTryTasks();
+    if (!tried.length) return;
+    writeTryTasks([]);
+    onStart();
+    start(async () => {
+      let first: { id: string; title: string } | null = null;
+      for (const [i, text] of tried.entries()) {
+        const { form, title: name } = newTask(text, { today, day: today });
+        const res = await reach(() => createTaskAction({}, form));
+        if (!res.ok) {
+          setTitle(text);
+          writeTryTasks(tried.slice(i + 1));
+          return setProblem(res.message ?? "Chưa thêm được việc.");
+        }
+        if ("id" in res && res.id) first ??= { id: res.id, title: name };
+      }
+      toast(tried.length === 1 ? "Việc bạn gõ lúc nãy đã nằm trong lịch." : `${tried.length} việc bạn gõ lúc nãy đã nằm trong lịch.`, { duration: UNDO_MS });
+      onDone(first);
+    });
+  });
+  useEffect(() => bring(), []);
+
   function submit(e: FormEvent) {
     e.preventDefault();
     const text = title.trim();
@@ -129,12 +155,10 @@ function TaskStep({ today, onStart, onDone, onSkip }: { today: string; onStart: 
     setProblem(null);
     onStart();
     start(async () => {
-      const form = new FormData();
-      form.set("title", text);
-      form.set("plannedOn", today);
+      const { form, title: name } = newTask(text, { today, day: today });
       const res = await reach(() => createTaskAction({}, form));
       if (!res.ok) return setProblem(res.message ?? "Chưa thêm được việc.");
-      onDone("id" in res && res.id ? { id: res.id, title: text } : null);
+      onDone("id" in res && res.id ? { id: res.id, title: name } : null);
     });
   }
 

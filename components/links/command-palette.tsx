@@ -9,6 +9,7 @@ import { XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { addIdeaAction } from "@/app/actions/capture";
 import { createTaskAction, deleteTaskAction } from "@/app/actions/tasks";
+import { newTask, sayWhen } from "@/components/tasks/new-task";
 import { Button } from "@/components/ui/button";
 import { UNDO_MS, undoToast } from "@/components/undo-toast";
 import { workdayVN } from "@/lib/date";
@@ -90,6 +91,9 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
   const [pending, start] = useTransition();
   const text = query.trim();
   const q = fold(text);
+  const today = workdayVN();
+  const task = newTask(text, { today, day: today });
+  const when = sayWhen(task.plannedOn, task.read, today);
 
   const done = (run: () => void) => () => {
     setPalette(false);
@@ -98,14 +102,11 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
 
   const addTask = () =>
     start(async () => {
-      const form = new FormData();
-      form.set("title", text);
-      form.set("plannedOn", workdayVN());
-      const res = await reach(() => createTaskAction({}, form));
+      const res = await reach(() => createTaskAction({}, task.form));
       if (!res.ok) return setProblem(res.message ?? "Chưa thêm được việc.");
       const newId = "id" in res ? res.id : undefined;
       setPalette(false);
-      undoToast(`Đã thêm “${text}” vào hôm nay`, newId ? () => void reach(() => deleteTaskAction(newId)) : undefined);
+      undoToast(`Đã thêm “${task.title}”, ${when}`, newId ? () => void reach(() => deleteTaskAction(newId)) : undefined);
     });
 
   const addIdea = () =>
@@ -125,7 +126,7 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
       ]
     : [];
   // Chưa gõ gì thì chỉ có ô tìm: năm trang chính đã nằm sẵn trên màn hình
-  const rows: Row[] = text ? [...found, { key: "task", text: `Thêm việc hôm nay: “${text}”`, run: addTask }, { key: "idea", text: `Ghi ý tưởng: “${text}”`, run: addIdea }] : [];
+  const rows: Row[] = text ? [...found, { key: "task", text: `Thêm việc ${when}: “${task.title}”`, run: addTask }, { key: "idea", text: `Ghi ý tưởng: “${text}”`, run: addIdea }] : [];
   // Không tìm thấy gì thì dòng "Thêm việc hôm nay" được chọn sẵn, đúng như chữ trong ô tìm; thêm nhầm thì có Hoàn tác
   const at = Math.min(active ?? 0, rows.length - 1);
   const note = problem ?? error ?? (!text ? null : loading ? "Đang tải danh sách…" : found.length ? null : `Không tìm thấy “${text.length > 60 ? `${text.slice(0, 59)}…` : text}”.`);

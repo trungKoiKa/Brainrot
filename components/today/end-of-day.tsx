@@ -30,7 +30,7 @@ export function EndOfDay({ userId, today, todayLog, tasks, onPlan }: { userId: s
   });
   return (
     <>
-      <div className="mt-2 flex flex-wrap gap-x-7 max-md:gap-x-6">
+      <div className="mt-2 flex flex-wrap gap-x-7 max-md:gap-x-3.5">
         <Link href="/tasks" className={TEXT_ACTION}>
           Tất cả việc
         </Link>
@@ -83,7 +83,7 @@ function Tomorrow({ today, tasks, onPlan }: { today: string; tasks: Task[]; onPl
           ))}
         </ul>
       )}
-      <AddTask day={tomorrow} label="Thêm việc cho ngày mai" added="Đã thêm cho ngày mai" />
+      <AddTask today={today} day={tomorrow} label="Thêm việc cho ngày mai" />
     </section>
   );
 }

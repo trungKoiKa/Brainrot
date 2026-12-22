@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { AppInstall } from "@/components/app-install";
 import { AppShell } from "@/components/app-shell";
 import { CommandPalette } from "@/components/links/command-palette";
 import { DataStamp } from "@/components/links/data-stamp";
@@ -24,6 +25,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <ItemDrawer />
       </Suspense>
       <CommandPalette />
+      <AppInstall />
       <Suspense fallback={null}>
         <Stamp />
       </Suspense>
