@@ -10,10 +10,11 @@ const PARTS: { title: string; lines: string[] }[] = [
     lines: [
       "Email và tên bạn đặt. Mật khẩu chỉ lưu dạng đã băm, không ai đọc lại được.",
       "Những gì bạn ghi trong app: việc, thói quen, mục tiêu, nhật ký, ghi chú, ý tưởng.",
+      "Nếu bạn bật nhắc: địa chỉ nhận thông báo của máy đó và giờ nhắc.",
       "Lần đăng nhập sai và lần đăng ký gần đây, để chặn người dò mật khẩu.",
     ],
   },
-  { title: "Lưu ở đâu", lines: ["Cơ sở dữ liệu của Neon, đặt tại Singapore. Trang web chạy trên Vercel. Hai dịch vụ này giữ dữ liệu giúp Brainrot.", "Máy bạn cũng giữ bản mới nhất của các trang chính để xem khi mất mạng. Đăng xuất là bản đó bị xoá."] },
+  { title: "Lưu ở đâu", lines: ["Cơ sở dữ liệu của Neon, đặt tại Singapore. Trang web chạy trên Vercel. Hai dịch vụ này giữ dữ liệu giúp Brainrot.", "Máy bạn cũng giữ bản mới nhất của các trang chính để xem khi mất mạng. Đăng xuất là bản đó bị xoá.", "Thông báo nhắc đi qua dịch vụ của trình duyệt (Google, Apple, Mozilla hoặc Microsoft). Brainrot chỉ gửi một tín hiệu rỗng, không kèm tên việc hay tên bạn."] },
   { title: "Không làm gì", lines: ["Không quảng cáo, không mã theo dõi, không bán dữ liệu. Cookie duy nhất là để giữ bạn đăng nhập.", "Dữ liệu chưa được mã hoá đầu cuối, nên người quản trị về mặt kỹ thuật có thể xem được. Đừng ghi mật khẩu hay số thẻ vào đây."] },
   { title: "Lấy lại hoặc xoá", lines: ["Vào Cài đặt để tải về toàn bộ dữ liệu.", "Xoá tài khoản cũng ở Cài đặt: mọi thứ của bạn bị xoá khỏi cơ sở dữ liệu ngay lúc đó."] },
 ];

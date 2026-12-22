@@ -1,4 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["sin1"]
+  "regions": ["sin1"],
+  "schedules": {
+    "remind": {
+      "schedule": "0 5-23 * * *",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "path": "/api/remind/send"
+    }
+  }
 }

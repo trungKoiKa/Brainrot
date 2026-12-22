@@ -241,3 +241,22 @@ export const loginAttempts = pgTable(
   },
   (t) => [index("login_attempts_email_idx").on(t.email, t.createdAt)],
 );
+
+/**
+ * Máy đã bật nhắc bằng thông báo (SPEC.md mục 5.5): địa chỉ do trình duyệt cấp, mỗi máy một dòng. Địa chỉ này là bí mật của máy đó:
+ * không đưa ra giao diện hay file tải về.
+ */
+export const pushDevices = pgTable(
+  "push_devices",
+  {
+    id: id(),
+    userId: owner(),
+    endpoint: text("endpoint").notNull().unique(),
+    /** Giờ nhắc, 5–23, giờ Việt Nam */
+    hour: integer("hour").notNull(),
+    /** Ngày đã nhắc gần nhất, để một ngày không nhắc hai lần */
+    sentOn: date("sent_on"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("push_devices_user_idx").on(t.userId), index("push_devices_hour_idx").on(t.hour)],
+);

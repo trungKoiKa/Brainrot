@@ -50,6 +50,13 @@
       "when": 1797955720633,
       "tag": "0006_curious_ironclad",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797959122324,
+      "tag": "0007_striped_kingpin",
+      "breakpoints": true
     }
   ]
 }

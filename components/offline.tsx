@@ -5,6 +5,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useDataStamp } from "@/components/links/data-stamp";
+import { unsubscribe } from "@/lib/notify";
 import { forgetPages, savePages } from "@/lib/offline";
 
 /** Lưu sau khi dữ liệu đổi hoặc sang trang khác, đợi người dùng ngơi tay để không giành mạng. Không vẽ gì. */
@@ -20,7 +21,11 @@ export function OfflineSaver() {
 
 /** Đặt ở các trang chưa đăng nhập: người dùng máy sau không xem được bản lưu của người trước. Không vẽ gì. */
 export function ForgetSaved() {
-  useEffect(() => void forgetPages(), []);
+  useEffect(() => {
+    void forgetPages();
+    // Tự đăng xuất hay xoá tài khoản thì thôi nhắc trên máy này; chỉ hết phiên thì vẫn nhắc
+    if (["1", "xoa"].includes(new URLSearchParams(location.search).get("out") ?? "")) void unsubscribe();
+  }, []);
   return null;
 }
 
