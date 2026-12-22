@@ -1,185 +1,151 @@
 "use client";
 
-import { useState } from "react";
-import { completeTask, reopenTaskAction } from "@/app/actions/tasks";
-import { linkTaskAction, trashGoalAction, updateGoalAction } from "@/app/actions/goals";
+// Danh sách mục tiêu của một kỳ (SPEC.md mục 5.3): ô thêm ở trên cùng, mỗi mục tiêu một vầng trăng, bên dưới là việc và
+// mục tiêu nhỏ hơn. Mọi thao tác đổi giao diện ngay; ghi lỗi thì useOptimistic tự quay về dữ liệu server.
+
+import { useOptimistic, useState, useTransition } from "react";
+import { linkTaskAction, setGoalParentAction, trashGoalAction, updateGoalAction } from "@/app/actions/goals";
+import { completeTask, createTaskAction, deleteTaskAction, reopenTaskAction } from "@/app/actions/tasks";
+import { Empty } from "@/components/card";
 import { ErrorNotice } from "@/components/error-notice";
-import { goalCounts, groupGoals, isGoalDone, PRIORITY_SOFT_LIMIT, type Goal } from "@/lib/goals";
-import type { Level } from "@/lib/period";
 import { undoToast } from "@/components/undo-toast";
-import { GoalRow } from "./goal-row";
+import { isGoalDone, type Goal } from "@/lib/goals";
+import type { Level } from "@/lib/period";
 import { AddGoal, CarryOver } from "./goal-forms";
-import type { Split } from "./goal-split";
+import { GoalRow } from "./goal-row";
 
-export type LinkedTask = { id: string; title: string; plannedOn: string | null; done: boolean };
+/** `doing`: đang ở trạng thái "Đang làm" cũ; bỏ tích thì trả về đúng trạng thái đó. */
+export type LinkedTask = { id: string; title: string; plannedOn: string | null; done: boolean; doing: boolean };
+/** Mục tiêu nhỏ hơn: `value` là phần sáng của trăng, `period` là "Tuần 51". */
+export type ChildGoal = { id: string; title: string; done: boolean; value: number; period: string };
+export type GoalItem = { goal: Goal; tasks: LinkedTask[]; children: ChildGoal[] };
 
-/**
- * Khối mục tiêu của một kỳ (SPEC.md mục 5.3): bộ đếm, nhóm Ưu tiên / Thường,
- * thêm nhanh, sửa tên tại chỗ, tích, đổi loại, xóa mềm (hoàn tác trong 8 giây),
- * gắn thói quen + ngưỡng % để tự xong (SPEC.md mục 5.3). Cập nhật lạc quan; lỗi thì trả về như trước và báo.
- * `habits`: thói quen có thể gắn (đang theo dõi trong kỳ).
- */
+type Named = { id: string; title: string };
+/** Mục tiêu lớn hơn chọn được cho kỳ này; `word`: "tháng". */
+export type Up = { word: string; options: Named[] };
+/** Chia nhỏ xuống cấp dưới: các kỳ con và kỳ chọn sẵn. */
+export type Down = { level: Level; word: string; periods: { key: string; label: string }[]; defaultKey: string };
+
+export type GoalPatch = Partial<Pick<Goal, "title" | "done" | "habitId" | "threshold">>;
+type Result = { ok: true } | { ok: false; error: string };
+type Change = { type: "patch"; id: string; patch: Partial<Goal> } | { type: "remove"; id: string } | { type: "task"; id: string; done: boolean };
+
+const apply = (items: GoalItem[], c: Change): GoalItem[] => {
+  if (c.type === "remove") return items.filter((i) => i.goal.id !== c.id);
+  if (c.type === "patch") return items.map((i) => (i.goal.id === c.id ? { ...i, goal: { ...i.goal, ...c.patch } } : i));
+  return items.map((i) => ({ ...i, tasks: i.tasks.map((t) => (t.id === c.id ? { ...t, done: c.done } : t)) }));
+};
+
+export type GoalActions = ReturnType<typeof useGoalActions>;
+
+function useGoalActions(initial: GoalItem[]) {
+  const [error, setError] = useState<string | null>(null);
+  const [items, change] = useOptimistic(initial, apply);
+  const [, start] = useTransition();
+
+  /** Trả về true khi đã lưu, để form biết lúc nào được xoá chữ đã gõ. */
+  const run = (call: () => Promise<Result>, optimistic?: Change, after?: () => void) =>
+    new Promise<boolean>((resolve) =>
+      start(async () => {
+        setError(null);
+        if (optimistic) change(optimistic);
+        const res = await call();
+        if (res.ok) after?.();
+        else setError(res.error);
+        resolve(res.ok);
+      }),
+    );
+
+  const patch = (id: string, p: GoalPatch, after?: () => void) => run(() => updateGoalAction(id, p), { type: "patch", id, patch: p }, after);
+  const linkTask = (taskId: string, goalId: string | null, after?: () => void) => run(() => linkTaskAction(taskId, goalId), undefined, after);
+
+  return {
+    items,
+    error,
+    setError,
+    rename: (g: Goal, title: string) => patch(g.id, { title }),
+    setDone: (g: Goal, done: boolean) => patch(g.id, { done }, () => undoToast(done ? `Đã xong “${g.title}”` : `Đã bỏ xong “${g.title}”`, () => patch(g.id, { done: !done }))),
+    setHabit: (g: Goal, habitId: string | null, threshold: number | null) =>
+      patch(g.id, { habitId, threshold }, () => undoToast(habitId ? `Đã gắn thói quen cho “${g.title}”` : `Đã bỏ thói quen khỏi “${g.title}”`, () => patch(g.id, { habitId: g.habitId, threshold: g.threshold }))),
+    setParent: (g: Goal, parentId: string | null) =>
+      run(
+        () => setGoalParentAction(g.id, parentId),
+        { type: "patch", id: g.id, patch: { parentId } },
+        () => undoToast(`Đã đổi mục tiêu lớn hơn của “${g.title}”`, () => run(() => setGoalParentAction(g.id, g.parentId))),
+      ),
+    remove: (g: Goal) => run(() => trashGoalAction(g.id, true), { type: "remove", id: g.id }, () => undoToast(`Đã xoá “${g.title}”`, () => run(() => trashGoalAction(g.id, false)))),
+    toggleTask: (t: LinkedTask) => {
+      const reopen = () => run(() => reopenTaskAction(t.id, t.doing ? "Đang làm" : "Chưa làm"), { type: "task", id: t.id, done: false });
+      if (t.done) return reopen();
+      return run(() => completeTask(t.id), { type: "task", id: t.id, done: true }, () => undoToast(`Đã xong “${t.title}”`, reopen));
+    },
+    pickTask: (g: Goal, t: Named) => linkTask(t.id, g.id, () => undoToast(`Đã thêm “${t.title}” vào mục tiêu`, () => linkTask(t.id, null))),
+    newTask: (g: Goal, title: string) => {
+      let id = "";
+      return run(
+        async () => {
+          const form = new FormData();
+          form.set("title", title);
+          form.set("goal", g.id);
+          const res = await createTaskAction({}, form);
+          id = res.id ?? "";
+          return res.ok ? { ok: true } : { ok: false, error: res.message ?? "Chưa thêm được việc." };
+        },
+        undefined,
+        () => undoToast(`Đã thêm “${title}”`, id ? () => run(() => deleteTaskAction(id)) : undefined),
+      );
+    },
+  };
+}
+
 export function GoalPanel({
   level,
   periodKey,
+  name,
+  today,
+  future,
   initial,
   habits,
-  linked,
-  next: carry,
   openTasks,
-  split,
+  up,
+  down,
+  carryTo,
 }: {
   level: Level;
   periodKey: string;
-  initial: Goal[];
+  /** "tuần này", "tháng 12" */
+  name: string;
+  today: string;
+  /** Kỳ chưa tới */
+  future: boolean;
+  initial: GoalItem[];
+  /** Thói quen gắn được (đang theo dõi trong kỳ) */
   habits: { id: string; name: string }[];
-  /** Việc đã gắn vào từng mục tiêu (SPEC.md mục 5.3) */
-  linked: Record<string, LinkedTask[]>;
-  /** Có mục tiêu chưa xong → nút chuyển sang kỳ sau; null = không hiện */
-  next: { label: string } | null;
-  /** Việc chưa xong, chưa gắn mục tiêu nào — chọn được ở "Gắn việc" (SPEC.md mục 5.3) */
-  openTasks: { id: string; title: string }[];
-  /** Cha ở cấp trên, con ở cấp dưới (SPEC.md mục 13.2) */
-  split: Split;
+  /** Việc chưa xong, chưa giúp mục tiêu nào */
+  openTasks: Named[];
+  up: Up | null;
+  down: Down | null;
+  /** Kỳ đã hết → tên kỳ sau để chuyển mục tiêu chưa xong sang; null = không hiện */
+  carryTo: string | null;
 }) {
-  const [goals, setGoals] = useState(initial);
-  // Dữ liệu server mới (sau mỗi Server Action) thay danh sách, không dựng lại cả khối → popover / focus / thông báo còn nguyên
-  const [seen, setSeen] = useState(initial);
-  // Đang có lưu dở (`saving`) thì giữ bản lạc quan; lưu xong sẽ refresh lại và bản server mới vào sau
-  const [saving, setSaving] = useState(0);
-  // Chỉ nhận dữ liệu server mới khi không còn lưu dở; lưu xong `saving` về 0 thì lần render kế tiếp áp bản mới nhất
-  if (initial !== seen && saving === 0) {
-    setSeen(initial);
-    setGoals(initial);
-  }
-  const [error, setError] = useState<string | null>(null);
-
-  const counts = goalCounts(goals);
-  const priorityCount = goals.filter((g) => g.type === "Ưu tiên").length;
-
-  /** Áp thay đổi ngay; server lỗi → trả lại danh sách cũ. */
-  async function optimistic(next: Goal[], save: () => Promise<{ ok: boolean; error?: string }>) {
-    const before = goals;
-    setGoals(next);
-    setError(null);
-    setSaving((n) => n + 1);
-    const res = await save();
-    setSaving((n) => n - 1);
-    if (!res.ok) {
-      setGoals(before);
-      setError(res.error ?? "Không lưu được.");
-      return;
-    }
-    // Server Action đã gọi refreshData() → trang nhận dữ liệu mới trong cùng phản hồi; không router.refresh() thêm (rà soát A4)
-  }
-
-  const patch = (id: string, change: Partial<Pick<Goal, "title" | "type" | "done">>) =>
-    optimistic(
-      goals.map((g) => (g.id === id ? { ...g, ...change } : g)),
-      () => updateGoalAction(id, change),
-    );
-
-  /** Gắn / bỏ gắn thói quen: % thói quen do server tính → lưu xong thì tải lại dữ liệu trang. */
-  async function link(id: string, habitId: string | null, threshold: number | null): Promise<void> {
-    setError(null);
-    const res = await updateGoalAction(id, { habitId, threshold });
-    if (!res.ok) return setError(res.error);
-  }
-
-  /** Gắn / bỏ gắn việc: danh sách việc do server tính → xong thì tải lại dữ liệu trang. */
-  async function linkTask(taskId: string, goalId: string | null): Promise<boolean> {
-    setError(null);
-    const res = await linkTaskAction(taskId, goalId);
-    if (!res.ok) {
-      setError(res.error);
-      return false;
-    }
-    return true;
-  }
-
-  /** Tích xong / bỏ tích việc ngay trên dòng mục tiêu: % tự xong do server tính → tải lại. */
-  async function toggleTask(t: LinkedTask): Promise<void> {
-    setError(null);
-    const res = t.done ? await reopenTaskAction(t.id) : await completeTask(t.id);
-    if (!res.ok) return setError(res.error);
-  }
-
-  // Xoá mềm + toast Hoàn tác (sonner, xếp chồng; thay dải hoàn tác tự viết — rà soát 11/2026)
-  function remove(goal: Goal) {
-    optimistic(
-      goals.filter((g) => g.id !== goal.id),
-      () => trashGoalAction(goal.id, true),
-    );
-    undoToast(`Đã xóa “${goal.title}”`, () => {
-      setError(null);
-      trashGoalAction(goal.id, false).then((res) => !res.ok && setError(res.error));
-    });
-  }
+  const actions = useGoalActions(initial);
+  const { items, error, setError } = actions;
+  const undone = items.filter((i) => !isGoalDone(i.goal)).map((i) => i.goal.id);
 
   return (
-    <div>
+    <div className="flex flex-col gap-6">
       {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
-      <p className="text-sm text-muted-foreground tabular-nums">
-        {counts.total === 0 ? "Chưa có mục tiêu nào." : `${counts.completed}/${counts.total} xong`}
-      </p>
-
-      <div className="mt-3 space-y-6">
-        {groupGoals(goals)
-          .filter((grp) => grp.goals.length > 0)
-          .map(({ type, goals: list }) => (
-          <section key={type}>
-            <h3 className="mb-1 text-sm font-semibold text-muted-foreground">{type}</h3>
-            <ul>
-              {list.map((g) => (
-                <GoalRow
-                  key={g.id}
-                  goal={g}
-                  tasks={linked[g.id] ?? []}
-                  openTasks={openTasks}
-                  onLinkTask={linkTask}
-                  onToggleTask={toggleTask}
-                  habits={habits}
-                  onPatch={(c) => patch(g.id, c)}
-                  onLink={(h, t) => link(g.id, h, t)}
-                  onRemove={() => remove(g)}
-                  split={split}
-                  onError={setError}
-                />
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-
-      {counts.total > 0 && goals.every((g) => (linked[g.id] ?? []).length === 0) && (
-        <p className="mt-3 text-sm text-muted-foreground">Gắn việc vào mục tiêu để xếp ngày trong tuần và theo dõi tiến độ.</p>
+      <AddGoal level={level} periodKey={periodKey} name={name} up={up} onError={setError} />
+      {items.length === 0 ? (
+        <Empty>Mục tiêu là điều bạn muốn đạt được trong {name}. Viết một điều ở ô trên, rồi thêm từng việc nhỏ để tới đó.</Empty>
+      ) : (
+        <ul className="flex flex-col gap-6">
+          {items.map((item) => (
+            <GoalRow key={item.goal.id} item={item} today={today} future={future} habits={habits} openTasks={openTasks} up={up} down={down} actions={actions} />
+          ))}
+        </ul>
       )}
-
-      {priorityCount > PRIORITY_SOFT_LIMIT && (
-        <p className="mt-3 text-sm text-muted-foreground">
-          Đang có {priorityCount} mục tiêu ưu tiên, nên giữ tối đa {PRIORITY_SOFT_LIMIT} để tập trung.
-        </p>
-      )}
-
-      {carry && counts.total > counts.completed && (
-        <CarryOver
-          level={level}
-          periodKey={periodKey}
-          goalIds={goals.filter((g) => g.title.trim() && !isGoalDone(g)).map((g) => g.id)}
-          label={carry.label}
-          onError={setError}
-        />
-      )}
-
-      <AddGoal
-        level={level}
-        periodKey={periodKey}
-        up={split.up}
-        onAdded={(goal) => {
-          setGoals((list) => [...list, goal]);
-        }}
-        onError={setError}
-      />
+      {carryTo && <CarryOver level={level} periodKey={periodKey} goalIds={undone} to={carryTo} onError={setError} />}
     </div>
   );
 }

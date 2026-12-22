@@ -9,7 +9,7 @@ const form = (entries: Record<string, string>) => {
 
 describe("parseIdea", () => {
   it("cắt khoảng trắng, gộp nhiều dòng thành một", () => {
-    expect(parseIdea(form({ idea: "  thử YOLOv8\n cho đồ án  " }))).toEqual({ ok: true, data: "thử YOLOv8 cho đồ án" });
+    expect(parseIdea(form({ idea: "  thử nấu\n món mới  " }))).toEqual({ ok: true, data: "thử nấu món mới" });
   });
   it("rỗng / quá dài → lỗi", () => {
     expect(parseIdea(form({ idea: "   " })).ok).toBe(false);
@@ -21,8 +21,8 @@ describe("parseIdea", () => {
 describe("parseDailyLog", () => {
   it("đọc đủ 4 trường, chuẩn hóa xuống dòng Windows, checkbox 'on'", () => {
     expect(
-      parseDailyLog(form({ done: "Viết chương 2\r\n", dropped: "", learned: "YOLO", exerciseField: "1", exercised: "on" })),
-    ).toEqual({ ok: true, data: { done: "Viết chương 2", dropped: "", learned: "YOLO", exercised: true } });
+      parseDailyLog(form({ done: "Viết chương 2\r\n", dropped: "", learned: "cách nấu phở", exerciseField: "1", exercised: "on" })),
+    ).toEqual({ ok: true, data: { done: "Viết chương 2", dropped: "", learned: "cách nấu phở", exercised: true } });
   });
   it("chỉ tích Tập thể dục vẫn lưu được", () => {
     expect(parseDailyLog(form({ exerciseField: "1", exercised: "on" })).ok).toBe(true);

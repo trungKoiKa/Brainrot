@@ -10,7 +10,7 @@ import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
 
 export type CaptureState = { ok?: boolean; message?: string; at?: number };
 
-/** Lưu Daily Log. Ô `day` (tuỳ chọn): sửa ngày đã qua từ Journal; không có thì là ngày làm việc hôm nay. */
+/** Lưu nhật ký. Ô `day` (tuỳ chọn): sửa ngày đã qua từ trang Nhật ký; không có thì là ngày làm việc hôm nay. */
 export async function saveDailyLogAction(_prev: CaptureState, form: FormData): Promise<CaptureState> {
   if (!(await isSignedIn())) return { ok: false, message: SESSION_EXPIRED };
   const parsed = parseDailyLog(form);
@@ -20,8 +20,8 @@ export async function saveDailyLogAction(_prev: CaptureState, form: FormData): P
   if (!isDay(day) || day > today) return { ok: false, message: "Ngày không hợp lệ." };
   const r = await runWrite("saveDailyLog", (db, userId) => saveDailyLog(db, userId, day, parsed.data));
   if (!r.ok) return { ok: false, message: r.error };
-  if (day !== today) return { ok: true, message: `Đã lưu Daily Log ngày ${formatDay(day)}.`, at: Date.now() };
-  return { ok: true, message: r.value === "created" ? "Đã tạo Daily Log hôm nay." : "Đã cập nhật Daily Log hôm nay.", at: Date.now() };
+  if (day !== today) return { ok: true, message: `Đã lưu nhật ký ngày ${formatDay(day)}.`, at: Date.now() };
+  return { ok: true, message: "Đã lưu nhật ký hôm nay.", at: Date.now() };
 }
 
 export async function addIdeaAction(_prev: CaptureState, form: FormData): Promise<CaptureState> {

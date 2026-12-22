@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "cn";
 import { canMention } from "@/lib/links/mentions";
 import type { IndexItem } from "@/lib/links/types";
 import { MAX_TEXT } from "@/lib/quick-capture";
@@ -19,10 +20,10 @@ function setNativeValue(el: HTMLTextAreaElement, value: string) {
 }
 
 /**
- * Ô chữ dài nối được sang mục khác (SPEC.md mục 13.1): nút "Nối với…" hoặc gõ `[[` mở danh sách, chọn thì chèn `[[Tên]]`.
+ * Ô chữ dài nối được sang mục khác (SPEC.md mục 13.1): nút "Nhắc tới việc, mục tiêu…" hoặc gõ `[[` mở danh sách, chọn thì chèn `[[Tên]]`.
  * Nhận đúng các prop của Textarea.
  */
-export function MentionTextarea({ onInput, ...props }: React.ComponentProps<"textarea">) {
+export function MentionTextarea({ onInput, className, ...props }: React.ComponentProps<"textarea">) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const range = useRef({ start: 0, end: 0 });
   const [open, setOpen] = useState(false);
@@ -60,6 +61,7 @@ export function MentionTextarea({ onInput, ...props }: React.ComponentProps<"tex
     <div className="flex min-w-0 flex-col gap-1">
       <Textarea
         {...props}
+        className={cn("bg-surface px-3 leading-relaxed md:text-[0.9375rem]", className)}
         ref={ref}
         onInput={(e) => {
           onInput?.(e);
@@ -73,9 +75,9 @@ export function MentionTextarea({ onInput, ...props }: React.ComponentProps<"tex
         <Popover open={open} onOpenChange={(o) => (o ? show(false) : setOpen(false))}>
           <PopoverTrigger
             render={
-              <Button type="button" variant="ghost" size="sm" className="-ml-2 text-muted-foreground max-md:h-10" disabled={props.disabled}>
+              <Button type="button" variant="ghost" size="sm" className="-ml-2 px-2 text-[0.8125rem] font-medium text-muted-foreground max-md:h-11" disabled={props.disabled}>
                 <Link2Icon aria-hidden="true" />
-                Nối với…
+                Nhắc tới việc, mục tiêu…
               </Button>
             }
           />
@@ -84,7 +86,7 @@ export function MentionTextarea({ onInput, ...props }: React.ComponentProps<"tex
           </PopoverContent>
         </Popover>
         {problem && (
-          <p role="alert" className="text-xs text-danger">
+          <p role="alert" className="text-[0.8125rem] text-danger">
             {problem}
           </p>
         )}
@@ -112,7 +114,7 @@ function Picker({ onPick, onClose }: { onPick: (item: IndexItem) => void; onClos
         aria-expanded="true"
         aria-controls={`${id}-list`}
         aria-activedescendant={found[at] ? `${id}-${at}` : undefined}
-        aria-label="Tìm mục để nối"
+        aria-label="Tìm mục để nhắc tới"
         placeholder="Tìm việc, mục tiêu, ghi chú…"
         value={query}
         autoComplete="off"
@@ -135,7 +137,6 @@ function Picker({ onPick, onClose }: { onPick: (item: IndexItem) => void; onClos
             if (found[at]) onPick(found[at]);
           }
         }}
-        className="max-md:h-10"
       />
       <ul id={`${id}-list`} role="listbox" aria-label="Các mục" className="max-h-72 overflow-y-auto">
         {found.map((item, i) => (
@@ -146,17 +147,17 @@ function Picker({ onPick, onClose }: { onPick: (item: IndexItem) => void; onClos
             aria-selected={i === at}
             onPointerMove={() => setActive(i)}
             onClick={() => onPick(item)}
-            className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 max-md:min-h-10 ${i === at ? "bg-selected" : ""}`}
+            className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 max-md:min-h-11 ${i === at ? "bg-selected" : ""}`}
           >
             <KindIcon kind={item.kind} />
             <span className="min-w-0 flex-1 truncate">{item.title}</span>
-            {item.hint && <span className="max-w-28 shrink-0 truncate text-xs text-ink-3">{item.hint}</span>}
+            {item.hint && <span className="max-w-28 shrink-0 truncate text-[0.8125rem] text-ink-3">{item.hint}</span>}
           </li>
         ))}
       </ul>
       {found.length === 0 && (
         <p role="status" className="px-2 py-1.5 text-muted-foreground">
-          {error ?? (loading ? "Đang tải…" : query.trim() ? `Không có mục nào khớp “${query.trim()}”.` : "Chưa có mục nào để nối.")}
+          {error ?? (loading ? "Đang tải…" : query.trim() ? `Không có mục nào khớp “${query.trim()}”.` : "Chưa có việc, mục tiêu hay ghi chú nào để nhắc tới.")}
         </p>
       )}
     </>

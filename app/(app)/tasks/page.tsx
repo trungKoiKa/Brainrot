@@ -1,83 +1,105 @@
+// Việc (SPEC.md mục 5.2): "Còn những gì?" Thẻ "Tất cả" xếp theo ngày, thẻ "Theo tuần" (`?view=week`) là 7 ngày.
+
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { LinkTabs, PeriodNav } from "@/components/goals/period-nav";
 import { PageHeader } from "@/components/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
 import { rowGoals } from "@/components/tasks/row-goal";
 import { TaskBoard } from "@/components/tasks/task-board";
-import { addDays, todayVN } from "@/lib/date";
 import type { GoalOption } from "@/components/tasks/task-forms";
+import { WeekCards } from "@/components/tasks/week-cards";
+import { Skeleton } from "@/components/ui/skeleton";
+import { todayVN } from "@/lib/date";
 import { getGoals, getTaskProjects, getTasks } from "@/lib/db/data";
-import { periodLabel, periodOf } from "@/lib/period";
-import { PRIORITIES } from "@/lib/task-form";
+import { goalsOf, periodName } from "@/lib/goals";
+import { parsePeriod, periodLabel, periodOf, shiftPeriod, type Period } from "@/lib/period";
+import { taskGroup } from "@/lib/week-days";
 
 export default function TasksPage({ searchParams }: PageProps<"/tasks">) {
   return (
-    <>
-      <Suspense
-        fallback={
-          <>
-            <PageHeader title="Tasks" subtitle="Đang tải…" />
-            <div className="flex flex-col gap-3">
-              <Skeleton className="mb-6 h-9" />
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <Skeleton key={i} className="h-10" />
-              ))}
-            </div>
-          </>
-        }
-      >
-        <TasksContent searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense
+      fallback={
+        <>
+          <PageHeader title="Việc" subtitle="Đang tải…" />
+          <div className="flex flex-col gap-6">
+            <Skeleton className="h-36 rounded-2xl" />
+            <Skeleton className="h-96 rounded-2xl" />
+          </div>
+        </>
+      }
+    >
+      <TasksContent searchParams={searchParams} />
+    </Suspense>
   );
 }
 
-async function TasksContent({ searchParams }: Pick<PageProps<"/tasks">, "searchParams">) {
-  await connection(); // nhãn "Quá hạn / Còn N ngày" phụ thuộc ngày hôm nay
-  // ?project= từ Dashboard (SPEC.md mục 5.2) → lọc sẵn theo dự án
-  const { project, priority } = await searchParams;
-  const today = todayVN();
-  // Một tầng truy vấn song song (rà soát A4: getTaskProjects từng chạy nối sau)
-  const [data, goals, projects] = await Promise.all([getTasks(), getGoals(), getTaskProjects()]);
-  const open = data.filter((t) => t.status !== "Xong");
-  const in7 = addDays(today, 7);
-  const weekAgo = addDays(today, -6);
-  const overdue = open.filter((t) => t.deadline && t.deadline < today).length;
-  const soon = open.filter((t) => t.deadline && t.deadline >= today && t.deadline <= in7).length;
-  const doneRecently = data.filter((t) => t.status === "Xong" && t.doneOn && t.doneOn >= weekAgo).length;
+const weekHref = (p: Period) => `/tasks?view=week&week=${p.key}`;
 
-  // Mục tiêu gắn được (SPEC.md mục 5.2): mục tiêu Tháng/Tuần — "open" nếu thuộc tháng/tuần hiện tại và chưa tích xong
+async function TasksContent({ searchParams }: Pick<PageProps<"/tasks">, "searchParams">) {
+  await connection(); // nhóm Trễ / Hôm nay phụ thuộc ngày hôm nay
+  const { view, week: weekKey } = await searchParams;
+  const today = todayVN();
+  // Một tầng truy vấn song song (rà soát A4)
+  const [tasks, goals, projects] = await Promise.all([getTasks(), getGoals(), getTaskProjects()]);
+  const open = tasks.filter((t) => t.status !== "Xong");
+  const late = open.filter((t) => taskGroup(t, today) === "late").length;
+
+  const thisWeek = periodOf("week", today);
+  const week = view === "week" ? ((typeof weekKey === "string" && parsePeriod("week", weekKey)) || thisWeek) : null;
+
+  // Mục tiêu chọn được khi sửa việc: tháng này / tuần này chưa xong. Các mục tiêu khác vẫn nằm trong danh sách
+  // (`open: false`) để việc đang gắn với chúng hiện đúng tên.
   const thisMonth = periodOf("month", today).start;
-  const thisWeek = periodOf("week", today).start;
-  const goalOptions: GoalOption[] | null = goals
-        .filter((g) => g.level === "month" || g.level === "week")
-        .map((g) => ({
-          id: g.id,
-          label: `${g.title} · ${periodLabel(periodOf(g.level, g.start)).split(" · ")[0]}`,
-          open: !g.done && (g.start === thisMonth || g.start === thisWeek),
-        }));
+  const goalOptions: GoalOption[] = goals
+    .filter((g) => g.title.trim())
+    .map((g) => ({
+      id: g.id,
+      label: `${g.title} · ${periodName(g.level, g.start)}`,
+      open: !g.done && ((g.level === "month" && g.start === thisMonth) || (g.level === "week" && g.start === thisWeek.start)),
+    }));
+
+  const goalOfTask: Record<string, { id: string; title: string }> = {};
+  for (const g of goals) if (g.title.trim()) for (const id of g.taskIds) goalOfTask[id] ??= { id: g.id, title: g.title };
 
   return (
     <>
       <PageHeader
-        title="Tasks"
+        title="Việc"
         subtitle={
-          <>
-            {open.length} việc chưa xong.{" "}
-            {overdue > 0 && <span className="font-medium text-danger">{overdue} việc quá hạn. </span>}
-            {soon > 0 && `${soon} việc tới hạn trong 7 ngày. `}
-            {doneRecently > 0 && `Đã xong ${doneRecently} việc trong 7 ngày qua.`}
-          </>
+          open.length === 0 ? (
+            "Mọi việc bạn cần làm, gom về một chỗ."
+          ) : (
+            <>
+              Còn {open.length} việc{late > 0 && <>, <span className="font-medium text-danger">{late} việc trễ</span></>}.
+            </>
+          )
         }
       />
       <TaskBoard
-        tasks={data}
+        tasks={tasks}
         projects={projects}
         today={today}
-        initialProject={typeof project === "string" ? project : null}
-        initialPriority={PRIORITIES.find((p) => p === priority) ?? null}
         goals={goalOptions}
         rowGoals={rowGoals(goals, today)}
+        tabs={
+          <LinkTabs
+            label="Xem việc"
+            items={[
+              { href: "/tasks", label: "Danh sách", on: !week },
+              { href: "/tasks?view=week", label: "Theo tuần", on: week !== null },
+            ]}
+          />
+        }
+        week={
+          week && {
+            nav: (
+              <PeriodNav label={periodLabel(week)} word="tuần" prev={weekHref(shiftPeriod(week, -1))} next={weekHref(shiftPeriod(week, 1))} now={week.key === thisWeek.key ? null : "/tasks?view=week"} />
+            ),
+            cards: (
+              <WeekCards key={week.key} weekStart={week.start} today={today} tasks={tasks} goalOfTask={goalOfTask} trayIds={goalsOf(goals, week).flatMap((g) => g.taskIds)} />
+            ),
+          }
+        }
       />
     </>
   );

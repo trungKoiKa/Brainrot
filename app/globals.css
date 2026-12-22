@@ -5,99 +5,114 @@
 /* dark: variant theo thuộc tính data-theme trên <html> (do script chống nháy đặt) */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ---------- Token màu: theme sáng (hướng "Sợi chỉ", DESIGN.md, 12/2026) ----------
+/* ---------- Token màu: theme sáng (hướng "Trăng tròn dần", DESIGN.md) ----------
    Chữ trạng thái/dự án ≥ 4,5:1 trên surface và trên nền pill 13%; --input-border và --thread ≥ 3:1. */
 :root,
 [data-theme="light"] {
-  --background: #ffffff;
+  --background: #edf1f7;
   --surface: #ffffff;
-  --surface-muted: #f3f2ef;
-  --line: #ebe9e5;
-  --line-soft: #ebe9e5;
-  --input-border: #8a847b;
-  --foreground: #1d1b19;
-  --muted-foreground: #5c5852;
-  --primary: #b8430f;
-  --accent-soft: #fcede4;
-  --danger: #a81e44;
-  --danger-soft: #fbeaef;
-  --good: #2b6f3a;
+  --surface-muted: #f4f6fa;
+  --line: #dce2ec;
+  --line-soft: #e6ebf3;
+  --input-border: #77829c;
+  --foreground: #1b2440;
+  --muted-foreground: #4c5673;
+  --primary: #2b4c94;
+  --accent-soft: #e3eaf8;
+  --danger: #b3261e;
+  --danger-soft: #fce8e6;
+  --good: #1f6b45;
   --warning: #855600;
   --field-1: #2459b8;
   --field-2: #a8326a;
   --field-3: #0f766e;
   --field-4: #6d4bc4;
-  --field-neutral: #6f6a63;
-  --sidebar-bg: #f5f4f2;
-  --selected: #eae8e4;
+  --field-neutral: #4c5673;
+  --sidebar-bg: #edf1f7;
+  --selected: #dbe4f5;
   --raised: #ffffff;
-  --ink-3: #6f6a63;
-  --thread: #8a847b;
-  --track: #dedad4;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c5852' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --ink-3: #4c5673;
+  --thread: #77829c;
+  --track: #dfe5ef;
+  --moon: #ffc94d;
+  --moon-edge: #946000;
+  --moon-empty: #dfe5ef;
+  --moon-ink: #1b2440;
+  --on-primary: #ffffff;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234c5673' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 
 /* ---------- Token màu: theme tối ---------- */
 [data-theme="dark"] {
-  --background: #191817;
-  --surface: #191817;
-  --surface-muted: #22211f;
-  --line: #2a2826;
-  --line-soft: #2a2826;
-  --input-border: #7d776f;
-  --foreground: #ecebe8;
-  --muted-foreground: #b0aca5;
-  --primary: #ff9152;
-  --accent-soft: #382418;
-  --danger: #ff8fa3;
-  --danger-soft: #3a1c24;
-  --good: #7fc98f;
-  --warning: #e8b35a;
+  --background: #111828;
+  --surface: #1a2336;
+  --surface-muted: #222d43;
+  --line: #2d3950;
+  --line-soft: #263147;
+  --input-border: #7886a3;
+  --foreground: #edf1fa;
+  --muted-foreground: #b3bdd3;
+  --primary: #a9c2ff;
+  --accent-soft: #26365c;
+  --danger: #ffa39b;
+  --danger-soft: #45232a;
+  --good: #8fd6ae;
+  --warning: #ffd166;
   --field-1: #7aa7ff;
   --field-2: #f08bbd;
   --field-3: #4fd1c5;
   --field-4: #b39dff;
-  --field-neutral: #969189;
-  --sidebar-bg: #121110;
-  --selected: #2c2a27;
-  --raised: #211f1e;
-  --ink-3: #969189;
-  --thread: #7d776f;
-  --track: #38352f;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b0aca5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --field-neutral: #b3bdd3;
+  --sidebar-bg: #111828;
+  --selected: #26365c;
+  --raised: #222d43;
+  --ink-3: #b3bdd3;
+  --thread: #7886a3;
+  --track: #35425e;
+  --moon: #ffd166;
+  --moon-edge: #ffd166;
+  --moon-empty: #35425e;
+  --moon-ink: #111828;
+  --on-primary: #111828;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3bdd3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
 /* Không có JS: vẫn theo hệ điều hành */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --background: #191817;
-    --surface: #191817;
-    --surface-muted: #22211f;
-    --line: #2a2826;
-  --line-soft: #2a2826;
-    --input-border: #7d776f;
-    --foreground: #ecebe8;
-    --muted-foreground: #b0aca5;
-    --primary: #ff9152;
-    --accent-soft: #382418;
-    --danger: #ff8fa3;
-    --danger-soft: #3a1c24;
-    --good: #7fc98f;
-    --warning: #e8b35a;
+    --background: #111828;
+    --surface: #1a2336;
+    --surface-muted: #222d43;
+    --line: #2d3950;
+  --line-soft: #263147;
+    --input-border: #7886a3;
+    --foreground: #edf1fa;
+    --muted-foreground: #b3bdd3;
+    --primary: #a9c2ff;
+    --accent-soft: #26365c;
+    --danger: #ffa39b;
+    --danger-soft: #45232a;
+    --good: #8fd6ae;
+    --warning: #ffd166;
     --field-1: #7aa7ff;
     --field-2: #f08bbd;
     --field-3: #4fd1c5;
     --field-4: #b39dff;
-    --field-neutral: #969189;
-  --sidebar-bg: #121110;
-  --selected: #2c2a27;
-  --raised: #211f1e;
-  --ink-3: #969189;
-  --thread: #7d776f;
-  --track: #38352f;
-    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b0aca5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --field-neutral: #b3bdd3;
+  --sidebar-bg: #111828;
+  --selected: #26365c;
+  --raised: #222d43;
+  --ink-3: #b3bdd3;
+  --thread: #7886a3;
+  --track: #35425e;
+    --moon: #ffd166;
+  --moon-edge: #ffd166;
+  --moon-empty: #35425e;
+  --moon-ink: #111828;
+  --on-primary: #111828;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3bdd3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     color-scheme: dark;
   }
 }
@@ -109,7 +124,7 @@
   --card-foreground: var(--foreground);
   --popover: var(--raised);
   --popover-foreground: var(--foreground);
-  --primary-foreground: var(--surface);
+  --primary-foreground: var(--on-primary);
   --secondary: var(--surface-muted);
   --secondary-foreground: var(--foreground);
   --muted: var(--surface-muted);
@@ -132,7 +147,7 @@
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--line);
   --sidebar-ring: var(--ring);
-  --radius: 0.375rem;
+  --radius: 0.625rem;
   /* màu trạng thái của ReUI (Alert, Badge…) */
   --destructive-foreground: var(--danger);
   --success: var(--good);
@@ -145,11 +160,12 @@
 }
 
 @theme inline {
-  /* Ba mức bo (DESIGN.md): 4 ô tích và nhãn, 6 control, 10 lớp nổi */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 6px;
-  --radius-xl: 10px;
+  /* Bo góc (DESIGN.md): 6 nhãn, 10 nút và ô nhập, 14 lớp nổi, 16 khối */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
 
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -161,6 +177,10 @@
   --color-ink-3: var(--ink-3);
   --color-thread: var(--thread);
   --color-track: var(--track);
+  --color-moon: var(--moon);
+  --color-moon-edge: var(--moon-edge);
+  --color-moon-empty: var(--moon-empty);
+  --color-moon-ink: var(--moon-ink);
   --color-foreground: var(--foreground);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
@@ -202,7 +222,7 @@
   --font-mono: var(--font-sans-main);
   /* font-serif cũ (Lora) trỏ về font chữ đọc chính */
   --font-serif: var(--font-sans-main);
-  --font-heading: var(--font-sans-main);
+  --font-heading: var(--font-heading-main);
   --color-input-border: var(--input-border);
   --color-good: var(--good);
   --color-invert-foreground: var(--invert-foreground);
@@ -230,15 +250,6 @@
   }
 }
 
-/* Nền khung Brain "Tinh vân" (components/brain/brain-view.tsx): luôn tối, ba vệt màu mờ tím / xanh ngọc / hồng */
-@utility brain-bg-nebula {
-  background:
-    radial-gradient(42% 52% at 20% 28%, rgb(124 92 255 / 0.3), transparent 72%),
-    radial-gradient(46% 56% at 80% 70%, rgb(20 184 166 / 0.24), transparent 72%),
-    radial-gradient(36% 42% at 62% 16%, rgb(240 90 160 / 0.17), transparent 72%),
-    #070912;
-}
-
 /* Ô chọn gốc của trình duyệt: bỏ mũi tên mặc định, dùng chevron theo theme (--chevron) */
 @utility select-chevron {
   appearance: none;
@@ -251,6 +262,11 @@
 @layer base {
   * {
     @apply border-border outline-ring;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading-main), var(--font-sans-main), sans-serif;
   }
   .font-mono {
     font-variant-numeric: tabular-nums;

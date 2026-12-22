@@ -31,6 +31,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--track)",
           "--border-radius": "10px",
+          fontFamily: "inherit",
         } as React.CSSProperties
       }
       toastOptions={{

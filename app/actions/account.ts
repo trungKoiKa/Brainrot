@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { SESSION_COOKIE } from "@/lib/auth";
 import { BAD_REQUEST, UserError, runWrite } from "@/lib/db/actions-db";
 import type { Db } from "@/lib/db/client";
-import { deleteUser, getUserEmail, getPasswordHash, setPasswordHash, updateProfile } from "@/lib/db/account";
+import { deleteUser, getPasswordHash, getProfileRow, getUserEmail, setPasswordHash, updateProfile } from "@/lib/db/account";
 import { MAX_PROJECT_NAME, createProject, deleteProject, renameProject } from "@/lib/db/projects";
 import { isDay, isId } from "@/lib/ids";
 import { MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from "@/lib/password";
@@ -31,17 +31,37 @@ export async function logoutAction(): Promise<void> {
   redirect("/login?out=1"); // trang đăng nhập hiện "Đã đăng xuất." (rà soát A2)
 }
 
-/** Tên hiển thị + hạn / nhãn thẻ đếm ngược (SPEC.md mục 4). Hạn để trống = ẩn thẻ. */
+/** Tên hiển thị; form không gửi ngày đếm ngược nên giữ nguyên giá trị đang có. */
 export async function updateProfileAction(_prev: AccountState, form: FormData): Promise<AccountState> {
   if (!(await isSignedIn())) return EXPIRED;
   const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
+  if (!name) return { ok: false, message: "Nhập tên của bạn." };
+  if (name.length > MAX_NAME) return { ok: false, message: `Tên tối đa ${MAX_NAME} ký tự.` };
+  return write(
+    "updateProfile",
+    async (db, userId) => {
+      const old = await getProfileRow(db, userId);
+      await updateProfile(db, userId, { name, targetDate: old?.targetDate ?? null, targetLabel: old?.targetLabel ?? "" });
+    },
+    "Đã lưu.",
+  );
+}
+
+/** Ngày cần đếm ngược + tên của ngày đó, hiện ở đầu trang Hôm nay. Để trống = không hiện. */
+export async function updateCountdownAction(_prev: AccountState, form: FormData): Promise<AccountState> {
+  if (!(await isSignedIn())) return EXPIRED;
   const date = String(form.get("targetDate") ?? "").trim();
   const label = String(form.get("targetLabel") ?? "").trim().replace(/\s+/g, " ");
-  if (!name) return { ok: false, message: "Nhập tên hiển thị." };
-  if (name.length > MAX_NAME) return { ok: false, message: `Tên tối đa ${MAX_NAME} ký tự.` };
-  if (label.length > MAX_LABEL) return { ok: false, message: `Nhãn tối đa ${MAX_LABEL} ký tự.` };
-  if (date && (!isDay(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`)))) return { ok: false, message: "Ngày không hợp lệ." };
-  return write("updateProfile", (db, userId) => updateProfile(db, userId, { name, targetDate: date || null, targetLabel: label }), "Đã lưu.");
+  if (label.length > MAX_LABEL) return { ok: false, message: `Tên tối đa ${MAX_LABEL} ký tự.` };
+  if (date && !isDay(date)) return { ok: false, message: "Ngày chưa đúng, chọn lại nhé." };
+  return write(
+    "updateCountdown",
+    async (db, userId) => {
+      const old = await getProfileRow(db, userId);
+      await updateProfile(db, userId, { name: old?.name ?? "", targetDate: date || null, targetLabel: label });
+    },
+    "Đã lưu.",
+  );
 }
 
 /** Đổi mật khẩu: phải nhập đúng mật khẩu hiện tại; mật khẩu mới ≥ 8 ký tự và khác mật khẩu cũ. */
@@ -69,9 +89,9 @@ export async function changePasswordAction(_prev: AccountState, form: FormData):
 // ---------- Dự án (SPEC.md mục 4B) ----------
 
 const PROJECT_ERRORS = {
-  "Đã có dự án tên này": "Đã có dự án tên này",
-  "Không tìm thấy dự án": "Không tìm thấy dự án",
-  "Dự án còn việc": "Dự án còn việc, chuyển hoặc xoá việc trước.",
+  "Đã có dự án tên này": "Đã có dự án tên này.",
+  "Không tìm thấy dự án": "Dự án này không còn nữa.",
+  "Dự án còn việc": "Dự án này còn việc. Chuyển hoặc xoá các việc đó trước.",
 };
 
 function cleanProjectName(raw: unknown): string | { error: string } {

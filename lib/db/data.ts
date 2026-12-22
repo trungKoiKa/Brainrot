@@ -67,12 +67,6 @@ export const getIdeas = cache(async (): Promise<Idea[]> => {
   return await listIdeas(db, userId);
 });
 
-/** 90 bản ghi gần nhất cho Dashboard (SPEC.md mục 3). */
-export const getDailyLogs90 = cache(async (): Promise<DailyLog[]> => {
-  const { db, userId } = await scope();
-  return await listRecentDailyLogs(db, userId, 90);
-});
-
 export const getHabits = cache(async (): Promise<Habit[]> => {
   const { db, userId } = await scope();
   return await listHabits(db, userId);

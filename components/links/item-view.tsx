@@ -1,17 +1,17 @@
 "use client";
 
-// Nội dung ngăn chi tiết theo loại mục (SPEC.md mục 13.1). Một cách trình bày cho mọi loại: chuỗi cha nối bằng sợi chỉ,
-// tên, vài dòng thông tin, chữ, rồi các mục nối trực tiếp.
+// Nội dung ngăn chi tiết theo loại mục (SPEC.md mục 13.1). Một cách trình bày cho mọi loại: tên, việc làm được, mục tiêu
+// mà nó hướng tới cùng vài dòng thông tin, chữ, rồi các mục nối trực tiếp.
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowUpRightIcon, ExternalLinkIcon, PencilIcon, Trash2Icon, UnlinkIcon } from "lucide-react";
+import { ArrowUpRightIcon, ExternalLinkIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react";
 import { linkTaskAction, setGoalParentAction, updateGoalAction } from "@/app/actions/goals";
 import { completeTask, createTaskAction, deleteTaskAction, reopenTaskAction, restoreTaskAction } from "@/app/actions/tasks";
 import { ErrorNotice } from "@/components/error-notice";
 import { EditNoteForm } from "@/components/knowledge/note-forms";
-import { NativeSelect } from "@/components/native-select";
+import { Moon } from "@/components/moon";
 import { EditTaskForm } from "@/components/tasks/task-forms";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -20,15 +20,24 @@ import { workdayVN } from "@/lib/date";
 import { PARENT_LEVEL, isGoalDone } from "@/lib/goals";
 import type { ItemDetail } from "@/lib/links/item";
 import { closeItem } from "@/lib/links/open";
-import { KIND_LABEL, parseRef, type LinkRow } from "@/lib/links/types";
+import { KIND_LABEL, parseRef, type LinkRow, type RealKind } from "@/lib/links/types";
 import { LEVEL_LABEL } from "@/lib/period";
 import type { Task } from "@/lib/types";
-import { HabitStrip } from "./habit-strip";
 import { DayLogForm, DoneTaskForm, RenameGoalForm } from "./item-forms";
 import { ItemLink } from "./item-link";
 import { KindIcon } from "./kind-icon";
 import { LinkPicker } from "./link-picker";
 import { MentionText } from "./mention-text";
+
+const OPEN_PAGE: Record<RealKind, string> = {
+  task: "Mở trang Việc",
+  goal: "Mở trang Mục tiêu",
+  note: "Mở trang Ghi chú",
+  habit: "Mở trang Thói quen",
+  project: "Xem các việc",
+  field: "Xem các ghi chú",
+  day: "Mở trang Nhật ký",
+};
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -70,7 +79,7 @@ export function ItemView({
       await reload();
     });
 
-  const { task, goal, note, habit, day } = detail;
+  const { task, goal, note, day } = detail;
 
   function toggleTask(ref: string, id: string, title: string, done: boolean, wasDoing = false) {
     const back = () => reopenTaskAction(id, wasDoing ? "Đang làm" : "Chưa làm");
@@ -96,17 +105,21 @@ export function ItemView({
   const done = checked[detail.ref] ?? (task ? task.status === "Xong" : goal ? isGoalDone(goal) : false);
   const canEdit = Boolean(task || note || goal || (day && day <= workdayVN()));
   const tickable = task || goal;
+  const setParent = (goalId: string, parentId: string | null, before: string | null, message: string) =>
+    run(
+      () => setGoalParentAction(goalId, parentId),
+      () => undoToast(message, () => run(() => setGoalParentAction(goalId, before))),
+    );
 
   return (
-    <article className="flex flex-col gap-6 text-sm" aria-busy={pending}>
+    <article className="flex flex-col gap-6 text-[0.9375rem]" aria-busy={pending}>
       {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
 
       <header className="flex flex-col">
-        <p className="mb-3 flex min-h-6 items-center gap-1.5 pr-10 text-[0.8125rem] text-ink-3">
+        <p className="mb-2 flex min-h-6 items-center gap-1.5 pr-12 text-[0.8125rem] text-ink-3">
           <KindIcon kind={detail.kind} />
           <span aria-hidden="true">{KIND_LABEL[detail.kind]}</span>
         </p>
-        <Chain rows={detail.chain} />
         <div className="flex items-start gap-3">
           {tickable && (
             <Checkbox
@@ -124,25 +137,31 @@ export function ItemView({
                   );
                 }
               }}
-              className="mt-1.5 size-[1.125rem] shrink-0"
+              className="mt-0.5"
             />
           )}
-          <h2 className={`min-w-0 flex-1 text-xl leading-7 font-bold break-words text-pretty ${done ? "text-muted-foreground" : ""}`}>{detail.title}</h2>
+          <h2 className={`min-w-0 flex-1 text-xl leading-7 font-semibold break-words text-pretty ${done ? "text-muted-foreground" : ""}`}>{detail.title}</h2>
         </div>
+        {detail.progress && (
+          <p className="mt-3 flex items-center gap-3">
+            <Moon value={detail.progress.value} size={40} />
+            <span className="font-medium tabular-nums">{detail.progress.text}</span>
+          </p>
+        )}
         {!editing && (
-          <div className="mt-3 -ml-2.5 flex flex-wrap items-center gap-1">
+          <div className="mt-4 flex flex-wrap items-center gap-1">
             {canEdit && (
-              <Button variant="ghost" size="sm" className="text-muted-foreground max-md:h-10" onClick={onEdit}>
+              <Button variant="secondary" onClick={onEdit}>
                 <PencilIcon aria-hidden="true" />
-                {day ? "Sửa nhật ký" : "Sửa"}
+                {day ? (detail.log ? "Sửa nhật ký" : "Viết nhật ký") : "Sửa"}
               </Button>
             )}
-            <Button variant="ghost" size="sm" className="text-muted-foreground max-md:h-10" nativeButton={false} render={<Link href={detail.pageHref} />}>
+            <Button variant="ghost" className="px-3 text-primary" nativeButton={false} render={<Link href={detail.pageHref} />}>
               <ArrowUpRightIcon aria-hidden="true" />
-              Mở trang
+              {OPEN_PAGE[detail.kind]}
             </Button>
             {task && (
-              <Button variant="ghost" size="sm" disabled={pending} className="text-muted-foreground hover:bg-danger-soft hover:text-danger max-md:h-10" onClick={() => removeTask(task)}>
+              <Button variant="ghost" disabled={pending} className="px-3 text-muted-foreground hover:bg-danger-soft hover:text-danger" onClick={() => removeTask(task)}>
                 <Trash2Icon aria-hidden="true" />
                 Xoá
               </Button>
@@ -164,13 +183,24 @@ export function ItemView({
           ) : goal ? (
             <RenameGoalForm goal={goal} onClose={onDone} reload={reload} />
           ) : day ? (
-            <DayLogForm day={day} log={detail.log ?? null} onClose={onDone} reload={reload} />
+            <DayLogForm day={day} today={day === workdayVN()} log={detail.log ?? null} onClose={onDone} reload={reload} />
           ) : null}
         </div>
       ) : (
         <>
-          {(detail.facts.length > 0 || note?.source) && (
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-1.5">
+          {(detail.chain.length > 0 || detail.facts.length > 0 || note?.source) && (
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 max-md:gap-y-0 max-md:[&_dd]:py-2.5 max-md:[&_dt]:py-2.5">
+              {detail.chain.map((r, i) => (
+                <div key={r.ref} className="contents">
+                  <dt className="text-ink-3">{task && i === 0 ? "Cho mục tiêu" : "Để tới"}</dt>
+                  <dd className="break-words">
+                    <ItemLink to={r.ref} className="font-medium">
+                      {r.title}
+                    </ItemLink>
+                    {r.hint && <span className="ml-2 text-[0.8125rem] whitespace-nowrap text-ink-3">{r.hint}</span>}
+                  </dd>
+                </div>
+              ))}
               {detail.facts.map((f) => (
                 <div key={f.label} className="contents">
                   <dt className="text-ink-3">{f.label}</dt>
@@ -179,7 +209,7 @@ export function ItemView({
               ))}
               {note?.source && (
                 <div className="contents">
-                  <dt className="text-ink-3">Nguồn</dt>
+                  <dt className="text-ink-3">Lấy từ</dt>
                   <dd className="min-w-0">
                     <a href={note.source} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1.5 rounded-sm underline underline-offset-4">
                       <span className="truncate">{note.source.replace(/^https?:\/\/(www\.)?/, "")}</span>
@@ -193,47 +223,35 @@ export function ItemView({
 
           {task && detail.chain.length === 0 && (
             <LinkPicker
-              label="Nối mục tiêu"
-              placeholder="Tìm mục tiêu tháng, tuần…"
-              empty="Chưa có mục tiêu tháng hoặc tuần nào đang mở."
+              label="Chọn mục tiêu cho việc này"
+              placeholder="Gõ tên mục tiêu…"
+              empty="Tuần này và tháng này chưa có mục tiêu nào. Đặt một mục tiêu ở trang Mục tiêu trước."
               options={detail.options.goals.map((g) => ({ id: g.id, title: g.label }))}
               disabled={pending}
-              onPick={(g) => setTaskGoal(task.id, g.id, null, "Đã nối việc với mục tiêu.")}
+              onPick={(g) => setTaskGoal(task.id, g.id, null, "Đã gắn việc vào mục tiêu.")}
             />
           )}
           {task && detail.chain.length > 0 && (
-            <button
-              type="button"
+            <Remove disabled={pending} onClick={() => setTaskGoal(task.id, null, task.goalIds[0] ?? null, "Đã bỏ việc khỏi mục tiêu.")}>
+              Bỏ khỏi mục tiêu
+            </Remove>
+          )}
+
+          {goal && !goal.parentId && detail.options.parents.length > 0 && (
+            <LinkPicker
+              label={`Chọn mục tiêu ${LEVEL_LABEL[PARENT_LEVEL[goal.level] ?? "year"].toLowerCase()} để hướng tới`}
+              placeholder="Gõ tên mục tiêu…"
+              empty="Chưa có mục tiêu nào để chọn."
+              options={detail.options.parents}
               disabled={pending}
-              onClick={() => setTaskGoal(task.id, null, task.goalIds[0] ?? null, "Đã bỏ nối việc khỏi mục tiêu.")}
-              className="self-start rounded-sm text-[0.8125rem] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline max-md:min-h-10"
-            >
-              Bỏ nối khỏi mục tiêu
-            </button>
+              onPick={(p) => setParent(goal.id, p.id, null, `Đã đặt “${detail.title}” hướng tới “${p.title}”.`)}
+            />
           )}
-
-          {goal && detail.options.parents.length > 0 && (
-            <label className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="text-ink-3">Thuộc mục tiêu {LEVEL_LABEL[PARENT_LEVEL[goal.level] ?? "year"].toLowerCase()}</span>
-              <NativeSelect
-                label="Thuộc mục tiêu"
-                value={goal.parentId ?? ""}
-                empty="Chưa nối"
-                options={detail.options.parents.map((p) => p.id)}
-                labels={Object.fromEntries(detail.options.parents.map((p) => [p.id, p.title]))}
-                onChange={(v) => {
-                  const before = goal.parentId;
-                  run(
-                    () => setGoalParentAction(goal.id, v || null),
-                    () => undoToast(v ? "Đã nối với mục tiêu cha." : "Đã bỏ nối mục tiêu cha.", () => run(() => setGoalParentAction(goal.id, before))),
-                  );
-                }}
-                className="max-w-full min-w-0 flex-1"
-              />
-            </label>
+          {goal?.parentId && detail.chain.length > 0 && (
+            <Remove disabled={pending} onClick={() => setParent(goal.id, null, goal.parentId, "Đã bỏ khỏi mục tiêu lớn hơn.")}>
+              Bỏ khỏi mục tiêu lớn hơn
+            </Remove>
           )}
-
-          {habit && <HabitStrip habit={habit} done={detail.habitDays ?? []} />}
 
           {detail.texts.map((t) => (
             <section key={t.label}>
@@ -243,7 +261,7 @@ export function ItemView({
               </p>
             </section>
           ))}
-          {day && detail.texts.length === 0 && <p className="text-muted-foreground">Ngày này chưa có nhật ký.</p>}
+          {day && detail.texts.length === 0 && <p className="text-muted-foreground">Bạn chưa viết gì cho ngày này.</p>}
 
           {detail.sections.map((s) => (
             <section key={s.title}>
@@ -266,11 +284,11 @@ export function ItemView({
           {goal && (
             <LinkPicker
               label="Thêm việc cho mục tiêu này"
-              placeholder="Tìm việc có sẵn hoặc gõ việc mới…"
+              placeholder="Gõ việc mới, hoặc tìm việc đã có…"
               empty="Gõ tên để tạo việc mới."
               options={detail.options.tasks}
               disabled={pending}
-              onPick={(t) => setTaskGoal(t.id, goal.id, null, `Đã nối “${t.title}” vào mục tiêu.`)}
+              onPick={(t) => setTaskGoal(t.id, goal.id, null, `Đã thêm “${t.title}” vào mục tiêu.`)}
               createLabel="Tạo việc"
               onCreate={(title) =>
                 run(async () => {
@@ -289,25 +307,13 @@ export function ItemView({
   );
 }
 
-/** Chuỗi cha, xa nhất ở trên, nối xuống tên mục bằng một sợi chỉ. Không có cha thì không vẽ gì. */
-function Chain({ rows }: { rows: LinkRow[] }) {
-  if (rows.length === 0) return null;
+/** Nút chữ để gỡ một mối nối; có Hoàn tác nên không hỏi lại. */
+function Remove({ disabled, onClick, children }: { disabled: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <ol aria-label="Thuộc về, từ gần tới xa" className="flex flex-col-reverse">
-      {rows.map((r) => (
-        <li key={r.ref} className="relative flex items-baseline gap-3 pb-2.5">
-          {/* nút + đoạn chỉ chạy xuống nút dưới */}
-          <span aria-hidden="true" className="relative w-[1.125rem] shrink-0 self-stretch">
-            <span className="absolute top-[9px] bottom-[-14px] left-1/2 w-[1.5px] -translate-x-1/2 bg-thread" />
-            <span className={`absolute top-1 left-1/2 size-2.5 -translate-x-1/2 rounded-full border-2 ${r.done ? "border-primary bg-primary" : "border-thread bg-raised"}`} />
-          </span>
-          <ItemLink to={r.ref} className="min-w-0 break-words">
-            {r.title}
-          </ItemLink>
-          {r.hint && <span className="shrink-0 text-xs text-ink-3">{r.hint}</span>}
-        </li>
-      ))}
-    </ol>
+    <Button variant="ghost" disabled={disabled} className="-mt-4 -ml-3 self-start px-3 text-muted-foreground" onClick={onClick}>
+      <XIcon aria-hidden="true" />
+      {children}
+    </Button>
   );
 }
 
@@ -326,13 +332,13 @@ function Row({
 }) {
   const id = parseRef(row.ref)?.id ?? "";
   const unlink = row.kind === "task" && onUnlink?.(id);
-  const title = `min-w-0 break-words ${done ? "text-muted-foreground" : ""}`;
+  const title = `block py-2 break-words max-md:py-2.5 ${done ? "text-muted-foreground" : ""}`;
   return (
-    <li className="group flex min-h-9 items-start gap-3 py-1.5 max-md:min-h-11">
+    <li className="-mx-2 flex min-h-10 items-start gap-3 rounded-lg px-2 hover:bg-surface-muted max-md:min-h-11">
       {row.kind === "task" ? (
-        <Checkbox checked={done} disabled={disabled} aria-label={`${done ? "Bỏ xong" : "Đánh dấu xong"}: ${row.title}`} onCheckedChange={() => onToggle(id, !done)} className="mt-0.5 size-[1.125rem] shrink-0" />
+        <Checkbox checked={done} disabled={disabled} aria-label={`${done ? "Bỏ xong" : "Đánh dấu xong"}: ${row.title}`} onCheckedChange={() => onToggle(id, !done)} className="mt-2 max-md:mt-2.5" />
       ) : (
-        <KindIcon kind={row.kind} className={`mt-0.5 ml-px ${done ? "text-primary" : ""}`} />
+        <KindIcon kind={row.kind} className="mx-1 mt-3 max-md:mt-3.5" />
       )}
       <span className="min-w-0 flex-1">
         {row.href ? (
@@ -344,19 +350,12 @@ function Row({
             {row.title}
           </ItemLink>
         )}
-        {row.snippet && <span className="mt-0.5 block text-[0.8125rem] text-pretty text-muted-foreground">{row.snippet}</span>}
+        {row.snippet && <span className="-mt-1.5 block pb-2 text-[0.8125rem] text-pretty text-muted-foreground">{row.snippet}</span>}
       </span>
-      {row.hint && <span className="mt-0.5 max-w-32 shrink-0 truncate text-xs text-ink-3">{row.hint}</span>}
+      {row.hint && <span className="mt-2.5 max-w-32 shrink-0 truncate text-[0.8125rem] text-ink-3 max-md:mt-3">{row.hint}</span>}
       {unlink && (
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          disabled={disabled}
-          aria-label={`Bỏ nối: ${row.title}`}
-          onClick={unlink}
-          className="text-ink-3 transition-opacity focus-visible:opacity-100 max-md:size-10 md:opacity-0 md:group-hover:opacity-100"
-        >
-          <UnlinkIcon />
+        <Button variant="ghost" size="icon" disabled={disabled} aria-label={`Bỏ khỏi mục tiêu: ${row.title}`} title="Bỏ khỏi mục tiêu" onClick={unlink} className="size-10 text-ink-3 max-md:size-11">
+          <XIcon aria-hidden="true" />
         </Button>
       )}
     </li>

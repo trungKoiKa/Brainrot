@@ -2,13 +2,14 @@
 
 import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { SearchIcon } from "lucide-react";
+import { SearchIcon, SettingsIcon } from "lucide-react";
 import { openPalette } from "@/components/links/command-palette";
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
-import { AppSidebar, isActive, NAV } from "./sidebar";
+import Link from "next/link";
+import { AppSidebar, isCurrent, NAV } from "./sidebar";
 
 // Trạng thái thu/mở nhớ trong cookie `sidebar_state` (SidebarProvider tự ghi).
 // Đọc ở trình duyệt; server coi như đang mở → người đã thu gọn thấy mở trong tích tắc rồi thu lại.
@@ -27,7 +28,6 @@ function setOpen(open: boolean) {
 export function AppShell({ account, children }: { account?: React.ReactNode; children: React.ReactNode }) {
   const open = useSyncExternalStore(subscribe, readOpen, () => true);
   const pathname = usePathname();
-  const current = NAV.find((n) => isActive(n.href, pathname));
 
   return (
     <TooltipProvider>
@@ -41,24 +41,42 @@ export function AppShell({ account, children }: { account?: React.ReactNode; chi
           >
             Bỏ qua, tới nội dung
           </a>
-          {/* Mobile: nút menu, tên trang, tìm. Desktop không có thanh trên vì tiêu đề trang đã nói rồi. */}
-          <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b border-line bg-background px-2 md:hidden">
-            <SidebarTrigger aria-label="Mở menu" className="size-10" />
-            <span className="flex-1 truncate text-[0.9375rem] font-semibold" lang={current ? "en" : undefined}>
-              {current?.label ?? (pathname.startsWith("/settings") ? "Cài đặt" : "Brainrot")}
-            </span>
+          {/* Mobile: tên web, tìm, cài đặt. Desktop không có thanh trên vì tiêu đề trang đã nói rồi. */}
+          <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b border-line bg-background pr-2 pl-4 md:hidden">
+            <Link href="/today" className="flex-1 font-heading font-semibold">
+              Brainrot
+            </Link>
             <Button variant="ghost" size="icon" className="size-10" aria-label="Tìm hoặc thêm" onClick={openPalette}>
               <SearchIcon />
+            </Button>
+            <Button variant="ghost" size="icon" className="size-10" aria-label="Cài đặt" nativeButton={false} render={<Link href="/settings" />}>
+              <SettingsIcon />
             </Button>
           </header>
           {/* Desktop đã thu thanh bên: chừa một nút để mở lại */}
           {!open && <SidebarTrigger aria-label="Mở thanh bên" title="Mở thanh bên (Ctrl B)" className="fixed top-3 left-3 z-20 text-muted-foreground max-md:hidden" />}
           {/* Một bề rộng nội dung cho mọi trang (rà soát A1 mục 10) */}
-          <main id="noi-dung" tabIndex={-1} className="w-full flex-1 px-4 pt-6 pb-16 outline-none md:px-10 md:pt-10">
-            <div className="mx-auto w-full max-w-7xl">{children}</div>
+          <main id="noi-dung" tabIndex={-1} className="w-full flex-1 px-4 pt-5 pb-28 outline-none md:px-10 md:pt-10 md:pb-16">
+            <div className="mx-auto w-full max-w-[67.5rem]">{children}</div>
           </main>
+          {/* Điện thoại: thanh dưới, đủ năm mục như thanh bên */}
+          <nav aria-label="Điều hướng chính" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+            <ul className="grid grid-cols-5">
+              {NAV.map((item) => {
+                const on = isCurrent(item, pathname);
+                return (
+                  <li key={item.href}>
+                    <Link href={item.href} aria-current={on ? "page" : undefined} className={`flex h-16 flex-col items-center justify-center gap-1 text-xs ${on ? "font-semibold text-primary" : "font-medium text-muted-foreground"}`}>
+                      <item.icon aria-hidden="true" className="size-6" />
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
           {/* closeButton: nút ✕ để tắt toast sớm, không phải chờ hết 8 giây (Trung yêu cầu 17/11/2026) */}
-          <Toaster position="bottom-center" containerAriaLabel="Thông báo" closeButton />
+          <Toaster position="bottom-center" containerAriaLabel="Thông báo" closeButton mobileOffset={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom))" }} />
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

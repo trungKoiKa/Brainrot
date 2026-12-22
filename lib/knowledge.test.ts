@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createNote, listKnowledge, updateNote } from "./db/knowledge";
+import type { Db } from "./db/client";
+import { DEFAULT_USER_ID } from "./db/schema";
+import { createTestDb } from "./db/test-db";
 import { NO_FIELD, cleanFieldName, cleanSourceUrl, filterNotes, noteDay, parseNote, sortNotes } from "./knowledge";
 
 const A = "11111111-1111-4111-8111-111111111111";
@@ -6,10 +10,10 @@ const B = "22222222-2222-4222-8222-222222222222";
 const form = (extra: Record<string, unknown> = {}) => ({ title: "YOLOv8 head", field: "", level: "", summary: "", source: "", learnedOn: "", related: "", ...extra });
 
 describe("parseNote", () => {
-  it("chỉ cần tên; mức hiểu mặc định Mới học; trường trống thành null", () => {
+  it("chỉ cần tên; không gửi mức hiểu thì không tự đặt; trường trống thành null", () => {
     expect(parseNote(form({ title: "  YOLOv8   head " }))).toEqual({
       ok: true,
-      data: { title: "YOLOv8 head", field: null, level: "Mới học", summary: "", source: null, learnedOn: null, related: [] },
+      data: { title: "YOLOv8 head", field: null, summary: "", source: null, learnedOn: null, related: [] },
     });
   });
 
@@ -63,11 +67,35 @@ describe("sortNotes / filterNotes", () => {
     expect(sortNotes(notes).map((n) => n.title)).toEqual(["MQTT QoS", "Chế độ ngủ ESP32", "Đọc paper YOLO"]);
   });
 
-  it("lọc theo lĩnh vực (kể cả 'không có'), mức hiểu, và tìm không dấu trong tên + tóm tắt", () => {
-    expect(filterNotes(notes, { field: "Nhúng", level: null, query: "" }).map((n) => n.title)).toEqual(["Chế độ ngủ ESP32"]);
-    expect(filterNotes(notes, { field: NO_FIELD, level: null, query: "" }).map((n) => n.title)).toEqual(["MQTT QoS"]);
-    expect(filterNotes(notes, { field: null, level: "Hiểu", query: "" })).toHaveLength(1);
-    expect(filterNotes(notes, { field: null, level: null, query: "doc" }).map((n) => n.title)).toEqual(["Đọc paper YOLO"]);
-    expect(filterNotes(notes, { field: null, level: null, query: "mat wi-fi" }).map((n) => n.title)).toEqual(["MQTT QoS"]);
+  it("lọc theo lĩnh vực (kể cả 'không có') và tìm không dấu trong tên + tóm tắt", () => {
+    expect(filterNotes(notes, { field: "Nhúng", query: "" }).map((n) => n.title)).toEqual(["Chế độ ngủ ESP32"]);
+    expect(filterNotes(notes, { field: NO_FIELD, query: "" }).map((n) => n.title)).toEqual(["MQTT QoS"]);
+    expect(filterNotes(notes, { field: null, query: "doc" }).map((n) => n.title)).toEqual(["Đọc paper YOLO"]);
+    expect(filterNotes(notes, { field: null, query: "mat wi-fi" }).map((n) => n.title)).toEqual(["MQTT QoS"]);
+  });
+});
+
+describe("sửa ghi chú khi form không còn ô mức hiểu", () => {
+  let db: Db;
+  let close: () => Promise<void>;
+  beforeAll(async () => {
+    ({ db, close } = await createTestDb());
+  }, 30_000);
+  afterAll(() => close());
+  const read = async (id: string) => (await listKnowledge(db, DEFAULT_USER_ID)).find((n) => n.id === id);
+
+  it("sửa tên không đổi mức hiểu", async () => {
+    const id = await createNote(db, DEFAULT_USER_ID, { title: "Cũ", field: null, level: "Áp dụng được", summary: "nội dung", source: null, learnedOn: "2026-12-01", related: [] });
+    // Đúng những gì form sửa gửi: không có `level`
+    const parsed = parseNote({ title: "Mới", field: "", summary: "nội dung", source: "", learnedOn: "2026-12-01", related: "" });
+    if (!parsed.ok) throw new Error(parsed.error);
+    await updateNote(db, DEFAULT_USER_ID, id, parsed.data);
+    expect(await read(id)).toMatchObject({ title: "Mới", level: "Áp dụng được", summary: "nội dung", learnedOn: "2026-12-01" });
+  });
+
+  it("ghi chú mới không gửi mức hiểu vẫn tạo được", async () => {
+    const parsed = parseNote({ title: "Vừa ghi", field: null, summary: null, source: null, learnedOn: null, related: null });
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(await read(await createNote(db, DEFAULT_USER_ID, parsed.data))).toMatchObject({ title: "Vừa ghi", level: "Mới học" });
   });
 });

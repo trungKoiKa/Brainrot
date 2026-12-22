@@ -7,9 +7,9 @@ import { KNOWLEDGE_LEVELS, MAX_FIELD_NAME, MAX_NOTE_TITLE, MAX_RELATED, cleanFie
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
 
-// Knowledge (SPEC.md mục 5.6). userId luôn lấy từ cookie trong runWrite(), không nhận từ client.
+// Ghi chú (SPEC.md mục 5.6). userId luôn lấy từ cookie trong runWrite(), không nhận từ client.
 
-export type NoteFormState = { ok?: boolean; error?: string; at?: number };
+export type NoteFormState = { ok?: boolean; error?: string; at?: number; /** Ghi chú vừa thêm */ id?: string };
 export type NoteResult = OkResult;
 export type FieldState = { ok?: boolean; message?: string };
 
@@ -18,16 +18,15 @@ const INVALID = { ok: false, error: BAD_REQUEST } as const;
 /** Lỗi đã biết từ lib/db/knowledge.ts → câu hiện cho người dùng */
 const NOTE_ERRORS = { "Không tìm thấy ghi chú": "Ghi chú này không còn nữa." };
 const FIELD_ERRORS = {
-  "Lĩnh vực còn ghi chú": "Lĩnh vực còn ghi chú, chuyển hoặc xoá ghi chú trước.",
-  "Đã có lĩnh vực tên này": "Đã có lĩnh vực tên này",
-  "Không tìm thấy lĩnh vực": "Không tìm thấy lĩnh vực",
+  "Lĩnh vực còn ghi chú": "Lĩnh vực này còn ghi chú. Chuyển hoặc xoá các ghi chú đó trước.",
+  "Đã có lĩnh vực tên này": "Đã có lĩnh vực tên này.",
+  "Không tìm thấy lĩnh vực": "Lĩnh vực này không còn nữa.",
 };
 
 const fromForm = (form: FormData) =>
   parseNote({
     title: form.get("title"),
     field: form.get("field"),
-    level: form.get("level"),
     summary: form.get("summary"),
     source: form.get("source"),
     learnedOn: form.get("learnedOn"),
@@ -39,13 +38,13 @@ export async function createNoteAction(_prev: NoteFormState, form: FormData): Pr
   const parsed = fromForm(form);
   if (!parsed.ok) return { ok: false, error: parsed.error };
   const r = await runWrite("createNote", (db, userId) => createNote(db, userId, parsed.data));
-  return r.ok ? { ok: true, at: Date.now() } : r;
+  return r.ok ? { ok: true, at: Date.now(), id: r.value } : r;
 }
 
 /** Tạo ghi chú nhanh từ một dòng "Học được" hoặc từ tên chưa có mục nào (SPEC.md mục 13). */
 export async function quickNoteAction(input: { title: string; summary?: string; learnedOn?: string | null }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   if (!(await isSignedIn())) return EXPIRED;
-  const parsed = parseNote({ title: input?.title, field: "", level: "", summary: input?.summary, source: "", learnedOn: input?.learnedOn, related: "" });
+  const parsed = parseNote({ title: input?.title, field: "", summary: input?.summary, source: "", learnedOn: input?.learnedOn, related: "" });
   if (!parsed.ok) return { ok: false, error: parsed.error };
   const r = await runWrite("quickNote", (db, userId) => createNote(db, userId, parsed.data));
   return r.ok ? { ok: true, id: r.value } : r;

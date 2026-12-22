@@ -8,8 +8,8 @@ export const LEGACY_EXERCISE = "Tập thể dục";
 
 export const MAX_HABIT_NAME = 60;
 
-// Ngưỡng màu giống chấm trạng thái Dashboard: ≥ 70% ổn, còn lại "cần để ý" (vàng, không phải lỗi) — DESIGN.md → Colors
-export const habitTone = (pct: number) => (pct >= 70 ? "var(--good)" : "var(--warning)");
+/** Gợi ý bấm nhanh khi chưa có thói quen nào. */
+export const SUGGESTED_HABITS = ["Uống đủ nước", "Đọc sách", LEGACY_EXERCISE, "Ngủ sớm"] as const;
 
 /** Các thói quen đã làm trong một ngày Daily Log: cột "Thói quen" + checkbox "Tập thể dục" cũ. */
 export function doneHabits(log: { habits: string[]; exercised: boolean }): string[] {
@@ -40,18 +40,57 @@ export function streaks(done: Set<string>, today: string): { current: number; be
   return { current, best };
 }
 
+// ---------- Ngày nào được tính vào mẫu số ----------
+// Cột from / to kiểu ngày. Dữ liệu cũ lưu ngày 1 của tháng = tính cả tháng; từ v3 lưu đúng ngày bắt đầu / ngày tạm dừng.
+// `isHabitActive` vẫn theo tháng: các ngày khác trong tháng đó vẫn tích bù được, chỉ là không bị tính là lỡ.
+
+const lastDayOf = (month: string) => daysOfMonth(month).at(-1)!;
+const isFirstOfMonth = (day: string) => day.endsWith("-01");
+
+/** Giá trị `to` khi tạm dừng vào ngày `today`. Ngày 1 của tháng nghĩa là "hết tháng đó", nên dừng đúng ngày 1 thì lùi một ngày. */
+export const pauseDay = (today: string) => (isFirstOfMonth(today) ? addDays(today, -1) : today);
+
+/** Đang tạm dừng: từ hôm nay không cần làm nữa. */
+export function isPaused(h: Habit, today: string): boolean {
+  if (h.to === null) return false;
+  return isFirstOfMonth(h.to) ? monthOf(h.to) < monthOf(today) : h.to <= today;
+}
+
+/**
+ * Khoảng ngày tính vào mẫu số. Đầu: ngày bắt đầu, lùi về ngày tích sớm nhất trong tháng đó nếu người dùng tích bù.
+ * Cuối: ngày trước hôm tạm dừng (hôm tạm dừng chỉ tính nếu đã làm), kéo tới ngày tích muộn nhất trong tháng đó.
+ */
+function countedSpan(h: Habit, done: ReadonlySet<string>): { start: string; end: string | null } {
+  let start = h.from;
+  let end = h.to === null ? null : isFirstOfMonth(h.to) ? lastDayOf(monthOf(h.to)) : addDays(h.to, -1);
+  for (const d of done) {
+    if (d < start && monthOf(d) === monthOf(h.from)) start = d;
+    if (h.to !== null && end !== null && d > end && monthOf(d) === monthOf(h.to)) end = d;
+  }
+  return { start, end };
+}
+
+/** Các ngày trong `days` được tính: đã qua, trong khoảng theo dõi; hôm nay chỉ tính khi đã làm (chưa hết ngày thì chưa phải lỡ). */
+function countedDays(h: Habit, done: ReadonlySet<string>, days: readonly string[], today: string): string[] {
+  const { start, end } = countedSpan(h, done);
+  return days.filter(
+    (d) => (d < today || (d === today && done.has(d))) && d >= start && (end === null || d <= end) && isHabitActive(h, monthOf(d)),
+  );
+}
+
+const doneDays = (h: Habit, doneByDay: Record<string, string[]>) => new Set(Object.keys(doneByDay).filter((d) => doneByDay[d].includes(h.name)));
+
 export type HabitRow = {
   habit: Habit;
+  /** Các ngày đã làm trong khoảng đang xem */
   done: Set<string>;
   count: number;
-  /** Số ngày đã qua trong khoảng mà thói quen được theo dõi (mẫu số của %). */
+  /** Số ngày được tính (mẫu số của %) */
   tracked: number;
   pct: number;
-  streak: number;
-  best: number;
 };
 
-/** Thói quen được theo dõi ở ít nhất một ngày trong `days`, theo thứ tự. */
+/** Thói quen được theo dõi ở ít nhất một tháng của `days`, theo thứ tự. */
 export function habitsForDays(habits: Habit[], days: string[]): Habit[] {
   const months = [...new Set(days.map(monthOf))];
   return habits
@@ -61,40 +100,60 @@ export function habitsForDays(habits: Habit[], days: string[]): Habit[] {
 
 /**
  * Số liệu thói quen cho một dãy ngày bất kỳ: tuần, tháng, quý, năm (SPEC.md mục 5.3).
- * % chia cho số ngày **đã qua** mà thói quen được theo dõi → đầu kỳ không bị thấp vô lý, tháng chưa theo dõi không bị
- * tính là bỏ. `doneByDay`: ngày → tên thói quen đã làm (đã gộp checkbox cũ bằng `doneHabits`).
+ * `doneByDay`: ngày → tên thói quen đã làm (đã gộp checkbox cũ bằng `doneHabits`); nên có cả tháng chứa ngày đầu tiên để
+ * biết người dùng có tích bù trước ngày bắt đầu không. Thói quen đã tạm dừng trước `days` thì không có hàng.
  */
-export function rangeStats(habits: Habit[], doneByDay: Record<string, string[]>, days: string[], today: string) {
-  const elapsedDays = days.filter((d) => d <= today);
-  const rows: HabitRow[] = habitsForDays(habits, days).map((habit) => {
-    const all = new Set(Object.keys(doneByDay).filter((d) => doneByDay[d].includes(habit.name)));
-    const tracked = elapsedDays.filter((d) => isHabitActive(habit, monthOf(d)));
-    const done = new Set(tracked.filter((d) => all.has(d)));
-    const { current, best } = streaks(all, today);
-    return {
-      habit,
-      done,
-      count: done.size,
-      tracked: tracked.length,
-      pct: tracked.length ? Math.round((done.size / tracked.length) * 100) : 0,
-      streak: current,
-      best,
-    };
+export function rangeStats(habits: Habit[], doneByDay: Record<string, string[]>, days: string[], today: string): HabitRow[] {
+  return habitsForDays(habits, days).flatMap((habit) => {
+    const all = doneDays(habit, doneByDay);
+    const { end } = countedSpan(habit, all);
+    if (end !== null && end < days[0]) return [];
+    const counted = countedDays(habit, all, days, today);
+    const done = new Set(counted.filter((d) => all.has(d)));
+    return [{ habit, done, count: done.size, tracked: counted.length, pct: counted.length ? Math.round((done.size / counted.length) * 100) : 0 }];
   });
-  const dayPct: Record<string, number | null> = Object.fromEntries(
-    days.map((d) => [
-      d,
-      d > today || rows.length === 0 ? null : Math.round((rows.filter((r) => r.done.has(d)).length / rows.length) * 100),
-    ]),
-  );
-  return { days, elapsed: elapsedDays.length, rows, dayPct };
 }
 
-export type HabitStats = ReturnType<typeof rangeStats>;
+/** Câu kết đầu trang Thói quen: "Tháng 12: đều nhất là Đọc sách, 18/22 ngày". Không có thói quen nào → null. */
+export function habitHeadline(label: string, rows: HabitRow[]): string | null {
+  if (rows.length === 0) return null;
+  // Thói quen mới 1/1 ngày không thắng thói quen 18/22: chỉ so những cái đã theo dõi từ nửa thời gian trở lên
+  const most = Math.max(...rows.map((r) => r.tracked));
+  const [best] = rows
+    .filter((r) => r.count > 0 && r.tracked * 2 >= most)
+    .sort((a, b) => b.count / b.tracked - a.count / a.tracked || b.count - a.count);
+  const top = best ?? rows.find((r) => r.count > 0);
+  if (!top) return `${label}: chưa tích ngày nào`;
+  // Mới một, hai ngày thì so sánh "đều nhất" chưa có nghĩa
+  if (rows.length > 1 && most < 3) return `${label}: đã tích ${rows.reduce((n, r) => n + r.count, 0)} lần`;
+  const score = `${top.count}/${top.tracked} ngày`;
+  return rows.length === 1 ? `${label}: ${top.habit.name} ${score}` : `${label}: đều nhất là ${top.habit.name}, ${score}`;
+}
 
-/** Bảng thói quen của một tháng "YYYY-MM". */
-export const monthStats = (habits: Habit[], doneByDay: Record<string, string[]>, month: string, today: string) =>
-  rangeStats(habits, doneByDay, daysOfMonth(month), today);
+/**
+ * Thói quen khác đã dùng tên này trong những tháng chồng lên khoảng [from, to]. Ngày đã làm được ghép theo tên trong từng
+ * tháng, nên hai thói quen trùng tên trùng tháng sẽ lẫn lịch sử của nhau.
+ */
+export function nameClash(habits: Habit[], name: string, span: { from: string; to: string | null }, exceptId?: string): Habit | undefined {
+  const key = name.toLowerCase();
+  return habits.find(
+    (h) =>
+      h.id !== exceptId &&
+      h.name.toLowerCase() === key &&
+      (span.to === null || monthOf(h.from) <= monthOf(span.to)) &&
+      (h.to === null || monthOf(h.to) >= monthOf(span.from)),
+  );
+}
+
+/** Đưa thói quen `id` vào chỗ của `targetId`; trả các số thứ tự cần ghi lại (đánh 1..n để không trùng số). */
+export function reorder(habits: Habit[], id: string, targetId: string): { id: string; order: number }[] {
+  const list = [...habits].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "vi"));
+  const from = list.findIndex((h) => h.id === id);
+  const to = list.findIndex((h) => h.id === targetId);
+  if (from === -1 || to === -1 || from === to) return [];
+  list.splice(to, 0, ...list.splice(from, 1));
+  return list.flatMap((h, i) => (h.order === i + 1 ? [] : [{ id: h.id, order: i + 1 }]));
+}
 
 /** Bật/tắt một thói quen trong danh sách của ngày, giữ thứ tự ổn định. */
 export function toggleHabit(list: string[], name: string, on: boolean): string[] {
@@ -103,16 +162,14 @@ export function toggleHabit(list: string[], name: string, on: boolean): string[]
 }
 
 /**
- * % một thói quen trong khoảng [start, end] tính tới hôm nay (SPEC.md mục 5.3): số ngày đã làm / số ngày đã qua mà thói
- * quen được theo dõi. Chưa có ngày nào được theo dõi (kỳ tương lai, thói quen chưa bắt đầu) → null.
+ * % một thói quen trong khoảng [start, end] tính tới hôm nay (SPEC.md mục 5.3), cùng quy tắc với `rangeStats`.
+ * Chưa có ngày nào được tính (kỳ tương lai, thói quen chưa bắt đầu, mới tạo hôm nay) → null.
  */
 export function habitPeriodPct(habit: Habit, doneByDay: Record<string, string[]>, start: string, end: string, today: string) {
-  let tracked = 0;
-  let count = 0;
-  for (let d = start; d <= end && d <= today; d = addDays(d, 1)) {
-    if (!isHabitActive(habit, monthOf(d))) continue;
-    tracked++;
-    if (doneByDay[d]?.includes(habit.name)) count++;
-  }
-  return tracked ? { pct: Math.round((count / tracked) * 100), count, tracked } : null;
+  const days: string[] = [];
+  for (let d = start; d <= end && d <= today; d = addDays(d, 1)) days.push(d);
+  const all = doneDays(habit, doneByDay);
+  const counted = countedDays(habit, all, days, today);
+  const count = counted.filter((d) => all.has(d)).length;
+  return counted.length ? { pct: Math.round((count / counted.length) * 100), count, tracked: counted.length } : null;
 }

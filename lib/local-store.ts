@@ -20,21 +20,3 @@ export function writeJson(key: string, value: unknown) {
     // bị chặn → chỉ nhớ trong phiên
   }
 }
-
-/** Đọc một lựa chọn đã lưu, chỉ nhận giá trị nằm trong `allowed`. */
-export function readChoice<T>(key: string, allowed: readonly T[], fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return allowed.find((a) => String(a) === raw) ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-export function writeChoice(key: string, value: string | number) {
-  try {
-    localStorage.setItem(key, String(value));
-  } catch {
-    // bị chặn → chỉ nhớ trong phiên
-  }
-}

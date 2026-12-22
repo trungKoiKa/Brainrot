@@ -7,7 +7,7 @@ import { MAX_TEXT } from "@/lib/quick-capture";
 import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
 import type { Idea } from "@/lib/types";
 
-// Hộp ý tưởng ở Journal (SPEC.md mục 13.3). userId luôn lấy từ cookie trong runWrite().
+// Ý tưởng ở trang Ghi chép (SPEC.md mục 13.3). userId luôn lấy từ cookie trong runWrite().
 
 const EXPIRED = { ok: false, error: SESSION_EXPIRED } as const;
 const INVALID = { ok: false, error: BAD_REQUEST } as const;

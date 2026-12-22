@@ -3,8 +3,9 @@
 import { GOAL_TYPES, MAX_GOAL_TITLE, type GoalType } from "@/lib/goals";
 import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-db";
 import { BAD_PARENT, carryOverGoals, createGoal, setGoalParent, setTaskGoal, trashGoal, updateGoal, type GoalPatch } from "@/lib/db/goals";
+import { workdayVN } from "@/lib/date";
 import { isId } from "@/lib/ids";
-import { LEVELS, parsePeriod, shiftPeriod, type Level } from "@/lib/period";
+import { LEVELS, parsePeriod, periodOf as periodAt, shiftPeriod, type Level } from "@/lib/period";
 import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
 
 export type GoalResult = OkResult;
@@ -104,4 +105,24 @@ export async function linkTaskAction(taskId: string, goalId: string | null): Pro
   if (!(await isSignedIn())) return EXPIRED;
   if (!isId(taskId) || (goalId !== null && !isId(goalId))) return INVALID;
   return okOnly(await runWrite("setTaskGoal", (db, userId) => setTaskGoal(db, userId, taskId, goalId)));
+}
+
+/** Đặt mục tiêu tuần này rồi gắn việc `taskId` vào, ngay từ dòng việc. Gắn không được thì bỏ mục tiêu vừa đặt. */
+export async function createGoalForTaskAction(taskId: string, rawTitle: string): Promise<CreateGoalResult> {
+  if (!(await isSignedIn())) return EXPIRED;
+  if (!isId(taskId)) return INVALID;
+  const title = cleanTitle(rawTitle);
+  if (typeof title !== "string") return { ok: false, ...title };
+  const week = periodAt("week", workdayVN());
+  const r = await runWrite("createGoalForTask", async (db, userId) => {
+    const id = await createGoal(db, userId, week.level, week.start, title, "Thường");
+    try {
+      await setTaskGoal(db, userId, taskId, id);
+    } catch (e) {
+      await trashGoal(db, userId, id, true);
+      throw e;
+    }
+    return id;
+  });
+  return r.ok ? { ok: true, id: r.value } : r;
 }

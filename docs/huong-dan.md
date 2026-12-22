@@ -1,153 +1,77 @@
 # Hướng dẫn sử dụng Brainrot
 
-> Áp dụng cho **v2** (22/12/2026). Production: <https://brainrot-blue.vercel.app> (đăng nhập email + mật khẩu).
+> Áp dụng cho **v3** (22/12/2026). Mở web: <https://brainrot-blue.vercel.app> (đăng nhập email + mật khẩu).
 > Cài đặt, biến môi trường, database: xem [`README.md`](../README.md). Phạm vi và hành vi sản phẩm: [`SPEC.md`](../SPEC.md).
-> Sơ đồ là ảnh PNG; nguồn mermaid để sửa nằm cạnh ảnh trong [`images/huong-dan/`](images/huong-dan/) (`*.mmd`).
 
 ## 1. Ý tưởng chính
 
-**Mọi việc chỉ nằm ở một chỗ: bảng Tasks.** Thêm hay sửa việc ở trang khác cũng là ghi vào đúng bảng đó.
+**Mục tiêu → Việc → Ngày.** Bạn đặt một mục tiêu, thêm những việc giúp mình tới đó, rồi mỗi ngày làm vài việc. Thói quen là những
+việc nhỏ lặp lại hằng ngày.
 
-**Mọi thứ nối với nhau:** bấm tên một việc, mục tiêu, ghi chú, thói quen hay ngày ở bất kỳ trang nào để mở **ngăn chi tiết**
-bên phải, trong đó có mọi mục liên quan để bấm đi tiếp (nút Back quay lại).
+**Vầng trăng** cho biết đã đi được bao nhiêu: càng làm nhiều, trăng càng tròn. **Màu xanh** là chỗ bấm được, **vàng** là đã làm
+xong, **đỏ** là trễ hoặc hết hạn hôm nay.
 
-| Trang | Câu hỏi nó trả lời | Ghi gì vào database |
-|---|---|---|
-| **Tasks** | Tôi có những việc gì? | Tạo / sửa / xoá task |
-| **Today** | Hôm nay làm gì? | Tích xong, đặt Ngày làm, tích thói quen, Daily Log, ý tưởng |
-| **Goal** | Tôi đang hướng tới điều gì? | Mục tiêu, Nhìn lại, châm ngôn, thói quen, dời Ngày làm |
-| **Journal** | Mấy ngày qua ra sao? | Daily Log của ngày cũ, ý tưởng (chuyển thành việc / ghi chú) |
-| **Dashboard** | Tôi đang làm tốt không? | Không ghi gì (chỉ đọc) |
-| **Knowledge** | Tôi đã học được gì? | Ghi chú kiến thức, liên kết giữa các ghi chú |
-| **Brain** | Mọi thứ nối với nhau thế nào? | Không ghi gì (chỉ xem graph) |
+| Mục | Mở khi nào |
+|---|---|
+| **Hôm nay** | Mỗi sáng: xem hôm nay làm gì, tích việc và thói quen |
+| **Việc** | Có việc mới, hoặc muốn xếp việc cho cả tuần |
+| **Thói quen** | Muốn biết mình có đều không, theo tuần, tháng, quý, năm |
+| **Mục tiêu** | Đầu tuần, đầu tháng: đặt điều muốn đạt được |
+| **Ghi chép** | Viết nhật ký, ghi lại điều vừa học hoặc vừa nghĩ ra |
 
-Ba sợi dây nối các phần với nhau:
+Trên máy tính năm mục này ở bên trái, trên điện thoại ở cạnh dưới. Bấm tên bất kỳ thứ gì để mở **ngăn chi tiết**: xem, sửa, xoá, và
+thấy nó liên quan tới những gì.
 
-![Ba sợi dây: Thói quen → Goal → Task → Ngày; Daily Log ghi chú ngày](images/huong-dan/ba-soi-day.png)
+## 2. Cách dùng
 
-Hai ngày của một task — đừng nhầm:
+### 2.1 Lần đầu mở
 
-- **Deadline** — ngày **phải xong**. Dùng cho cảnh báo quá hạn, thẻ "Sắp đến hạn", "Deadline 14 ngày tới".
-- **Ngày làm** — ngày **định làm**. Dùng để xếp việc vào Today và 7 thẻ ngày. Đổi thoải mái, không ảnh hưởng Deadline.
+Web hỏi ba câu, câu nào cũng bỏ qua được: hôm nay cần làm gì, muốn giữ thói quen nào, tuần này muốn đạt điều gì. Trả lời xong là
+trang Hôm nay đã có sẵn việc, thói quen và mục tiêu của bạn.
 
-## 2. Nhịp dùng hằng ngày / tuần / tháng
+### 2.2 Mỗi sáng: Hôm nay
 
-![Nhịp dùng: Tasks → sáng Today → tối Ghi nhanh → hôm sau; hết tuần Goal Tuần; hết tháng Goal Tháng](images/huong-dan/nhip-dung.png)
+1. Gõ việc vào ô "Thêm việc cho hôm nay", bấm Enter.
+2. Làm xong việc nào thì bấm vòng tròn bên cạnh. Bấm nhầm thì có nút **Hoàn tác** trong 8 giây.
+3. Bấm **+ Mục tiêu** dưới tên việc để cho biết việc đó giúp mục tiêu nào. Chưa có mục tiêu thì gõ tên để tạo luôn.
+4. **Thói quen hôm nay**: bấm vòng tròn của ngày nào là tích ngày đó, quên hôm qua vẫn tích bù được.
+5. Có từ bốn việc trở lên thì có ngôi sao để chọn tối đa ba việc quan trọng, chúng lên đầu danh sách.
 
-### 2.1 Có việc mới → Tasks
+Việc hôm qua chưa làm tự nằm lại trong danh sách, ghi "từ hôm qua". Ngày mới tính từ 4 giờ sáng.
 
-1. Gõ tên việc ở ô "Thêm việc mới…".
-2. Chọn **Dự án** và **Ưu tiên** (Cao / Vừa / Thấp).
-3. Chọn **Deadline** nếu có hạn thật; chọn **Ngày làm** nếu đã biết sẽ làm hôm nào (không chắc thì để trống).
-4. Bấm **Thêm** → task được tạo với Trạng thái "Chưa làm".
-5. Muốn gắn vào mục tiêu: bấm chấm tròn rỗng cuối dòng rồi chọn. Chỉ hiện mục tiêu Tháng/Tuần hiện tại chưa xong. Gắn rồi thì
-   tên mục tiêu hiện ngay dưới tên việc.
+### 2.3 Buổi tối
 
-Ở trang bất kỳ, bấm **Ctrl+K**, gõ tên rồi chọn "Thêm việc" là xong, không cần mở Tasks.
+Từ 18 giờ, Hôm nay có thêm khối **Cuối ngày**: viết vài dòng về hôm nay và chọn việc cho ngày mai.
 
-### 2.2 Buổi sáng → Today
+### 2.4 Thói quen
 
-Khối **"Việc hôm nay"** gom mọi việc của hôm nay vào một danh sách, theo thứ tự:
+- **Tuần**: bảy vòng tròn, bấm để tích. **Tháng**: lịch cả tháng, chạm một ngày để tích.
+- **Quý** và **Năm**: mỗi tháng một vầng trăng kèm số ngày, nhìn là biết tháng nào đều. Bấm một trăng để mở tháng đó.
+- Phần trăm chỉ tính từ ngày bạn tạo thói quen; hôm nay chưa tích thì chưa bị tính là lỡ.
+- Nút **⋯**: đổi tên, sắp thứ tự, **tạm dừng** (giữ các ngày đã tích) hoặc **xoá** (mất cả ngày đã tích, có Hoàn tác).
 
-1. **Việc chính** (có ☆): tối đa 3 việc giúp mình tiến gần hơn 1% hôm nay. Bấm **☆** ở một dòng để chọn, bấm lại để bỏ; đủ 3 thì
-   ☆ mờ. Sang ngày mới, việc chưa xong mất sao và nằm ở nhóm trễ để chọn lại.
-2. **Trễ lịch** (Ngày làm đã qua mà chưa xong) và **hạn hôm nay** chưa xếp: có nút **"Làm hôm nay"**.
-3. Các việc còn lại có **Ngày làm = hôm nay**.
-4. Chưa xếp gì cả → gợi ý vài việc ưu tiên cao nhất.
+### 2.5 Mục tiêu
 
-Trên màn rộng, cột **Tuần này** bên phải là mục tiêu tuần; **sợi chỉ** nối từng việc với mục tiêu nó phục vụ. Việc chưa nối có chấm
-rỗng, bấm để chọn mục tiêu. Mục tiêu chưa có việc hôm nay có nút **"+ việc"**.
+- Chọn Tuần, Tháng, Quý hoặc Năm, gõ mục tiêu vào ô trên cùng. Một đến ba mục tiêu là đủ.
+- Dưới mỗi mục tiêu bấm **Thêm việc** để gắn những việc giúp mình tới đó.
+- Mục tiêu lớn chia được xuống nhỏ hơn: năm → quý → tháng → tuần.
+- Nút **⋯** cho gắn một thói quen: giữ được từ 80% số ngày (đổi được) thì mục tiêu tự xong.
+- Hết tuần còn mục tiêu chưa xong thì chuyển sang tuần sau bằng một nút. **Nhìn lại** để viết vài dòng về tuần đó.
 
-Thao tác:
+### 2.6 Việc
 
-- Tích ô vuông → Trạng thái = **Xong**, Ngày xong = hôm nay. Task gạch ngang tới lần tải lại.
-- **Thói quen 7 ngày**: bấm vòng tròn của ngày nào là tích ngày đó, bấm lại để bỏ; vòng cam là hôm nay. Thêm thói quen mới ở
-  "Thêm, sửa thói quen" ngay bên dưới. Bấm **tuần / tháng / quý / năm** để xem lâu dài: % ngày làm được, chuỗi dài nhất, và ở
-  Quý / Năm là % của từng tháng.
+- Dưới ô thêm chọn ngày làm: Hôm nay, Mai, Chọn ngày, hoặc Để sau. **Hạn chót** (ngày phải xong) và dự án đặt trong **⋯ → Sửa**.
+- **Theo tuần** xếp việc vào bảy ngày, dời việc sang ngày khác được.
 
-Các phần khác chỉ để xem: dòng đếm ngược dưới lời chào và thẻ **Hạn · 14 ngày** (không lặp việc đã nằm trong danh sách hôm nay).
-Thẻ **Kiến thức mới** liệt kê 5 ghi chú mới nhất (bấm tên mở ghi chú đó). Next up (Google Calendar) không có trong sản phẩm.
+### 2.7 Ghi chép
 
-### 2.3 Buổi tối → Today, Ghi nhanh và Cuối ngày
+- **Nhật ký**: vài dòng về mỗi ngày, đọc lại kèm việc đã xong và thói quen đã làm hôm đó.
+- **Ghi chú**: điều vừa học hoặc muốn nhớ. Bấm vào để viết thêm, dán link nguồn, nối với ghi chú khác.
+- **Ý tưởng**: ghi nhanh một dòng, lúc rảnh chuyển thành việc hoặc ghi chú.
 
-1. **Ý tưởng**: gõ một dòng → Lưu → nằm chờ ở **Journal → Hộp ý tưởng**, lúc rảnh bấm "Thành việc" hoặc "Thành ghi chú".
-2. **Daily Log hôm nay**: ghi Xong / Chưa xong / Học được → Lưu (đã có thì Cập nhật, mỗi ngày một bản ghi).
-   Bấm **Nối với…** (hoặc gõ `[[`) để nhắc tới một việc, mục tiêu hay ghi chú: chữ đó thành liên kết hai chiều.
-3. **Ngày mai làm**: tích những task định làm ngày mai → đặt Ngày làm = ngày mai. Bỏ tích = bỏ lịch.
-   Danh sách gồm task đã xếp ngày mai + task chưa xếp lịch (ưu tiên cao trước).
-   Bấm **☆** cạnh tối đa 3 việc để chúng là **việc chính** của ngày mai.
-4. Sáng hôm sau các task đó tự lên "Việc hôm nay"; việc nào không làm kịp sẽ thành **trễ lịch**.
+### 2.8 Tìm và thêm nhanh
 
-### 2.4 Chủ nhật → Goal, chế độ Tuần
-
-1. Bấm **Goal** trên sidebar → chọn **Tuần** (‹ › để đổi tuần, "Hôm nay" để về tuần hiện tại).
-2. **Mục tiêu tuần**: thêm 1–3 mục tiêu **Ưu tiên** cho tuần tới (quá 3 có nhắc nhẹ), còn lại để **Thường**.
-   Ô **"Thuộc mục tiêu tháng"** cho biết mục tiêu tuần này phục vụ mục tiêu tháng nào (hiện dòng "↑" bên dưới;
-   đổi ở menu "⋯" → "Đổi mục tiêu tháng").
-3. **7 ngày trong tuần**: mỗi cột là một ngày, gồm:
-   - task có **Ngày làm** ngày đó, task **đã xong** ngày đó, task có **Deadline** ngày đó (nhãn đỏ "hạn");
-   - ghi chú Xong / Chưa xong của Daily Log ngày đó;
-   - % ngày = task xong / tổng (ngày chưa tới hiện "0/n" thay vì % đỏ).
-   Việc cần đổi ngày → menu **"Dời sang…"** chọn ngày khác hoặc "Bỏ lịch". Tích xong cũng được ngay tại đó.
-4. **Nhìn lại tuần**: 4 câu (làm tốt · bài học · biết ơn · 3 điều tập trung tuần sau) → Lưu.
-   Câu 4 sẽ hiện ở đầu khối mục tiêu tuần sau ("Kỳ trước bạn định tập trung: …").
-
-Trên điện thoại 7 cột thành danh sách dọc, ngày hôm nay mở sẵn; bấm tên ngày để mở / đóng.
-
-### 2.5 Đầu / cuối tháng → Goal, chế độ Tháng
-
-1. **Mục tiêu tháng**: thêm như mục tiêu tuần. Menu "⋯" trên dòng mục tiêu để **gắn thói quen + ngưỡng %**
-   (mặc định 80%) → mục tiêu **tự xong** khi % ngày làm thói quen trong tháng đạt ngưỡng.
-2. **Chia xuống tuần**: dưới mỗi mục tiêu tháng bấm **"+ Chia cho tuần"**, chọn tuần và gõ việc cần làm tuần đó →
-   thành mục tiêu tuần con. Dòng "x/y mục tiêu tuần xong" cho thấy tiến độ; mục tiêu tháng vẫn tự tích khi xong.
-3. **Các tuần**: số mục tiêu xong của từng tuần trong tháng; bấm để mở tuần đó.
-4. **Thói quen**: chuỗi hạt cả tháng (tích được cho hôm nay và ngày đã qua), ngày liền nhau dính thành một hạt dài;
-   **Thêm, sửa thói quen** để thêm, đổi thứ tự, ngừng từ tháng sau (lịch sử cũ giữ nguyên).
-5. Cuối tháng: **Nhìn lại tháng**.
-
-### 2.6 Đầu quý / năm → Goal, chế độ Quý và Năm
-
-- **Quý** và **Năm**: mục tiêu của kỳ, mỗi mục tiêu chia xuống cấp dưới bằng "+ Chia cho tháng / quý", kèm tiến độ các kỳ con.
-- **Năm** có khối "Đường tới mục tiêu" vẽ cả chuỗi từ năm xuống tuần, và **châm ngôn năm** (ô đầu tiên của Nhìn lại năm),
-  hiện ở đầu trang Goal và dưới tiêu đề Dashboard.
-- Đổi cấp giữ ngữ cảnh: đang xem tháng 10 bấm **Năm** → ra năm của tháng 10.
-
-### 2.7 Xem tổng thể → Dashboard
-
-- Trên cùng là một câu kết luận về tuần này kèm link để sửa đúng chỗ đang yếu, rồi các số chính: việc chưa xong, việc xong
-  trong kỳ, việc xếp cho tuần này đã xong, số ngày tới hạn.
-- Chọn kỳ **7 / 30 / 90 ngày**; xem thử bằng **dữ liệu mẫu** khi dữ liệu thật còn ít.
-- **Task theo dự án** (bấm cột → Tasks lọc dự án đó), **Mục tiêu tháng này**, **Sắp đến hạn** (14 ngày),
-  **Nhịp làm & học** (việc xong và ghi chú mới mỗi tuần, 12 tuần), **Nhịp hằng ngày**, **Thói quen**.
-- Khối nào chưa có dữ liệu thì gom vào khung **"Chưa đủ dữ liệu"** cuối trang kèm link tới chỗ thêm
-  (không tự lấp bằng dữ liệu mẫu). Chế độ Mẫu có một dải thông báo đầu trang và nút "Về dữ liệu của tôi".
-
-### 2.8 Học được gì → Knowledge
-
-1. Lần đầu: vào **Cài đặt → Lĩnh vực**, thêm vài lĩnh vực (vd. Computer Vision, Nhúng, Đồ án). 4 lĩnh vực đầu có màu riêng.
-2. Ở **Knowledge**, gõ tên điều vừa học, chọn **Lĩnh vực** và **Mức hiểu** (Mới học / Hiểu / Áp dụng được) → **Thêm**.
-3. Bấm **✎** trên ghi chú để thêm **Tóm tắt**, **Nguồn** (link http/https), **Ngày học** và **Liên quan tới**: gõ tìm
-   (không cần dấu) rồi chọn ghi chú khác; liên kết là hai chiều.
-4. Lọc theo Lĩnh vực / Mức hiểu (nằm trên URL, gửi link là giữ bộ lọc), ô **Tìm** khớp tên và tóm tắt.
-5. Xoá ghi chú có nút **Hoàn tác** 8 giây (khôi phục cả liên kết).
-
-5 ghi chú mới nhất hiện ở thẻ **Kiến thức mới** trên Today; số ghi chú mỗi tuần hiện ở **Nhịp làm & học** trên Dashboard.
-
-### 2.9 Nhìn toàn cảnh → Brain
-
-- Graph 3D: mỗi **Lĩnh vực** và **Dự án** là một cụm có tên; ghi chú nối về lĩnh vực, việc chưa xong nối về dự án, các ghi
-  chú "liên quan tới" nhau nối bằng sợi cong có hạt chạy. Lĩnh vực là nhân đặc, Dự án là nhân rỗng có khung lưới.
-- Kéo để xoay, cuộn để zoom; bấm chip ở chân khung hoặc bấm cụm để bay tới.
-- Phím **/** mở ô tìm (không cần dấu) → Enter để bay tới và làm nổi node cùng các node nối trực tiếp; Esc để bỏ.
-- Có cả mục tiêu và thói quen; sợi màu cam là liên kết bạn tự tạo. Nút "n mục chưa nối" liệt kê những mục còn đứng một mình.
-- Bấm một mục mở ngăn chi tiết của nó.
-- Khung Brain luôn nền tối ở cả hai theme để các neuron phát sáng rõ.
-
-### 2.10 Nhìn lại mấy ngày qua → Journal
-
-- Mỗi ngày một dòng: bạn đã viết gì, và sợi chỉ nối ngày đó với việc đã xong, ghi chú đã học, thói quen đã làm.
-- Quên ghi hôm qua thì bấm "Ghi nhật ký ngày này" ở đúng ngày đó. Dòng "Học được" bấm **Tạo ghi chú** là thành ghi chú Knowledge.
-- **Hộp ý tưởng** ở đầu trang: chuyển thành việc, thành ghi chú, hoặc xoá; đều có Hoàn tác.
+**Ctrl+K** (hoặc nút kính lúp trên điện thoại): tìm mọi thứ không cần gõ dấu, hoặc gõ tên rồi chọn "Thêm việc".
 
 ## 3. Luồng dữ liệu bên trong
 
@@ -170,41 +94,35 @@ về như cũ và báo lỗi.
 | ☆ "3 việc" | `setTopAction` | Tasks: top_on (+ Ngày làm), tối đa 3 việc / ngày |
 | Chia mục tiêu xuống · Đổi mục tiêu cha | `createGoalAction` / `setGoalParentAction` | Goals: parent_id (mục tiêu một cấp trên) |
 | Tích thói quen | `toggleHabitDayAction` | habit_days: đúng một thói quen của một ngày |
-| Daily Log | `saveDailyLogAction` | Daily Log hôm nay hoặc ngày đã qua: Xong · Chưa xong · Học được |
+| Nhật ký | `saveDailyLogAction` | daily_logs: một bản ghi mỗi ngày |
 | Ý tưởng | `addIdeaAction` / `convertIdeaAction` / `deleteIdeaAction` | Ideas: thêm; chuyển thành Tasks / knowledge; xoá |
 | Đổi tên một mục | (kèm thao tác đổi tên) | Các chỗ nhắc `[[tên cũ]]` đổi theo nếu tên đó không trùng mục khác |
 | Mục tiêu | `createGoalAction` / `updateGoalAction` / `trashGoalAction` | Goals (xóa mềm, hoàn tác trong 8 giây) |
 | Nhìn lại / châm ngôn | `saveReflectionAction` | Reflections: 1 bản ghi / kỳ (có thì cập nhật) |
-| Thêm / ngừng / đổi thứ tự thói quen | `addHabitAction` / `stopHabitAction` / `moveHabitAction` | Habits |
+| Thêm / đổi tên / tạm dừng / sắp thứ tự / xoá thói quen | `addHabitAction` / `renameHabitAction` / `setHabitEndAction` / `reorderHabitAction` / `deleteHabitAction` | Habits |
 | Ghi chú kiến thức | `createNoteAction` / `updateNoteAction` / `deleteNoteAction` / `restoreNoteAction` | knowledge, knowledge_links |
 | Lĩnh vực | `createFieldAction` / `renameFieldAction` / `deleteFieldAction` | fields |
 
 ### 3.3 Mục tiêu "tự xong"
 
-Một mục tiêu được tính là xong khi **một trong ba**:
-
-1. Bạn **tích tay**;
-2. Có gắn thói quen và **% ngày làm thói quen trong kỳ ≥ ngưỡng** (tính trên số ngày đã qua của kỳ);
-3. Có task gắn (ô Goal khi sửa task) và **tất cả task đó đã Xong**.
-
-Trường hợp 2–3 hiện chip xanh "tự xong" và chip tiến độ (vd. "Tập thể dục 72% / 80%", "2/3 task"); không ghi gì vào
-database — chỉ tính lúc hiển thị.
+Một mục tiêu được tính là xong khi **một trong ba**: bạn tích tay; thói quen gắn kèm đạt ngưỡng % (chưa hết tuần, tháng thì phải làm đủ số ngày
+của cả tuần, tháng đó); mọi việc gắn kèm đã xong. Hai cách
+sau chỉ tính lúc hiển thị, không ghi vào database.
 
 ## 4. Câu hỏi thường gặp
 
 | Hỏi | Đáp |
 |---|---|
-| Không đặt Ngày làm thì task ở đâu? | Ở Tasks; lên Today khi Deadline là hôm nay hoặc khi được gợi ý lúc chưa xếp việc nào. |
-| Xóa task thế nào? | Ở Tasks, bấm icon thùng rác cuối dòng (hoặc bấm tên việc rồi bấm Xoá trong ngăn chi tiết): việc biến mất ngay, có thông báo nhỏ với nút **Hoàn tác** 8 giây ở cuối màn hình (rê chuột vào thì dừng đếm; xoá nhiều việc liên tiếp thì mỗi việc một thông báo). |
-| Tích nhầm ở Today? | Việc vừa tích vẫn ở nguyên chỗ, gạch ngang: bấm lại ô tích hoặc nút **Hoàn tác** trên thông báo để mở lại. |
-| Planner đâu rồi? | Bỏ từ v0.5; `/planner` tự chuyển sang Goal → Tuần. Xếp việc theo ngày bằng **Ngày làm**. |
-| Đổi máy / điện thoại có mất dữ liệu không? | Không — mọi dữ liệu nằm trong database (Neon), theo tài khoản. Chỉ lựa chọn giao diện (sáng/tối, Thật/Mẫu, kỳ) lưu theo trình duyệt. |
+| Việc để "Để sau" thì ở đâu? | Ở mục Việc. Tới hạn chót thì tự hiện ở Hôm nay. |
+| Dashboard và Brain đâu rồi? | Bỏ từ v3 vì chỉ để xem, không giúp làm việc. Dữ liệu còn nguyên; link cũ tự chuyển trang. |
+| Mức ưu tiên, mức hiểu cũ đâu? | Không hiện nữa nhưng vẫn được giữ trong database. |
+| Đổi máy có mất dữ liệu không? | Không, dữ liệu theo tài khoản. Chỉ lựa chọn sáng / tối lưu theo trình duyệt. |
 
 ## 5. Cài đặt và tài khoản
 
-- **Cài đặt** (mục cuối sidebar): tên hiển thị, hạn cần đếm ngược + tên của hạn, **dự án** của riêng bạn (thêm / đổi tên /
+- **Cài đặt** (chân thanh bên; trên điện thoại là nút góc phải trên): tên hiển thị, ngày cần đếm ngược + tên của ngày đó, **dự án** của riêng bạn (thêm / đổi tên /
   xóa khi không còn việc), **lĩnh vực** (tương tự, xóa khi không còn ghi chú), đổi mật khẩu, xóa tài khoản (xóa **toàn bộ** dữ liệu, không hoàn tác).
-- **Đăng xuất**: nút ở chân sidebar.
+- **Đăng xuất**: ở chân thanh bên và trong Cài đặt.
 - Sai mật khẩu **5 lần** trong 15 phút thì email đó bị khóa tạm 15 phút.
 
 ### Dành cho Trung: tạo tài khoản cho một bạn

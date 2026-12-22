@@ -1,4 +1,4 @@
-// Journal (SPEC.md mục 13.3): gom Daily Log, việc xong, thói quen và ghi chú theo ngày. Hàm thuần.
+// Nhật ký (SPEC.md mục 13.3): gom nhật ký, việc xong, thói quen và ghi chú theo ngày. Hàm thuần.
 import { addDays, weekdayShort } from "./date";
 import { doneHabits, isHabitActive } from "./habits";
 import { MAX_NOTE_TITLE, noteDay } from "./knowledge";
@@ -102,6 +102,17 @@ export function learnedLines(learned: string, notes: Record<string, string>) {
 
 const WEEKDAY: Record<string, string> = { T2: "Thứ Hai", T3: "Thứ Ba", T4: "Thứ Tư", T5: "Thứ Năm", T6: "Thứ Sáu", T7: "Thứ Bảy", CN: "Chủ nhật" };
 
+/** "Thứ Hai" … "Chủ nhật" */
+export const weekdayName = (day: string) => WEEKDAY[weekdayShort(day)];
+
 /** "Hôm nay", "Hôm qua" hoặc tên thứ. */
 export const dayName = (day: string, today: string) =>
-  day === today ? "Hôm nay" : day === addDays(today, -1) ? "Hôm qua" : WEEKDAY[weekdayShort(day)];
+  day === today ? "Hôm nay" : day === addDays(today, -1) ? "Hôm qua" : weekdayName(day);
+
+/** "Xong 3 việc, 2 thói quen, 1 ghi chú"; ngày không có gì thì chuỗi rỗng. */
+export function daySummary(items: readonly Pick<DayItem, "kind">[]): string {
+  const n = (kind: DayItem["kind"]) => items.filter((i) => i.kind === kind).length;
+  const [tasks, habits, notes] = [n("task"), n("habit"), n("note")];
+  const text = [tasks && `xong ${tasks} việc`, habits && `${habits} thói quen`, notes && `${notes} ghi chú`].filter(Boolean).join(", ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

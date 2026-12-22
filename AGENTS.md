@@ -41,9 +41,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Đọc `SPEC.md` trước khi làm bất cứ việc gì. SPEC là nguồn sự thật **duy nhất** về phạm vi; không tự thêm tính năng ngoài SPEC.
 
-> **Trạng thái (22/12/2026):** **v2 "Sợi chỉ" chạy production** (https://brainrot-blue.vercel.app): Today, Tasks, Goal, Journal,
-> Knowledge, Brain, Dashboard, Cài đặt, ngăn chi tiết và Ctrl+K; Postgres, email + mật khẩu, nhiều người dùng.
-> Không có plan đang chạy. Plan gần nhất: `docs/plans/completed/v2.md`.
+> **Trạng thái (22/12/2026):** **v3 "Dễ dùng" chạy production** (https://brainrot-blue.vercel.app): Hôm nay, Việc, Thói quen,
+> Mục tiêu, Ghi chép, Cài đặt, ngăn chi tiết và Ctrl+K; Postgres, email + mật khẩu, nhiều người dùng.
+> Không có plan đang chạy. Plan gần nhất: `docs/plans/completed/v3.md`.
 > SPEC cũ (v0.1 → v1.0) là lịch sử ở `docs/specs/archive/`.
 > Yêu cầu mới → viết vào `SPEC.md` và mở plan mới trong `docs/plans/active/`, Trung duyệt trước khi code.
 
@@ -94,7 +94,7 @@ Trung không muốn tự viết code ở dự án này: agent viết, Trung revi
 ## Stack
 
 Next.js 16 (App Router) + TypeScript (strict) · Tailwind CSS v4 · shadcn/ui + ReUI · Drizzle ORM + Neon Postgres ·
-Vitest · Vercel. Biểu đồ Dashboard tự vẽ bằng SVG (`components/dashboard/charts.tsx`), không dùng thư viện biểu đồ. `react-force-graph-3d` chỉ tải ở trang Brain (`SPEC.md` mục 5.7).
+Vitest · Vercel. Tiến độ vẽ bằng `components/moon.tsx` (SVG), không dùng thư viện biểu đồ.
 
 ## Quy tắc code
 
@@ -103,10 +103,9 @@ Vitest · Vercel. Biểu đồ Dashboard tự vẽ bằng SVG (`components/dashb
   `npm run db:generate` rồi commit migration.
 - Đọc secret (`DATABASE_URL`, `AUTH_SECRET`…) từ biến môi trường; không hard-code.
 - Không cache dữ liệu dùng chung; sau khi ghi thì `refreshData()` (`lib/db/revalidate.ts`).
-- Graph 3D: dynamic import, `ssr: false`.
 - Màu dùng CSS variables cho cả theme sáng và tối; không hard-code màu trong component.
-- Giao diện theo `DESIGN.md` (hướng "Sợi chỉ", 12/2026): dùng component thư viện trong `components/ui/`,
-  `components/reui/` (Button, Input, Checkbox, Select, Collapsible, ToggleGroup, AlertDialog, Skeleton, toast `sonner`…),
+- Giao diện theo `DESIGN.md` (hướng "Trăng tròn dần", 12/2026): dùng component thư viện trong `components/ui/`,
+  `components/reui/` (Button, Input, Checkbox, Select, Collapsible, AlertDialog, Skeleton, toast `sonner`…),
   khung `components/card.tsx`, nhãn `components/pill.tsx`; không tự viết lại nút/ô nhập/dải hoàn tác.
 - Ngày giờ tính theo múi giờ Asia/Ho_Chi_Minh.
 - Ưu tiên đơn giản, ít dependency. Không thêm auth library hay state library; thêm dependency mới phải nêu lý do trong PR.

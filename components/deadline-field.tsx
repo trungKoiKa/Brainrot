@@ -17,22 +17,26 @@ function toDate(day: string): Date | undefined {
 }
 
 /**
- * Ô chọn deadline: nút mở lịch trong popover (mẫu ReUI c-calendar-24).
- * Giá trị vẫn gửi đi dạng "YYYY-MM-DD" qua input ẩn, giống <input type="date"> cũ.
+ * Ô chọn ngày: nút mở lịch trong popover (mẫu ReUI c-calendar-24). Dùng cho Hạn chót, Làm ngày nào, Ngày học.
+ * Giá trị gửi đi dạng "YYYY-MM-DD" qua input ẩn, giống <input type="date">.
  */
 export function DeadlineField({
   value,
   onChange,
   triggerClass,
   name = "deadline",
-  label = "Deadline",
+  label = "Hạn chót",
+  valueLabel = label,
 }: {
   value: string;
   onChange: (v: string) => void;
   triggerClass: string;
-  /** Tên input ẩn gửi kèm form; dùng lại cho "Ngày làm" (SPEC.md mục 5.2) và "Ngày học" (mục 5.6) */
-  name?: string;
+  /** Tên input ẩn gửi kèm form; null = form tự gửi giá trị */
+  name?: string | null;
+  /** Chữ trên nút khi chưa chọn ngày */
   label?: string;
+  /** Chữ đứng trước ngày đã chọn ("Hạn chót: 25/12/2026"); "" = chỉ hiện ngày */
+  valueLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const pick = (v: string) => {
@@ -42,7 +46,7 @@ export function DeadlineField({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <input type="hidden" name={name} value={value} />
+      {name && <input type="hidden" name={name} value={value} />}
       <PopoverTrigger
         render={
           // Nhãn đọc kèm ngày đã chọn (aria-label thay chữ hiển thị → phải tự ghép ngày vào)
@@ -53,10 +57,10 @@ export function DeadlineField({
           />
         }
       >
-        <span className={value ? "" : "text-muted-foreground"}>{value ? `${label === "Deadline" ? "" : `${label}: `}${formatDay(value)}` : label}</span>
+        <span className={value ? "" : "text-muted-foreground"}>{value ? `${valueLabel ? `${valueLabel}: ` : ""}${formatDay(value)}` : label}</span>
         <CalendarIcon aria-hidden="true" className="size-4 opacity-60" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto p-0" aria-label={`Chọn ${label === "Deadline" ? "hạn chót" : label.toLowerCase()}`}>
+      <PopoverContent align="start" className="w-auto p-0" aria-label={`Lịch: ${label}`}>
         <Calendar
           mode="single"
           locale={vi}
@@ -68,7 +72,7 @@ export function DeadlineField({
         />
         {value && (
           <Button type="button" variant="ghost" size="sm" onClick={() => pick("")} className="mx-2.5 mb-2.5 self-start">
-            Bỏ {label.toLowerCase()}
+            Bỏ ngày này
           </Button>
         )}
       </PopoverContent>

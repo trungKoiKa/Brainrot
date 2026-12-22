@@ -78,7 +78,7 @@ describe("buildItem", () => {
   it("việc: chuỗi mục tiêu tới cha còn tồn tại, hạn trễ màu đỏ, việc cùng mục tiêu", () => {
     const it = buildItem(`task:${uid(1)}`, d)!;
     expect(it.chain.map((c) => [c.title, c.hint])).toEqual([["Viết chương 3", "Tuần 52"], ["Xong đồ án", "Tháng 12/2026"], ["Quý bốn", "Quý 4/2026"]]);
-    expect(it.facts.find((f) => f.label === "Hạn")).toMatchObject({ tone: "danger", ref: "day:2026-12-20" });
+    expect(it.facts.find((f) => f.label === "Hạn chót")).toMatchObject({ tone: "danger", ref: "day:2026-12-20" });
     expect(rows(it.ref, "Việc cùng mục tiêu")?.map((r) => [r.title, r.done])).toEqual([["Đo dòng", true]]);
     expect(it.pageHref).toBe("/tasks?project=%C4%90%E1%BB%93+%C3%A1n");
     expect(it.options.goals.map((g) => g.label)).toEqual(["Viết chương 3 · Tuần 52", "Xong đồ án · Tháng 12/2026"]);
@@ -87,26 +87,26 @@ describe("buildItem", () => {
   it("mục tiêu: con, việc (chưa xong trước), cha chọn được, việc còn gắn được", () => {
     const it = buildItem(`goal:${uid(20)}`, d)!;
     expect(rows(it.ref, "Việc của mục tiêu này")?.map((r) => r.title)).toEqual(["Vẽ sơ đồ", "Đo dòng"]);
+    expect(it.progress).toEqual({ value: 0.5, text: "1/2 việc" });
     expect(it.options.parents.map((p) => p.title)).toEqual(["Xong đồ án"]);
     expect(it.options.tasks.map((t) => t.title)).toEqual(["Khác"]);
     expect(rows(`goal:${uid(21)}`, "Mục tiêu nhỏ hơn")?.map((r) => r.title)).toEqual(["Viết chương 3"]);
   });
 
   it("được nhắc trong: việc, nhật ký, nhìn lại, mới nhất trước, có đoạn chữ, không tính chính nó", () => {
-    const back = rows(`note:${uid(30)}`, "Được nhắc trong")!;
-    expect(back.map((r) => r.title)).toEqual(["T2 21/12/2026", "Nhìn lại Tuần 51 · 14/12–20/12", "Vẽ sơ đồ"]);
+    const back = rows(`note:${uid(30)}`, "Được nhắc tới ở")!;
+    expect(back.map((r) => r.title)).toEqual(["Thứ Hai, 21/12/2026", "Nhìn lại Tuần 51 · 14/12–20/12", "Vẽ sơ đồ"]);
     expect(back[0].snippet).toContain("bộ lọc kalman");
     expect(back[0].snippet!.length).toBeLessThanOrEqual(142);
     expect(back[0].snippet).not.toContain("[[");
     expect(back[1].href).toBe("/goals?level=week&period=2026-W51");
-    expect(rows(`note:${uid(30)}`, "Liên quan tới")?.map((r) => r.title)).toEqual(["PID"]);
-    expect(rows(`note:${uid(30)}`, "Học cùng ngày")?.map((r) => r.title)).toEqual(["Cùng ngày"]);
+    expect(rows(`note:${uid(30)}`, "Ghi chú liên quan")?.map((r) => r.title)).toEqual(["PID"]);
   });
 
   it("thói quen, dự án, lĩnh vực, ngày", () => {
     const h = buildItem(`habit:${uid(40)}`, d)!;
-    expect(h.habitDays).toEqual(["2026-12-20", "2026-12-21"]);
-    expect(h.facts[0].value).toBe("2 lần");
+    expect(h.progress).toEqual({ value: 1, text: "2/2 ngày gần đây" }); // tính từ lần tích đầu; hôm nay chưa tích thì chưa tính
+    expect(h.pageHref).toBe("/habits");
     expect(h.sections[0].rows.map((r) => r.title)).toEqual(["Quý bốn"]);
     expect(buildItem("project:Đồ án", d)?.sections[0].rows).toHaveLength(1);
     expect(buildItem("field:Nhúng", d)?.sections[0].rows[0].title).toBe("Bộ lọc Kalman");
