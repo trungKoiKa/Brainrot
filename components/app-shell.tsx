@@ -76,7 +76,7 @@ export function AppShell({ account, children }: { account?: React.ReactNode; chi
             </ul>
           </nav>
           {/* closeButton: nút ✕ để tắt toast sớm, không phải chờ hết 8 giây (Trung yêu cầu 17/11/2026) */}
-          <Toaster position="bottom-center" containerAriaLabel="Thông báo" closeButton />
+          <Toaster position="bottom-center" containerAriaLabel="Thông báo" closeButton mobileOffset={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom))" }} />
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

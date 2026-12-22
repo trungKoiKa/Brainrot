@@ -71,7 +71,7 @@ export function WeekCards({
           </span>
           <div className="min-w-0 flex-1 max-md:py-2.5">
             <div className={`text-[0.9375rem] leading-6 break-words ${done ? "text-muted-foreground" : ""}`}>
-              <ItemLink to={itemRef("task", t.id)}>{nameOf(t)}</ItemLink>
+              <ItemLink to={itemRef("task", t.id)} className="block">{nameOf(t)}</ItemLink>
             </div>
             {(t.dueOnly || late) && <p className={`text-[0.8125rem] ${day !== null && day <= today ? "font-medium text-danger" : "text-muted-foreground"}`}>{t.dueOnly ? (late ? "quá hạn chót" : "hạn chót") : "trễ"}</p>}
             {goal && !done && (

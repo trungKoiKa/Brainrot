@@ -9,9 +9,11 @@ sao, đang hướng tới mục tiêu nào, đã học được gì.
 
 > Dự án cá nhân của một sinh viên năm 4 PTIT, viết cùng AI agent. Repo private.
 
-| Today (sáng) | Goal · Tháng (tối) |
+| Hôm nay (sáng) | Thói quen cả năm (sáng) |
 |---|---|
-| ![Màn Today: việc hôm nay nối với mục tiêu tuần bằng sợi chỉ, thói quen 7 ngày, hạn 14 ngày](docs/audits/2026-12-lien-ket/today-1440-light.png) | ![Màn Goal chế độ Tháng: thói quen dạng chuỗi hạt, mục tiêu tháng và các tuần](docs/audits/2026-12-lien-ket/goal-month-1440-dark.png) |
+| ![Hôm nay: việc hôm nay, thói quen 7 ngày, mục tiêu tuần này](docs/audits/2026-12-de-dung/today-light.png) | ![Thói quen: mỗi tháng một vầng trăng](docs/audits/2026-12-de-dung/habits-year-light.png) |
+| **Mục tiêu tháng (tối)** | **Thói quen theo tháng (tối)** |
+| ![Mục tiêu tháng, việc và mục tiêu tuần bên dưới](docs/audits/2026-12-de-dung/goals-month-dark.png) | ![Lịch tháng của từng thói quen](docs/audits/2026-12-de-dung/habits-month-dark.png) |
 
 _Ảnh chụp tài khoản demo (`npm run demo:seed`), 1440×900._
 

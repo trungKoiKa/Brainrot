@@ -110,7 +110,7 @@ export function HabitItem({
         <div className="flex min-h-11 min-w-0 items-center gap-3">
           {moon}
           <div className="min-w-0">
-            <ItemLink to={itemRef("habit", habit.id)} className="text-base font-medium break-words">
+            <ItemLink to={itemRef("habit", habit.id)} className="block text-base font-medium break-words">
               {habit.name}
             </ItemLink>
             <p className="text-[0.8125rem] break-words text-muted-foreground tabular-nums">

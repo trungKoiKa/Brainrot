@@ -121,9 +121,9 @@ Mỗi màn trả lời một câu hỏi, tối đa ba khối. Màn trống có m
 
 ### 5.2 Việc — "Còn những gì?"
 
-- **Thêm việc:** tên + làm ngày nào (Hôm nay / Mai / Chọn ngày / Để sau); hạn chót, dự án là phần thêm.
-- **Tất cả:** việc chưa xong nhóm theo dự án khi có từ hai dự án, lọc dự án nằm trong URL. **Theo tuần** (`?view=week`): 7 ngày, dời việc
-  sang ngày khác, có "Bỏ lịch" và Hoàn tác.
+- **Thêm việc:** tên + làm ngày nào (Hôm nay / Mai / Chọn ngày / Để sau, mặc định Hôm nay). Hạn chót và dự án đặt khi sửa việc.
+- **Danh sách:** việc chưa xong nhóm theo Trễ, Hôm nay, Sắp tới, Để sau; lọc dự án (ô chọn, chỉ hiện khi có từ hai dự án) nằm trong URL.
+- **Theo tuần** (`?view=week`): 7 ngày, dời việc sang ngày khác hoặc "Để sau", có Hoàn tác.
 - **Sửa** tại chỗ hoặc trong ngăn chi tiết. Mức ưu tiên và trạng thái "Đang làm" không còn trên giao diện, giá trị cũ giữ nguyên khi lưu.
 - **Tích xong** → ngày xong = hôm nay; mục "Đã xong" thu gọn, bỏ tích được. **Xoá** ngay, có Hoàn tác chèn lại đúng như cũ.
 
@@ -133,7 +133,7 @@ Mỗi màn trả lời một câu hỏi, tối đa ba khối. Màn trống có m
 - **Tuần:** 7 vòng tròn, bấm để tích hôm nay và ngày đã qua. **Tháng:** lịch từng thói quen, chạm ngày để tích. **Quý:** 3 trăng.
   **Năm:** 12 trăng kèm số ngày; bấm một trăng mở tháng đó. Không dùng lưới ô kiểu GitHub.
 - **Cách tính:** % = số ngày làm / số ngày đã qua kể từ ngày tạo (hoặc ngày tích bù sớm nhất). Hôm nay chưa tích thì chưa tính là lỡ.
-- Mỗi thói quen: đổi tên (giữ lịch sử, vì lưu theo id), sắp thứ tự, **tạm dừng** từ tháng sau (giữ ngày đã tích), **xoá hẳn** (có Hoàn tác).
+- Mỗi thói quen: đổi tên (giữ lịch sử, vì lưu theo id), sắp thứ tự, **tạm dừng** ngay hôm nay (giữ ngày đã tích, theo dõi tiếp được), **xoá hẳn** (có Hoàn tác).
 - Thói quen đang gắn mục tiêu thì ghi "Cho mục tiêu X".
 
 ### 5.4 Mục tiêu — "Tôi đang hướng tới đâu?"
@@ -141,7 +141,8 @@ Mỗi màn trả lời một câu hỏi, tối đa ba khối. Màn trống có m
 - Thẻ **Tuần / Tháng / Quý / Năm**, mặc định Tuần, ‹ › đổi kỳ. URL giữ kỳ: `/goals?level=month&period=2026-10` (`2026`, `2026-Q4`,
   `2026-10`, `2026-W44`). Tuần bắt đầu thứ Hai.
 - **Một danh sách:** mỗi mục tiêu có trăng, tên, "Để tới" mục tiêu lớn hơn, các việc và mục tiêu nhỏ hơn bên dưới, nút thêm việc.
-- **Tự xong** (chỉ tính lúc hiển thị): đã tích tay; hoặc % thói quen gắn kèm ≥ ngưỡng (mặc định 80); hoặc mọi việc gắn kèm đã xong.
+- **Tự xong** (chỉ tính lúc hiển thị): đã tích tay; hoặc thói quen gắn kèm đạt ngưỡng (mặc định 80%: hết kỳ
+  thì xét %, chưa hết kỳ thì phải làm đủ số ngày của cả kỳ); hoặc mọi việc gắn kèm đã xong.
   Mục tiêu lớn **không** tự xong theo mục tiêu nhỏ.
 - **Chia nhỏ** xuống cấp dưới và "Để tới" mục tiêu cấp trên: mục 13.2. Gắn thói quen và ngưỡng % nằm trong "⋯".
 - **Chuyển sang kỳ sau** chỉ hiện khi kỳ đã hết: tạo bản sao các mục tiêu chưa xong, có Hoàn tác.

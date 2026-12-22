@@ -183,7 +183,7 @@ function HabitStep({ today, onDone }: { today: string; onDone: () => void }) {
         <Input autoFocus aria-label="Thói quen của bạn" value={own} onChange={(e) => setOwn(e.target.value)} maxLength={MAX_HABIT_NAME} placeholder="Ví dụ: Viết ba dòng nhật ký" autoComplete="off" />
       )}
       <Problem text={problem} />
-      <Button type="submit" disabled={pending} className="self-start max-md:w-full">
+      <Button type="submit" variant={names.length ? "default" : "secondary"} disabled={pending} className="self-start max-md:w-full">
         {pending ? "Đang lưu…" : names.length ? `Thêm ${names.length} thói quen` : "Để sau"}
       </Button>
     </form>

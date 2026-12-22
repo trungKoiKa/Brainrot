@@ -78,7 +78,7 @@ export function LogFields({
         <Button
           type="button"
           variant="ghost"
-          className="-ml-3 px-3 text-primary"
+          className="-ml-3 self-start px-3 text-primary"
           onClick={() => setOpen("click")}
         >
           <PlusIcon aria-hidden="true" />

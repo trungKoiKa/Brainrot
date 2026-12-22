@@ -87,7 +87,7 @@ export function GoalRow({
           ) : (
             <>
               <div className="text-base leading-6 font-semibold break-words">
-                <ItemLink to={itemRef("goal", goal.id)}>{goal.title}</ItemLink>
+                <ItemLink to={itemRef("goal", goal.id)} className="block">{goal.title}</ItemLink>
               </div>
               {(text || parent) && (
                 <p className="flex flex-wrap gap-x-3 text-[0.8125rem] leading-5 text-muted-foreground">
@@ -149,7 +149,7 @@ export function GoalRow({
                 <Moon value={c.value} size={24} label={c.done ? "Đã xong" : `Xong ${Math.round(c.value * 100)}%`} />
               </span>
               <span className={`min-w-0 flex-1 py-2 text-[0.9375rem] break-words ${c.done ? "text-muted-foreground" : ""}`}>
-                <ItemLink to={itemRef("goal", c.id)}>{c.title}</ItemLink>
+                <ItemLink to={itemRef("goal", c.id)} className="block">{c.title}</ItemLink>
               </span>
               <span className="shrink-0 pr-3 text-[0.8125rem] text-muted-foreground tabular-nums">{c.period}</span>
             </li>
@@ -212,7 +212,7 @@ function TaskLine({ task, today, onToggle }: { task: LinkedTask; today: string; 
         <Checkbox checked={task.done} onCheckedChange={onToggle} aria-label={`${task.done ? "Bỏ đánh dấu xong" : "Đánh dấu xong"}: ${name}`} />
       </span>
       <span className={`min-w-0 flex-1 py-2 text-[0.9375rem] break-words ${task.done ? "text-muted-foreground" : ""}`}>
-        <ItemLink to={itemRef("task", task.id)}>{name}</ItemLink>
+        <ItemLink to={itemRef("task", task.id)} className="block">{name}</ItemLink>
       </span>
       {note && <span className={`shrink-0 pr-3 text-[0.8125rem] tabular-nums ${note.urgent ? "font-medium text-danger" : "text-muted-foreground"}`}>{note.text}</span>}
     </li>

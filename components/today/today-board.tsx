@@ -60,7 +60,7 @@ export function TodayBoard({
           {(list.total > 0 || countdown) && (
             <p className="mt-1 text-[0.9375rem] text-pretty text-muted-foreground tabular-nums">
               {[
-                list.total === 0 ? null : list.done === list.total ? `Đã xong cả ${list.total} việc hôm nay` : `Đã xong ${list.done} trên ${list.total} việc hôm nay`,
+                list.total === 0 ? null : list.done === list.total ? (list.total === 1 ? "Đã xong việc hôm nay" : `Đã xong cả ${list.total} việc hôm nay`) : `Đã xong ${list.done} trên ${list.total} việc hôm nay`,
                 countdown,
               ]
                 .filter(Boolean)
@@ -84,7 +84,10 @@ export function TodayBoard({
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-6">
-          <Card title="Thói quen hôm nay">{habits}</Card>
+          <Card title="Thói quen hôm nay">
+            {/* Bọc div: phần tử từ server đứng một mình trong danh sách con thì React đòi "key" */}
+            <div>{habits}</div>
+          </Card>
           <WeekGoals goals={goals} tasks={tasks} today={today} />
         </div>
       </div>

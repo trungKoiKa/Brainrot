@@ -60,7 +60,7 @@ Từ 18 giờ, Hôm nay có thêm khối **Cuối ngày**: viết vài dòng v�
 
 ### 2.6 Việc
 
-- Ô thêm hỏi "Làm ngày nào": Hôm nay, Mai, Chọn ngày, hoặc Để sau. **Hạn chót** là ngày phải xong, không bắt buộc.
+- Dưới ô thêm chọn ngày làm: Hôm nay, Mai, Chọn ngày, hoặc Để sau. **Hạn chót** (ngày phải xong) và dự án đặt trong **⋯ → Sửa**.
 - **Theo tuần** xếp việc vào bảy ngày, dời việc sang ngày khác được.
 
 ### 2.7 Ghi chép
@@ -99,13 +99,14 @@ về như cũ và báo lỗi.
 | Đổi tên một mục | (kèm thao tác đổi tên) | Các chỗ nhắc `[[tên cũ]]` đổi theo nếu tên đó không trùng mục khác |
 | Mục tiêu | `createGoalAction` / `updateGoalAction` / `trashGoalAction` | Goals (xóa mềm, hoàn tác trong 8 giây) |
 | Nhìn lại / châm ngôn | `saveReflectionAction` | Reflections: 1 bản ghi / kỳ (có thì cập nhật) |
-| Thêm / ngừng / đổi thứ tự thói quen | `addHabitAction` / `stopHabitAction` / `moveHabitAction` | Habits |
+| Thêm / đổi tên / tạm dừng / sắp thứ tự / xoá thói quen | `addHabitAction` / `renameHabitAction` / `setHabitEndAction` / `reorderHabitAction` / `deleteHabitAction` | Habits |
 | Ghi chú kiến thức | `createNoteAction` / `updateNoteAction` / `deleteNoteAction` / `restoreNoteAction` | knowledge, knowledge_links |
 | Lĩnh vực | `createFieldAction` / `renameFieldAction` / `deleteFieldAction` | fields |
 
 ### 3.3 Mục tiêu "tự xong"
 
-Một mục tiêu được tính là xong khi **một trong ba**: bạn tích tay; thói quen gắn kèm đạt ngưỡng %; mọi việc gắn kèm đã xong. Hai cách
+Một mục tiêu được tính là xong khi **một trong ba**: bạn tích tay; thói quen gắn kèm đạt ngưỡng % (chưa hết tuần, tháng thì phải làm đủ số ngày
+của cả tuần, tháng đó); mọi việc gắn kèm đã xong. Hai cách
 sau chỉ tính lúc hiển thị, không ghi vào database.
 
 ## 4. Câu hỏi thường gặp

@@ -65,7 +65,7 @@ export function TaskRow({
       </span>
       <div className="flex min-h-14 min-w-0 flex-1 flex-col justify-center py-2">
         <div className="text-base leading-6 break-words">
-          <ItemLink to={itemRef("task", task.id)} title={name} className={`transition-colors ${done ? "text-muted-foreground" : ""}`}>
+          <ItemLink to={itemRef("task", task.id)} title={name} className={`block transition-colors ${done ? "text-muted-foreground" : ""}`}>
             {name}
           </ItemLink>
         </div>
