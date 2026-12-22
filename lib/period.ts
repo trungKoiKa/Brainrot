@@ -128,6 +128,13 @@ export function childPeriods(p: Period): Period[] {
   }
 }
 
+/** "Tuần 14–20/12", "Tuần 28/12–3/1": một tuần chỉ có một tên này, không dùng số thứ tự tuần. */
+export function weekName(start: string, end: string): string {
+  const day = (d: string) => Number(d.slice(8));
+  const month = (d: string) => Number(d.slice(5, 7));
+  return `Tuần ${day(start)}${month(start) === month(end) ? "" : `/${month(start)}`}–${day(end)}/${month(end)}`;
+}
+
 export function periodLabel(p: Period): string {
   switch (p.level) {
     case "year":
@@ -136,10 +143,8 @@ export function periodLabel(p: Period): string {
       return `Quý ${p.key.slice(6)}/${p.key.slice(0, 4)}`;
     case "month":
       return monthLabel(p.key);
-    case "week": {
-      const f = (d: string) => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
-      return `Tuần ${Number(p.key.slice(6))} · ${f(p.start)}–${f(p.end)}`;
-    }
+    case "week":
+      return weekName(p.start, p.end);
   }
 }
 
@@ -160,7 +165,5 @@ export function periodTitle(p: Period, today: string): string {
   if (p.level === "quarter") return `Quý ${p.key.slice(6)}${of}`;
   if (p.level === "month") return `Tháng ${Number(p.key.slice(5))}${of}`;
   if (p.start <= today && today <= p.end) return "Tuần này";
-  const day = (d: string) => Number(d.slice(8));
-  const month = (d: string) => Number(d.slice(5, 7));
-  return `Tuần ${day(p.start)}${month(p.start) === month(p.end) ? "" : `/${month(p.start)}`}–${day(p.end)}/${month(p.end)}${of}`;
+  return `${weekName(p.start, p.end)}${of}`;
 }

@@ -147,5 +147,5 @@ export async function deleteAccountAction(_prev: AccountState, form: FormData): 
   );
   if (!result.ok) return result;
   (await cookies()).delete(SESSION_COOKIE);
-  redirect("/login");
+  redirect("/login?out=xoa");
 }

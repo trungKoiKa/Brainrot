@@ -1,8 +1,8 @@
 "use client";
 
-// Mảnh dùng chung trong ngăn chi tiết: ô tự lưu (tên, ghi chú), dòng "nhãn + giá trị", dòng chọn mục tiêu.
+// Mảnh dùng chung trong ngăn chi tiết: ô tự lưu (tên, ghi chú), dòng "nhãn + giá trị", dòng chọn một mục khác.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { undoToast } from "@/components/undo-toast";
@@ -18,6 +18,25 @@ export function undoable(message: string, undo: () => Promise<Result>) {
   undoToast(message, async () => {
     const res = await reach(undo);
     if (!res.ok) toast.error(`Chưa hoàn tác được. ${res.error}`);
+  });
+}
+
+/** Ngăn chi tiết đưa xuống hàm hiện chữ "Đã lưu" cạnh nút đóng. */
+export const SavedContext = createContext<() => void>(() => {});
+/** `const saved = useSaved()`: gọi `saved()` mỗi khi một thay đổi đã lưu xong. Ô dùng `useDraft` thì tự gọi rồi. */
+export const useSaved = () => useContext(SavedContext);
+
+function retryLater(text: string, reason: string, write: (value: string) => Promise<Result>) {
+  toast.error(`Chưa lưu được “${text.slice(0, 60)}”. ${reason}`, {
+    duration: Infinity,
+    action: {
+      label: "Thử lại",
+      onClick: async () => {
+        const res = await reach(() => write(text));
+        if (res.ok) toast("Đã lưu.");
+        else retryLater(text, res.error, write);
+      },
+    },
   });
 }
 
@@ -41,6 +60,7 @@ export function useDraft(saved: string, write: (value: string) => Promise<Result
   }
   const dirty = !same(draft, inFlight ?? saved);
   const sent = useRef<string | null>(null);
+  const showSaved = useSaved();
   const alive = useRef(false);
 
   async function commit() {
@@ -49,10 +69,11 @@ export function useDraft(saved: string, write: (value: string) => Promise<Result
     setInFlight(draft);
     setProblem(null);
     const res = await reach(() => write(draft.trim()));
-    if (res.ok) return;
+    if (res.ok) return void (alive.current && showSaved());
     if (sent.current === draft) sent.current = null;
     setInFlight(null);
-    if (!alive.current) return void toast.error(`Chưa lưu được “${draft.trim().slice(0, 60)}”. ${res.error}`);
+    // Ngăn đã đóng: chữ chỉ còn ở đây, nên giữ câu báo tới khi lưu được
+    if (!alive.current) return retryLater(draft.trim(), res.error, write);
     setProblem(res.error);
     if (revert) setDraft(saved);
   }
@@ -84,7 +105,7 @@ export function useDraft(saved: string, write: (value: string) => Promise<Result
   return { draft, setDraft, dirty, problem, commit, dismiss: () => setProblem(null) };
 }
 
-const titleClass = "min-w-0 flex-1 text-[1.375rem] leading-[1.3] font-semibold tracking-tight break-words md:text-2xl";
+const titleClass = "min-w-0 flex-1 text-[1.375rem] leading-[1.3] font-semibold tracking-[-0.01em] break-words md:text-2xl";
 
 export const Title = ({ children }: { children: ReactNode }) => <h2 className={`${titleClass} text-pretty`}>{children}</h2>;
 
@@ -110,6 +131,7 @@ export function EditableTitle({
       value={draft}
       maxLength={maxLength}
       autoComplete="off"
+      spellCheck={false}
       enterKeyHint="done"
       onChange={(e) => setDraft(e.target.value.replace(/\n/g, " "))}
       onBlur={() => (draft.trim() ? void commit() : setDraft(saved))}
@@ -117,7 +139,9 @@ export function EditableTitle({
         if (e.nativeEvent.isComposing) return;
         if (e.key === "Enter") {
           e.preventDefault();
-          e.currentTarget.blur();
+          // Con trỏ ở lại trong ô: rời đi thì bàn phím rơi về đầu trang
+          if (draft.trim()) void commit();
+          else setDraft(saved);
         } else if (e.key === "Escape" && dirty) {
           e.preventDefault();
           setDraft(saved);
@@ -140,11 +164,13 @@ export function Field({ label, wide = false, children }: { label: string; wide?:
   );
 }
 
-/** Dòng chọn mục tiêu: tên mục tiêu đang gắn kèm "Đổi", hoặc nút chọn; bảng chọn mở ngay dưới dòng. */
-export function GoalField({
+/** Dòng chọn một mục khác (mục tiêu, thói quen): tên mục đang gắn kèm "Đổi", hoặc nút chọn; bảng chọn mở ngay dưới dòng. */
+export function PickField({
   label,
   pick,
   search,
+  change,
+  empty,
   current,
   options,
   clearLabel,
@@ -156,6 +182,10 @@ export function GoalField({
   pick: string;
   /** Chữ mờ trong ô tìm */
   search: string;
+  /** Tên đầy đủ của nút "Đổi" cho trình đọc màn hình: "Đổi mục tiêu" */
+  change: string;
+  /** Khi không có gì để chọn */
+  empty: string;
   current: LinkRow | undefined;
   options: PickOption[];
   clearLabel: string;
@@ -181,8 +211,8 @@ export function GoalField({
           ref={button}
           variant="ghost"
           aria-expanded={open}
-          aria-label={current ? `Đổi mục tiêu: ${current.title}` : undefined}
-          className={`px-3 font-medium ${current ? "-mr-3" : "-ml-3"} text-primary`}
+          aria-label={current ? `${change}: ${current.title}` : undefined}
+          className={`px-3 ${current ? "-mr-3" : "-ml-3"} text-primary`}
           onClick={() => setOpen(!open)}
         >
           {current ? "Đổi" : pick}
@@ -191,7 +221,7 @@ export function GoalField({
       {open && (
         <PickerPanel
           label={search}
-          empty="Chưa có mục tiêu nào đang chạy."
+          empty={empty}
           options={options.filter((o) => !current?.ref.endsWith(o.id))}
           onPick={onPick}
           onCreate={onCreate}

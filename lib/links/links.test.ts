@@ -77,10 +77,10 @@ describe("buildItem", () => {
 
   it("việc: mục tiêu của nó; chọn được mọi mục tiêu đang chạy, tuần đứng trước", () => {
     const it = buildItem(`task:${uid(1)}`, d)!;
-    expect(it.chain.map((c) => [c.title, c.hint])).toEqual([["Viết chương 3", "Tuần 52"]]);
+    expect(it.chain.map((c) => [c.title, c.hint])).toEqual([["Viết chương 3", "Tuần 21–27/12"]]);
     expect(it.facts).toEqual([]);
     expect(it.sections).toEqual([]);
-    expect(it.options.goals.map((g) => `${g.title} · ${g.hint}`)).toEqual(["Viết chương 3 · Tuần 52", "Xong đồ án · Tháng 12/2026", "Quý bốn · Quý 4/2026"]);
+    expect(it.options.goals.map((g) => `${g.title} · ${g.hint}`)).toEqual(["Viết chương 3 · Tuần 21–27/12", "Xong đồ án · Tháng 12/2026", "Quý bốn · Quý 4/2026"]);
     expect(buildItem(`task:${uid(2)}`, d)!.facts).toEqual([{ label: "Xong ngày", value: "Thứ Hai, 21/12/2026", ref: "day:2026-12-21" }]);
   });
 
@@ -95,16 +95,29 @@ describe("buildItem", () => {
   it("mục tiêu: con, việc (chưa xong trước), cha chọn được, việc còn gắn được", () => {
     const it = buildItem(`goal:${uid(20)}`, d)!;
     expect(rows(it.ref, "Việc của mục tiêu này")?.map((r) => r.title)).toEqual(["Vẽ sơ đồ", "Đo dòng"]);
-    expect(it.facts).toContainEqual({ label: "Tiến độ", value: "1/2 việc" });
+    expect(it.facts).toContainEqual({ label: "Tiến độ", value: "1/2" });
     expect(it.chain.map((c) => c.title)).toEqual(["Xong đồ án", "Quý bốn"]);
     expect(it.options.parents.map((p) => p.title)).toEqual(["Xong đồ án"]);
     expect(it.options.tasks.map((t) => t.title)).toEqual(["Khác"]);
     expect(rows(`goal:${uid(21)}`, "Mục tiêu nhỏ hơn")?.map((r) => r.title)).toEqual(["Viết chương 3"]);
   });
 
+  it("mục tiêu: đo bằng thói quen, chia nhỏ xuống kỳ dưới", () => {
+    const quarter = buildItem(`goal:${uid(22)}`, { ...d, goals: d.goals.map((g) => (g.id === uid(22) ? { ...g, auto: [{ kind: "habit", habit: "Đọc sách", pct: 67, threshold: 80 }] } : g)) })!;
+    expect(quarter.facts).toContainEqual({ label: "Tiến độ", value: "67% cần 80%" });
+    expect(quarter.options.habits.map((h) => h.id)).toEqual([uid(40)]);
+    expect(quarter.smaller).toMatchObject({ level: "month", word: "tháng", defaultKey: "2026-12" });
+    expect(quarter.smaller?.periods.map((p) => p.key)).toEqual(["2026-10", "2026-11", "2026-12"]);
+    expect(buildItem(`goal:${uid(20)}`, d)!.smaller).toBeUndefined();
+    // Thói quen dừng trước kỳ thì không chọn mới được, đang gắn thì vẫn còn trong danh sách
+    const ended = { ...d, habits: d.habits.map((h) => ({ ...h, from: "2026-01-01", to: "2026-02-28" })) };
+    expect(buildItem(`goal:${uid(20)}`, ended)!.options.habits).toEqual([]);
+    expect(buildItem(`goal:${uid(22)}`, ended)!.options.habits).toHaveLength(1);
+  });
+
   it("được nhắc trong: việc, nhật ký, nhìn lại, mới nhất trước, có đoạn chữ, không tính chính nó", () => {
     const back = rows(`note:${uid(30)}`, "Được nhắc tới ở")!;
-    expect(back.map((r) => r.title)).toEqual(["Thứ Hai, 21/12/2026", "Nhìn lại Tuần 51 · 14/12–20/12", "Vẽ sơ đồ"]);
+    expect(back.map((r) => r.title)).toEqual(["Thứ Hai, 21/12/2026", "Nhìn lại Tuần 14–20/12", "Vẽ sơ đồ"]);
     expect(back[0].snippet).toContain("bộ lọc kalman");
     expect(back[0].snippet!.length).toBeLessThanOrEqual(142);
     expect(back[0].snippet).not.toContain("[[");
@@ -119,6 +132,11 @@ describe("buildItem", () => {
     const paused = { ...d, habits: d.habits.map((x) => (x.id === uid(40) ? { ...x, to: "2026-12-21" } : x)), today: "2026-12-30" };
     expect(buildItem(`habit:${uid(40)}`, paused)!.facts[0].value).toBe("2/2 ngày gần đây");
     expect(h.sections[0].rows.map((r) => r.title)).toEqual(["Quý bốn"]);
+    expect(buildItem(`habit:${uid(40)}`, paused)!.facts.at(-1)).toEqual({ label: "Tạm nghỉ", value: "từ 21/12/2026" });
+    // Đổi thứ tự bỏ qua thói quen đang tạm nghỉ
+    const three = { ...d, habits: [habit(40, "Đọc sách"), { ...habit(41, "Chạy"), to: "2026-12-10" }, habit(42, "Thiền")] };
+    expect(buildItem(`habit:${uid(40)}`, three)!.order).toEqual({ up: undefined, down: uid(42) });
+    expect(buildItem(`habit:${uid(41)}`, three)!.order).toEqual({});
     expect(buildItem("project:Đồ án", d)?.sections[0].rows).toHaveLength(1);
     expect(buildItem("field:Nhúng", d)?.sections[0].rows[0].title).toBe("Bộ lọc Kalman");
     const day = buildItem("day:2026-12-21", d)!;

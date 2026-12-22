@@ -57,7 +57,7 @@ export function FirstSteps({ userId, empty, today, children }: { userId: string;
   );
 }
 
-const QUESTION = "block text-[1.6875rem] leading-[1.15] font-semibold tracking-tight text-balance outline-none lg:text-[2.375rem]";
+const QUESTION = "block text-[1.6875rem] leading-[1.15] font-semibold tracking-[-0.01em] text-balance outline-none lg:text-[2.375rem]";
 
 /** Một câu hỏi, một ô gạch chân lớn. Con trỏ vào ô ngay khi câu hỏi hiện ra. */
 function BigInput({ label, note, value, onChange, maxLength, inputRef }: { label: string; note?: string; value: string; onChange: (v: string) => void; maxLength: number; inputRef: React.RefObject<HTMLInputElement | null> }) {
@@ -101,7 +101,7 @@ function Actions({ main, skip, onSkip, disabled }: { main: ReactNode; skip: stri
     </div>
   );
 }
-const MAIN = "h-13.5 px-7 text-lg";
+const MAIN = "h-13.5 px-7";
 
 const Problem = ({ text }: { text: string | null }) =>
   text && (
@@ -119,7 +119,10 @@ function TaskStep({ today, onStart, onDone, onSkip }: { today: string; onStart: 
   function submit(e: FormEvent) {
     e.preventDefault();
     const text = title.trim();
-    if (!text) return input.current?.focus();
+    if (!text) {
+      setProblem("Gõ một việc trước đã.");
+      return input.current?.focus();
+    }
     setProblem(null);
     onStart();
     start(async () => {
@@ -201,7 +204,7 @@ function HabitStep({ today, onDone }: { today: string; onDone: () => void }) {
       <ul>
         {options.map((name) => (
           <li key={name} className="border-b border-line">
-            <label className="flex min-h-13.5 cursor-pointer items-center gap-5 py-2 text-lg hover:text-primary">
+            <label className="flex min-h-13.5 cursor-pointer items-center gap-5 py-2 hover:text-primary">
               <Checkbox checked={picked.includes(name)} disabled={pending} onCheckedChange={(on) => setPicked((p) => (on === true ? [...p, name] : p.filter((x) => x !== name)))} />
               <span className="min-w-0 break-words">{name}</span>
             </label>
@@ -228,7 +231,8 @@ function HabitStep({ today, onDone }: { today: string; onDone: () => void }) {
 
 function GoalStep({ today, task, onDone }: { today: string; task: { id: string; title: string } | null; onDone: () => void }) {
   const [title, setTitle] = useState("");
-  const [helps, setHelps] = useState(true);
+  // Không tích sẵn: việc vặt vừa ghi mà nối nhầm thì xong việc đó, mục tiêu cũng thành xong
+  const [helps, setHelps] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
@@ -236,7 +240,10 @@ function GoalStep({ today, task, onDone }: { today: string; task: { id: string; 
   function submit(e: FormEvent) {
     e.preventDefault();
     const text = title.trim();
-    if (!text) return input.current?.focus();
+    if (!text) {
+      setProblem("Gõ một điều bạn muốn đạt được trước đã.");
+      return input.current?.focus();
+    }
     setProblem(null);
     start(async () => {
       const res = await reach(() => (task && helps ? createGoalForTaskAction(task.id, text) : createGoalAction("week", periodOf("week", today).key, text, "Thường")));

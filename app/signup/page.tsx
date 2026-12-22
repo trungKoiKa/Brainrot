@@ -13,6 +13,7 @@ export default function SignUpPage({ searchParams }: { searchParams: Search }) {
   return (
     <AuthShell
       title="Tạo tài khoản"
+      lead="Ghi việc, giữ thói quen, theo mục tiêu. Miễn phí."
       other={
         <>
           Đã có tài khoản?{" "}

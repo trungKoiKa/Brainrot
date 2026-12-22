@@ -71,7 +71,7 @@ export function PickerPanel({ label, empty, options, onPick, onCreate, createLab
         ))}
         {onCreate && text && !exact && (
           <li>
-            <button type="button" className={`${row} font-medium text-primary`} onClick={act(() => onCreate(text))}>
+            <button type="button" className={`${row} font-semibold text-primary`} onClick={act(() => onCreate(text))}>
               <span className="min-w-0 break-words">
                 {createLabel} “{text}”
               </span>
@@ -82,11 +82,11 @@ export function PickerPanel({ label, empty, options, onPick, onCreate, createLab
       {found.length === 0 && !(onCreate && text) && <p className="px-1 py-3 text-muted-foreground">{text ? `Không có mục nào khớp “${text}”.` : empty}</p>}
       <div className="mt-1 flex flex-wrap">
         {clearLabel && onClear && (
-          <Button type="button" variant="ghost" className="px-1 pr-4 font-medium" onClick={act(onClear)}>
+          <Button type="button" variant="ghost" className="px-1 pr-4 text-primary" onClick={act(onClear)}>
             {clearLabel}
           </Button>
         )}
-        <Button type="button" variant="ghost" className="ml-auto px-4 font-medium text-muted-foreground" onClick={onClose}>
+        <Button type="button" variant="ghost" className="ml-auto px-1 pl-4 text-primary" onClick={onClose}>
           Đóng
         </Button>
       </div>
@@ -111,7 +111,7 @@ export function LinkPicker({ add, ...panel }: PanelProps & { /** Chữ trên dò
   }
   return (
     <button ref={trigger} type="button" className="flex min-h-12.5 w-full items-center border-b border-line text-left text-muted-foreground transition-colors hover:text-primary" onClick={() => setOpen(true)}>
-      <PlusIcon aria-hidden="true" strokeWidth={2.6} className="mr-4 size-6 shrink-0 text-primary" />
+      <PlusIcon aria-hidden="true" strokeWidth={2.6} className="mr-5 size-6 shrink-0 text-primary" />
       {add}
     </button>
   );

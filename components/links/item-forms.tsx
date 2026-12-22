@@ -10,6 +10,7 @@ import { logDraftKey, writeJson } from "@/lib/local-store";
 import type { LogText } from "@/lib/journal";
 import type { DailyLog } from "@/lib/types";
 import { reach } from "@/lib/reach";
+import { undoable } from "./item-fields";
 
 export function DayLogForm({ owner, day, log, today, onClose, reload }: { owner?: string; day: string; log: DailyLog | null; today: boolean; onClose: () => void; reload: () => Promise<void> }) {
   const saved: LogText = { done: log?.done ?? "", dropped: log?.dropped ?? "", learned: log?.learned ?? "" };
@@ -17,15 +18,23 @@ export function DayLogForm({ owner, day, log, today, onClose, reload }: { owner?
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  const write = (text: LogText) => {
+    const form = new FormData();
+    form.set("day", day);
+    for (const [key, value] of Object.entries(text)) form.set(key, value);
+    return saveDailyLogAction({}, form);
+  };
+
   const save = () =>
     start(async () => {
       setError(null);
-      const form = new FormData();
-      form.set("day", day);
-      for (const [key, value] of Object.entries(values)) form.set(key, value);
-      const res = await reach(() => saveDailyLogAction({}, form));
+      const res = await reach(() => write(values));
       if (!res.ok) return setError(res.message ?? "Chưa lưu được.");
       if (owner) writeJson(logDraftKey(owner, day), null); // bản nháp cũ của ngày này ở trang Nhật ký không còn đúng nữa
+      undoable("Đã lưu nhật ký", async () => {
+        const back = await write(saved);
+        return back.ok ? { ok: true } : { ok: false, error: back.message ?? "" };
+      });
       await reload();
       onClose();
     });

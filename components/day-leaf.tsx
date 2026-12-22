@@ -24,18 +24,17 @@ export function DayLeaf({ day: given, heading = false, children }: { day?: strin
   return (
     <div className={`${dow === 0 ? "text-danger" : "text-primary"} grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-4 lg:block ${day ? "" : "invisible"}`}>
       <Name className="sr-only">{`${WEEKDAYS[dow]}, ${d} tháng ${m} năm ${y}`}</Name>
-      <p aria-hidden="true" className="display hidden justify-between text-[1.5625rem] leading-none font-bold lg:flex">
-        <span>Tháng {m}</span>
-        <span>{y}</span>
+      <p aria-hidden="true" className="display hidden text-[1.4375rem] leading-none font-bold lg:block">
+        Tháng {m}, {y}
       </p>
-      <p aria-hidden="true" className="num -ml-1 text-[10.25rem] leading-[0.74] tracking-[-0.012em] whitespace-nowrap lg:mt-4 lg:mb-6.5 lg:-ml-2.25 lg:text-[27.5rem]">
+      <p aria-hidden="true" className="num -ml-1 text-[min(10.25rem,44vw)] leading-[0.74] tracking-[-0.012em] whitespace-nowrap lg:-mt-1 lg:mb-10 lg:-ml-2.25 lg:text-[27.5rem]">
         {d}
       </p>
       <div className="min-w-0">
         <p aria-hidden="true" className="display text-[1.3125rem] leading-none font-bold lg:hidden">
           Tháng {m}
         </p>
-        <p aria-hidden="true" className="display mt-1 text-[2.3125rem] leading-none lg:mt-0 lg:text-[3.75rem]">
+        <p aria-hidden="true" className="display mt-1 text-[min(2.3125rem,11vw)] leading-none lg:mt-0 lg:text-[3.25rem]">
           {WEEKDAYS[dow]}
         </p>
         <div className="mt-2 text-[0.9375rem] leading-snug text-foreground lg:mt-3 lg:text-[1.0625rem]">

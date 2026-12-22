@@ -29,12 +29,13 @@ export function usePlanTasks(initial: Task[]) {
     ),
   );
 
-  const run = (patch: Patch, call: () => Promise<{ ok: true } | { ok: false; error: string }>, what: string) => {
+  const run = (patch: Patch, call: () => Promise<{ ok: true } | { ok: false; error: string }>, what: string, after?: () => void) => {
     setError(null);
     startTransition(async () => {
       apply(patch);
       const res = await reach(call);
-      if (!res.ok) setError(`${what} ${res.error}`);
+      if (res.ok) after?.();
+      else setError(`${what} ${res.error}`);
     });
   };
 
@@ -42,7 +43,8 @@ export function usePlanTasks(initial: Task[]) {
     tasks,
     error,
     dismissError: () => setError(null),
-    complete: (t: Task) => run({ id: t.id, status: "Xong", doneOn: workdayVN() }, () => completeTask(t.id), `Chưa đánh dấu xong “${t.title}”.`),
+    /** `after`: báo "Đã xong" chỉ khi đã lưu được */
+    complete: (t: Task, after?: () => void) => run({ id: t.id, status: "Xong", doneOn: workdayVN() }, () => completeTask(t.id), `Chưa đánh dấu xong “${t.title}”.`, after),
     /** Bỏ tích / Hoàn tác trên Today (rà soát 11/2026, P0): về Chưa làm. */
     reopen: (t: Task) => {
       // t là bản trước khi tích (Hoàn tác) hoặc việc đã xong (bỏ tích) → giữ "Đang làm" nếu trước đó đang làm

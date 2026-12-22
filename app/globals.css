@@ -179,6 +179,7 @@
   font-weight: 800;
   line-height: 0.8;
   letter-spacing: -0.02em;
+  word-spacing: 0;
 }
 
 /* Tên trang và nhãn lớn: Phudu đậm, dòng đủ cao cho dấu tiếng Việt */
@@ -187,11 +188,25 @@
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.015em;
+  word-spacing: 0;
 }
 
 /* Trang một cột (mọi trang trừ Hôm nay và Thói quen): lề trái thẳng với gáy lịch */
 @utility slim {
   max-width: 59rem;
+  --lane: 9.375rem;
+}
+
+/* Hàng có lề số bên trái, nội dung bên phải. Trang rộng thì lề rộng theo để dòng chữ không quá dài */
+@utility lane-grid {
+  display: grid;
+  column-gap: 2.125rem;
+  @media (width >= 48rem) {
+    grid-template-columns: 9.375rem minmax(0, 1fr);
+  }
+  @media (width >= 64rem) {
+    grid-template-columns: var(--lane, 15rem) minmax(0, 1fr);
+  }
 }
 
 /* Ô chọn gốc của trình duyệt: bỏ mũi tên mặc định, dùng chevron theo theme (--chevron) */
@@ -212,6 +227,14 @@
     font-size: 1.0625rem;
     line-height: 1.45;
   }
+  /* Khoảng trắng của Archivo hẹp, dấu móc của ơ và ư tràn vào làm hai chữ dính nhau ("ở chế" thành "ởchế") */
+  * {
+    word-spacing: 0.06em;
+  }
+  /* Edge tự thêm một con mắt cạnh con mắt của ô mật khẩu */
+  input::-ms-reveal {
+    display: none;
+  }
   /* Viền focus đặc, ≥ 3:1 cả hai theme; trên gáy lịch thì màu trắng */
   :focus-visible {
     outline: 3px solid var(--ring);
@@ -223,6 +246,51 @@
   }
   .bg-band [aria-current="page"]:focus-visible {
     outline-color: var(--ring);
+  }
+  /* Dải báo: chữ 17px, hai nút cao 44px trên cùng một hàng. Sonner tự chèn CSS ngoài layer nên phải dùng !important */
+  [data-sonner-toast][data-styled="true"] {
+    gap: 0.25rem !important;
+    padding: 0.375rem 0.25rem 0.375rem 1.125rem !important;
+    font-size: 1.0625rem !important;
+    line-height: 1.35;
+    box-shadow: none !important;
+  }
+  [data-sonner-toast] [data-content] {
+    flex: 1;
+    min-width: 0;
+    padding-block: 0.5rem;
+  }
+  [data-sonner-toast] [data-title] {
+    font-weight: 400 !important;
+    line-height: inherit !important;
+    overflow-wrap: anywhere;
+  }
+  [data-sonner-toast] [data-button] {
+    height: 2.75rem !important;
+    margin-left: 0 !important;
+    padding-inline: 0.875rem !important;
+    border-radius: 4px !important;
+    background: transparent !important;
+    color: inherit !important;
+    font-size: inherit !important;
+    font-weight: 600 !important;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  [data-sonner-toast] [data-close-button] {
+    position: static !important;
+    order: 9;
+    flex-shrink: 0;
+    width: 2.75rem !important;
+    height: 2.75rem !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: inherit !important;
+    transform: none !important;
+  }
+  [data-sonner-toast] [data-close-button] svg {
+    width: 1.125rem;
+    height: 1.125rem;
   }
   /* Nút trong toast sonner tự đặt viền focus mờ → dùng viền chung (A3 cuối: 1,07:1 ở nền tối) */
   [data-sonner-toast] button:focus-visible {

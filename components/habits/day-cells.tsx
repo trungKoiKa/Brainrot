@@ -56,7 +56,7 @@ export function DayCells({
               <span className="size-1.5 rounded-full bg-line" />
             </span>
           ) : (
-            <span key={d} aria-hidden="true" style={style} className={`${NUMBER} font-medium! ${isSunday(d) ? "text-danger/75" : "text-input-border"}`}>
+            <span key={d} aria-hidden="true" style={style} className={`${NUMBER} font-medium! ${isSunday(d) ? "text-danger/70" : "text-input-border"}`}>
               {Number(d.slice(8))}
             </span>
           );
@@ -82,7 +82,9 @@ export function DayCells({
               {...button}
               className={`${NUMBER} relative transition-colors focus-visible:z-10 ${
                 on ? `bg-primary text-primary-foreground ${joinLeft ? "rounded-l-none" : ""} ${joinRight ? "rounded-r-none" : ""}` : `hover:bg-accent-soft ${isSunday(d) ? "text-danger" : ""}`
-              } ${isToday ? `after:absolute after:rounded-sm ${on ? "after:inset-1 after:border-2 after:border-primary-foreground" : "after:inset-0 after:border-3 after:border-day"}` : ""}`}
+              } ${isToday || !on ? "after:absolute after:rounded-sm" : ""} ${
+                on ? (isToday ? "after:inset-1 after:border-2 after:border-primary-foreground" : "") : `after:inset-x-0.5 after:inset-y-0 ${isToday ? "after:border-3 after:border-day" : "after:border-2 after:border-input-border"}`
+              }`}
             >
               {Number(d.slice(8))}
             </button>
@@ -92,11 +94,11 @@ export function DayCells({
           <button key={d} {...button} className="group/day relative flex min-h-14 min-w-0 items-center justify-center pb-3 outline-none md:pb-0">
             {joinLeft && <span aria-hidden="true" className={`absolute right-1/2 -left-1/2 bg-primary ${BOX_HEIGHT}`} />}
             <span
-              className={`relative z-1 flex w-11 max-w-[calc(100%-2px)] items-center justify-center rounded-sm transition-colors group-focus-visible/day:outline-3 group-focus-visible/day:outline-offset-2 group-focus-visible/day:outline-ring md:w-12 min-[68.75rem]:w-14 ${BOX_HEIGHT} ${
+              className={`relative z-1 flex w-[min(2.75rem,12vw)] max-w-[calc(100%-2px)] items-center justify-center rounded-sm transition-colors group-focus-visible/day:outline-3 group-focus-visible/day:outline-offset-2 group-focus-visible/day:outline-ring md:w-12 min-[68.75rem]:w-14 ${BOX_HEIGHT} ${
                 on ? "bg-primary text-primary-foreground" : `group-hover/day:bg-accent-soft ${isToday ? "border-3 border-primary" : "border-2 border-input-border"}`
               }`}
             >
-              {on && <CheckIcon aria-hidden="true" strokeWidth={3.2} className="size-6 min-[68.75rem]:size-7.5" />}
+              {on && <CheckIcon aria-hidden="true" strokeWidth={3.2} className="size-[min(1.5rem,6.5vw)] md:size-6 min-[68.75rem]:size-7.5" />}
             </span>
           </button>
         );
@@ -105,5 +107,6 @@ export function DayCells({
   );
 }
 
-const BOX_HEIGHT = "h-11 md:h-12 min-[68.75rem]:h-14";
-const NUMBER = "num flex h-13 items-center justify-center rounded-sm pt-[0.06em] text-[1.8125rem] md:h-20 md:text-[2.8125rem]";
+// Bảy cột chia đều bề ngang điện thoại: chữ và ô chặn theo vw để phóng chữ 200% vẫn không đè nhau
+const BOX_HEIGHT = "h-[min(2.75rem,12vw)] md:h-12 min-[68.75rem]:h-14";
+const NUMBER = "num flex h-[min(3.25rem,14vw)] items-center justify-center rounded-sm pt-[0.06em] text-[min(2.125rem,9.1vw)] md:h-20 md:text-[2.125rem] min-[68.75rem]:text-[3.25rem]";

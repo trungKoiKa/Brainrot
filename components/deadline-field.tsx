@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { format } from "date-fns";
 import { vi } from "react-day-picker/locale";
 import { CalendarIcon } from "lucide-react";
@@ -39,6 +39,7 @@ export function DeadlineField({
   valueLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   const pick = (v: string) => {
     onChange(v);
     setOpen(false);
@@ -60,7 +61,14 @@ export function DeadlineField({
         <span className={value ? "" : "text-muted-foreground"}>{value ? `${valueLabel ? `${valueLabel}: ` : ""}${formatDay(value)}` : label}</span>
         <CalendarIcon aria-hidden="true" className="size-4 opacity-60" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto p-0" aria-label={`Lịch: ${label}`}>
+      <PopoverContent
+        ref={box}
+        align="start"
+        className="w-auto p-0"
+        aria-label={`Lịch: ${label}`}
+        // Mở ra là đứng ở ngày đang chọn hoặc hôm nay (ngày duy nhất Tab tới được), mũi tên đi được ngay
+        initialFocus={() => box.current?.querySelector<HTMLElement>('td button[tabindex="0"]') ?? true}
+      >
         <Calendar
           mode="single"
           locale={vi}

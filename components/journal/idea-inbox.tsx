@@ -12,6 +12,7 @@ import { MentionText } from "@/components/links/mention-text";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { undoToast } from "@/components/undo-toast";
+import { useAddLine } from "@/components/use-add-line";
 import { toVNDate } from "@/lib/date";
 import { focusUndo } from "@/lib/focus";
 import { closeItem, ITEM_PARAM, openItem } from "@/lib/links/open";
@@ -25,21 +26,16 @@ export function IdeaInbox({ ideas: initial, today }: { ideas: Idea[]; today: str
   const [ideas, remove] = useOptimistic(initial, (list, id: string) => list.filter((i) => i.id !== id));
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
-  const [draft, setDraft] = useState("");
-  const [addError, setAddError] = useState<string | null>(null);
-  const [adding, startAdd] = useTransition();
-  const input = useRef<HTMLInputElement>(null);
+  const { line, add } = useAddLine();
+  /** Ý tưởng đang chuyển, chờ server */
+  const leaving = useRef(new Set<string>());
 
-  const add = () =>
-    startAdd(async () => {
-      setAddError(null);
+  const submit = () =>
+    add(async (text) => {
       const form = new FormData();
-      const text = draft.trim();
       form.set("idea", text);
       const res = await reach(() => addIdeaAction({}, form));
-      if (!res.ok) return setAddError(res.message ?? "Chưa thêm được.");
-      setDraft((now) => (now.trim() === text ? "" : now));
-      input.current?.focus();
+      return res.ok ? null : (res.message ?? "Chưa thêm được.");
     });
 
   const undo = (call: () => Promise<{ ok: true } | { ok: false; error: string }>) => () =>
@@ -49,10 +45,13 @@ export function IdeaInbox({ ideas: initial, today }: { ideas: Idea[]; today: str
     });
 
   const convert = (idea: Idea, to: "task" | "note") => {
+    if (leaving.current.has(idea.id)) return; // bấm đúp
+    leaving.current.add(idea.id);
     setError(null);
     start(async () => {
       remove(idea.id);
       const res = await reach(() => convertIdeaAction(idea.id, to));
+      leaving.current.delete(idea.id);
       if (!res.ok) return setError(res.error);
       const ref = itemRef(to, res.id);
       const undoConvert = undo(() => undoConvertIdeaAction(to, res.id, res.idea));
@@ -78,7 +77,7 @@ export function IdeaInbox({ ideas: initial, today }: { ideas: Idea[]; today: str
   return (
     <>
       {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
-      <AddLine label="Thêm ý tưởng" value={draft} onChange={setDraft} onSubmit={add} pending={adding} error={addError} maxLength={MAX_TEXT} inputRef={input} />
+      <AddLine label="Thêm ý tưởng" {...line} onSubmit={submit} maxLength={MAX_TEXT} />
       {ideas.length === 0 ? (
         <p className="pt-5 text-pretty text-muted-foreground">Chợt nghĩ ra gì thì ghi vào đây, lúc nào làm thì bấm “Thành việc”.</p>
       ) : (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useSyncExternalStore, useTransition } from "react";
+import { useActionState, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { ChevronDownIcon } from "lucide-react";
 import {
   changePasswordAction,
@@ -13,6 +13,7 @@ import {
   type AccountState,
 } from "@/app/actions/account";
 import { createFieldAction, deleteFieldAction, renameFieldAction } from "@/app/actions/knowledge";
+import { AddLine } from "@/components/add-line";
 import { DeadlineField } from "@/components/deadline-field";
 import { fieldClass, Status } from "@/components/form-bits";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,9 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { PasswordInput } from "@/components/password-input";
 import { TextTabs } from "@/components/text-tabs";
 import { Input } from "@/components/ui/input";
+import { undoToast } from "@/components/undo-toast";
+import { useAddLine } from "@/components/use-add-line";
+import { focusSoon } from "@/lib/focus";
 import { reach } from "@/lib/reach";
 import { applyPage, storeTheme, type Theme } from "@/lib/theme";
 
@@ -34,8 +38,8 @@ const hint = "text-[0.9375rem] text-muted-foreground";
 export function SettingRow({ title, value, children }: { title: string; value?: React.ReactNode; children: React.ReactNode }) {
   return (
     <Collapsible className="border-b border-line">
-      <CollapsibleTrigger className="group flex min-h-14 w-full items-center gap-4 text-left hover:text-primary">
-        <span className="shrink-0">{title}</span>
+      <CollapsibleTrigger className="group flex min-h-14 w-full items-center gap-4 py-2 text-left hover:text-primary">
+        <span className="min-w-[min(6rem,40vw)] break-words">{title}</span>
         {value && <span className="ml-auto min-w-0 truncate text-muted-foreground">{value}</span>}
         <ChevronDownIcon aria-hidden="true" className={`size-5 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-180 ${value ? "" : "ml-auto"}`} />
       </CollapsibleTrigger>
@@ -86,7 +90,7 @@ export function ThemeChoice() {
         storeTheme(t);
         applyPage(t);
       }}
-      className="ml-auto"
+      className="ml-auto -mr-3"
     />
   );
 }
@@ -191,7 +195,7 @@ type ListState = { ok?: boolean; message?: string };
 type ListItem = { id: string; name: string; count: number };
 
 /**
- * Danh sách tên của riêng mình: thêm, đổi tên tại chỗ, xoá khi không còn mục nào gắn (còn thì server trả câu giải thích).
+ * Danh sách tên của riêng mình: dòng thêm ở đầu, bấm tên để đổi hoặc xoá. Còn mục gắn vào thì server không cho xoá và trả câu giải thích.
  * Dùng cho Dự án (SPEC.md mục 5.5) và Lĩnh vực (mục 5.6).
  */
 function NameListManager({
@@ -211,93 +215,108 @@ function NameListManager({
   renameAction: (id: string, name: string) => Promise<ListState>;
   deleteAction: (id: string) => Promise<ListState>;
 }) {
-  const [state, action, pending] = useActionState<ListState, FormData>((prev, form) => reach(() => createAction(prev, form)), {});
+  const { line, add } = useAddLine();
   const [note, setNote] = useState<ListState>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [busy, startTransition] = useTransition();
+  const box = useRef<HTMLDivElement>(null);
 
   const run = (fn: () => Promise<ListState>) =>
     startTransition(async () => {
       setNote(await reach(fn));
     });
 
+  const create = (name: string) => {
+    const form = new FormData();
+    form.set("name", name);
+    return createAction({}, form);
+  };
+
+  /** Đóng ô sửa thì đưa con trỏ về đúng tên vừa sửa */
+  const close = (id: string) => {
+    setEditing(null);
+    focusSoon(`[data-name-id="${id}"]`);
+  };
+
   return (
-    <div className="space-y-3">
-      <form action={action} onSubmit={() => setNote({})} className="flex gap-2" key={state.ok ? `ok-${state.message}` : "form"}>
-        <Input name="name" aria-label={`Tên ${noun} mới`} placeholder={`Thêm ${noun}`} maxLength={40} required autoComplete="off" className="min-w-0 flex-1" />
-        <Button type="submit" variant="secondary" disabled={pending} className="h-12">
-          {pending ? "Đang thêm…" : "Thêm"}
-        </Button>
-      </form>
-      <Status state={note.message ? note : state} />
-      {items.length > 0 && (
-        <ul className="border-t border-line">
-          {items.map((p) => (
-            <li key={p.id} className="flex min-h-13 flex-wrap items-center gap-x-1 border-b border-line py-1">
-              {editing === p.id ? (
-                <form
-                  className="flex min-w-0 flex-1 flex-wrap gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
+    <div ref={box}>
+      <AddLine
+        label={`Thêm ${noun}`}
+        {...line}
+        maxLength={40}
+        onSubmit={() =>
+          add(async (name) => {
+            const res = await reach(() => create(name));
+            setNote(res.ok ? res : {});
+            return res.ok ? null : (res.message ?? "Chưa thêm được.");
+          })
+        }
+      />
+      <ul>
+        {items.map((p) => (
+          <li key={p.id} className="border-b border-line">
+            {editing === p.id ? (
+              <form
+                className="flex flex-wrap items-center gap-2 py-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  run(async () => {
+                    const res = await renameAction(p.id, draft);
+                    if (res.ok) close(p.id);
+                    return res;
+                  });
+                }}
+              >
+                <Input autoFocus aria-label={`Tên ${noun}`} value={draft} maxLength={40} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && close(p.id)} className="max-md:basis-full md:min-w-40 md:flex-1" />
+                <Button type="submit" disabled={busy}>
+                  Lưu
+                </Button>
+                <Button type="button" variant="ghost" onClick={() => close(p.id)}>
+                  Huỷ
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={busy}
+                  aria-label={`Xoá ${noun} ${p.name}`}
+                  onClick={() =>
                     run(async () => {
-                      const res = await renameAction(p.id, draft);
-                      if (res.ok) setEditing(null);
+                      const res = await deleteAction(p.id);
+                      if (res.ok) {
+                        setEditing(null);
+                        box.current?.querySelector("input")?.focus();
+                        undoToast(`Đã xoá ${noun} “${p.name}”`, () => run(() => create(p.name)));
+                        return {};
+                      }
                       return res;
-                    });
-                  }}
+                    })
+                  }
+                  className="text-danger hover:bg-danger-soft hover:text-danger"
                 >
-                  <Input
-                    autoFocus
-                    aria-label={`Đổi tên ${noun} ${p.name}`}
-                    value={draft}
-                    maxLength={40}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
-                    className="min-w-40 flex-1"
-                  />
-                  <Button type="submit" disabled={busy}>
-                    Lưu
-                  </Button>
-                  <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
-                    Huỷ
-                  </Button>
-                </form>
-              ) : (
-                <>
-                  <span className="min-w-0 flex-1 break-words">
-                    {p.name}
-                    {p.count > 0 && <span className="ml-3 text-[0.9375rem] whitespace-nowrap text-muted-foreground tabular-nums">{`${p.count} ${countNoun}`}</span>}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => {
-                      setEditing(p.id);
-                      setDraft(p.name);
-                      setNote({});
-                    }}
-                    aria-label={`Đổi tên ${noun} ${p.name}`}
-                    className="px-3 text-primary"
-                  >
-                    Đổi tên
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={busy}
-                    aria-label={`Xoá ${noun} ${p.name}`}
-                    onClick={() => run(() => deleteAction(p.id))}
-                    className="px-3 text-danger hover:bg-danger-soft hover:text-danger"
-                  >
-                    Xoá
-                  </Button>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+                  Xoá
+                </Button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                data-name-id={p.id}
+                aria-label={`Sửa ${noun} ${p.name}`}
+                onClick={() => {
+                  setEditing(p.id);
+                  setDraft(p.name);
+                  setNote({});
+                }}
+                className="flex min-h-12.5 w-full items-center gap-4 py-2 text-left hover:text-primary"
+              >
+                <span className="min-w-0 flex-1 break-words">{p.name}</span>
+                {p.count > 0 && <span className="text-[0.9375rem] whitespace-nowrap text-muted-foreground tabular-nums">{`${p.count} ${countNoun}`}</span>}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Status state={note} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-// Thói quen ở Hôm nay (SPEC.md mục 5.1): mỗi thói quen một dòng, ô vuông lớn để tích hôm nay. Xem các ngày khác ở trang Thói quen.
+// Thói quen ở Hôm nay (SPEC.md mục 5.1): cùng dáng với dòng việc (components/tasks/task-row.tsx), ô tích là của hôm nay.
 
 import { ErrorNotice } from "@/components/error-notice";
 import { ItemLink } from "@/components/links/item-link";
@@ -15,26 +15,22 @@ import { useHabitDays } from "./use-habit-days";
 export function HabitToday({ habits, doneByDay, today }: { habits: Habit[]; doneByDay: Record<string, string[]>; today: string }) {
   const { days, toggle, error, dismissError } = useHabitDays(doneByDay);
   const shown = habits.filter((h) => !isPaused(h, today));
+  const did = (h: Habit) => days[today]?.includes(h.name) ?? false;
 
   return (
     <section>
-      <h2 className="sr-only">Thói quen hôm nay</h2>
+      <h2 className="pb-1 font-semibold">Thói quen</h2>
       {error && <ErrorNotice message={error} onDismiss={dismissError} />}
       {shown.length === 0 ? (
         <AddHabit month={monthOf(today)} />
       ) : (
         <ul>
           {shown.map((h) => (
-            <li key={h.id} className="flex min-h-13.5 items-center gap-4 border-t border-line text-lg max-lg:last:border-b">
-              <ItemLink to={itemRef("habit", h.id)} className="min-w-0 flex-1 self-stretch py-3.5 leading-snug break-words no-underline! hover:text-primary">
-                {h.name}
+            <li key={h.id} className="flex min-h-12.5 items-center border-b border-line">
+              <Checkbox checked={did(h)} onCheckedChange={(on) => toggle(today, h, on === true)} aria-label={`Hôm nay đã làm: ${h.name}`} className="mr-5" />
+              <ItemLink to={itemRef("habit", h.id)} className="flex min-w-0 flex-1 flex-col justify-center self-stretch py-[0.6875rem] no-underline! hover:text-primary">
+                <span className={`break-words ${did(h) ? "text-muted-foreground line-through decoration-2" : ""}`}>{h.name}</span>
               </ItemLink>
-              <Checkbox
-                checked={days[today]?.includes(h.name) ?? false}
-                onCheckedChange={(on) => toggle(today, h, on === true)}
-                aria-label={`Hôm nay đã làm: ${h.name}`}
-                className="size-9 border-3 border-primary [&_svg]:size-6!"
-              />
             </li>
           ))}
         </ul>

@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Việc" };
 
 export default function TasksPage({ searchParams }: PageProps<"/tasks">) {
   return (
-    <div className="slim">
+    <div>
       <Suspense fallback={<Loading />}>
         <TasksContent searchParams={searchParams} />
       </Suspense>

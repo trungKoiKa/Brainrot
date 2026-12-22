@@ -16,7 +16,7 @@ function toggleTheme() {
 export function AccountMenu({ name }: { name: string }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex h-11 max-w-44 items-center gap-1.5 rounded-sm px-3 transition-colors hover:bg-band-hover aria-expanded:bg-band-hover">
+      <DropdownMenuTrigger className="flex h-11 max-w-44 min-w-0 items-center gap-1.5 rounded-sm px-3 transition-colors hover:bg-band-hover aria-expanded:bg-band-hover">
         <span className="truncate">{name.trim() || "Tài khoản"}</span>
         <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0" />
       </DropdownMenuTrigger>

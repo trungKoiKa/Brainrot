@@ -295,6 +295,15 @@ describe("goals và nhìn lại", () => {
     expect((await listGoals(db, ME)).some((g) => g.id === made[0])).toBe(false);
   });
 
+  it("chuyển kỳ giữ thói quen và số phần trăm cần đạt", async () => {
+    const habitId = await createHabit(db, ME, "Đọc để chuyển kỳ", "2027-01-01", 9);
+    const id = await createGoal(db, ME, "week", "2027-09-06", "Đọc đều", "Thường");
+    await updateGoal(db, ME, id, { habitId, threshold: 70 });
+    const [copy] = await carryOverGoals(db, ME, "week", "2027-09-06", "2027-09-13");
+    expect((await listGoals(db, ME)).find((g) => g.id === copy)).toMatchObject({ habitId, threshold: 70 });
+    await deleteHabit(db, ME, habitId);
+  });
+
   it("chuyển kỳ chỉ đúng các mục tiêu được chọn (mục tiêu tự xong không bị chuyển)", async () => {
     const keep = await createGoal(db, ME, "month", "2027-05-01", "Chưa xong thật", "Thường");
     await createGoal(db, ME, "month", "2027-05-01", "Tự xong theo thói quen", "Thường");

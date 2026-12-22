@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DayLeaf } from "@/components/day-leaf";
 
 /** Khung chung của Đăng nhập và Đăng ký: gáy lịch, tờ lịch hôm nay bên trái, form bên phải. */
-export function AuthShell({ title, children, other }: { title: string; children: ReactNode; other: ReactNode }) {
+export function AuthShell({ title, lead, children, other }: { title: string; /** Một câu nói app làm gì, cho người chưa biết */ lead?: string; children: ReactNode; other: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="bg-band text-on-band">
@@ -17,8 +17,8 @@ export function AuthShell({ title, children, other }: { title: string; children:
         <DayLeaf />
         <div className="max-w-[28.75rem] md:pt-1.5">
           <h1 className="display text-[2.375rem] md:text-[3.25rem]">{title}</h1>
-          <p className="mt-2 mb-6 text-pretty text-muted-foreground">Việc hôm nay, thói quen và mục tiêu của bạn, trên một tờ lịch.</p>
-          {children}
+          {lead && <p className="mt-2 text-pretty">{lead}</p>}
+          <div className="mt-6">{children}</div>
           <p className="mt-5">{other}</p>
         </div>
       </main>

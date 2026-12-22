@@ -4,11 +4,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { CheckIcon } from "lucide-react";
 import { TodayLog } from "@/components/journal/day-log";
 import { isBlank } from "@/components/journal/log-fields";
 import { AddTask } from "@/components/tasks/today-plan";
 import { taskName } from "@/components/tasks/task-row";
-import { Checkbox } from "@/components/ui/checkbox";
 import { addDays } from "@/lib/date";
 import { focusSoon } from "@/lib/focus";
 import { tomorrowCandidates } from "@/lib/today";
@@ -38,7 +38,7 @@ export function EndOfDay({ userId, today, todayLog, tasks, onPlan }: { userId: s
         <button {...tab("tomorrow")}>Chọn việc cho mai</button>
       </div>
       {/* Luôn có trong trang, chỉ ẩn: chữ đang gõ dở không mất khi đóng lại */}
-      <div id="cuoi-ngay" hidden={open !== "log"} className="mt-4 max-w-2xl">
+      <div id="cuoi-ngay" hidden={open !== "log"} className="mt-4">
         <TodayLog key={today} userId={userId} day={today} log={todayLog} />
       </div>
       <div hidden={open !== "tomorrow"} className="mt-4">
@@ -48,7 +48,7 @@ export function EndOfDay({ userId, today, todayLog, tasks, onPlan }: { userId: s
   );
 }
 
-/** Tích việc nào thì ngày làm của việc đó thành ngày mai; bỏ tích thì về ngày cũ. */
+/** Bấm "Để mai" thì ngày làm của việc đó thành ngày mai; bấm lại thì về ngày cũ. Không dùng ô tích: ở đây ô tích nghĩa là đã xong. */
 function Tomorrow({ today, tasks, onPlan }: { today: string; tasks: Task[]; onPlan: Plan }) {
   const tomorrow = addDays(today, 1);
   const candidates = tomorrowCandidates(today, tasks);
@@ -72,10 +72,13 @@ function Tomorrow({ today, tasks, onPlan }: { today: string; tasks: Task[]; onPl
         <ul>
           {list.map((t) => (
             <li key={t.id} className="border-b border-line">
-              <label className="flex min-h-12.5 cursor-pointer items-center gap-5 py-2 hover:text-primary">
-                <Checkbox checked={t.plannedOn === tomorrow} onCheckedChange={() => toggle(t)} />
-                <span className="min-w-0 break-words">{taskName(t)}</span>
-              </label>
+              <button type="button" aria-pressed={t.plannedOn === tomorrow} onClick={() => toggle(t)} className="group flex min-h-12.5 w-full items-center gap-5 py-2 text-left">
+                <span className="min-w-0 flex-1 break-words">{taskName(t)}</span>
+                <span className="flex shrink-0 items-center gap-1.5 font-semibold text-primary group-hover:underline group-hover:underline-offset-4 group-aria-pressed:text-foreground">
+                  {t.plannedOn === tomorrow && <CheckIcon aria-hidden="true" strokeWidth={2.6} className="size-5" />}
+                  {t.plannedOn === tomorrow ? "Mai" : "Để mai"}
+                </span>
+              </button>
             </li>
           ))}
         </ul>

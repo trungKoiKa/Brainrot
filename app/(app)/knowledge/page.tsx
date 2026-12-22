@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Ghi chú" };
 // SPEC.md mục 5.6: Ghi chú của Ghi chép. Học được gì thì ghi lại, tìm lại được.
 export default function KnowledgePage({ searchParams }: PageProps<"/knowledge">) {
   return (
-    <div className="slim">
+    <div className="slim relative">
       <RecordHeader />
       <Suspense
         fallback={

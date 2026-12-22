@@ -69,7 +69,7 @@ export function CommandPalette() {
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/60 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <Dialog.Popup
           initialFocus={inputRef}
-          className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(38.75rem,calc(100vw-1.5rem))] -translate-x-1/2 flex-col overflow-hidden rounded-sm bg-background text-foreground transition-opacity duration-150 outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 max-md:top-4"
+          className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(38.75rem,calc(100vw-1.5rem))] -translate-x-1/2 flex-col overflow-hidden rounded-sm bg-background text-foreground transition-opacity duration-150 outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 max-md:top-4 max-md:max-h-[48dvh]"
         >
           <Dialog.Title className="sr-only">Tìm</Dialog.Title>
           <PaletteBody inputRef={inputRef} />
@@ -84,7 +84,8 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
   const router = useRouter();
   const { items, loading, error } = useItemIndex(true);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  /** null = chưa di chuyển, lấy kết quả đầu tiên */
+  const [active, setActive] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const text = query.trim();
@@ -117,17 +118,17 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
       toast("Đã lưu ý tưởng.", { duration: UNDO_MS, action: { label: "Xem", onClick: () => router.push("/journal?tab=ideas") } });
     });
 
-  // Chưa gõ gì thì chỉ có ô tìm: năm trang chính đã nằm sẵn trên màn hình
-  const rows: Row[] = text
+  const found: Row[] = text
     ? [
         ...searchIndex(items, text, 8).map((i) => ({ key: i.ref, text: i.title, kind: KIND_LABEL[i.kind], done: i.done, run: done(() => openItem(i.ref)) })),
         ...PAGES.filter((p) => fold(p.label).includes(q) || (q.length > 1 && p.also.includes(q))).map((p) => ({ key: p.href, text: p.label, kind: "Trang", run: done(() => router.push(p.href)) })),
-        { key: "task", text: `Thêm việc hôm nay: “${text}”`, run: addTask },
-        { key: "idea", text: `Ghi ý tưởng: “${text}”`, run: addIdea },
       ]
     : [];
-  const at = Math.min(active, rows.length - 1);
-  const note = problem ?? error ?? (loading && text ? "Đang tải danh sách…" : null);
+  // Chưa gõ gì thì chỉ có ô tìm: năm trang chính đã nằm sẵn trên màn hình
+  const rows: Row[] = text ? [...found, { key: "task", text: `Thêm việc hôm nay: “${text}”`, run: addTask }, { key: "idea", text: `Ghi ý tưởng: “${text}”`, run: addIdea }] : [];
+  // Không tìm thấy gì thì không chọn sẵn dòng nào: bấm Enter để tìm không được thành thêm nhầm một việc
+  const at = Math.min(active ?? (found.length ? 0 : -1), rows.length - 1);
+  const note = problem ?? error ?? (!text ? null : loading ? "Đang tải danh sách…" : found.length ? null : `Không tìm thấy “${text.length > 60 ? `${text.slice(0, 59)}…` : text}”.`);
 
   return (
     <>
@@ -146,17 +147,17 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
           spellCheck={false}
           onChange={(e) => {
             setQuery(e.target.value);
-            setActive(0);
+            setActive(null);
             setProblem(null);
           }}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing) return;
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
-              if (rows.length) setActive((at + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length);
+              if (rows.length) setActive(e.key === "ArrowDown" ? (at + 1) % rows.length : (Math.max(at, 0) + rows.length - 1) % rows.length);
             } else if (e.key === "Enter") {
               e.preventDefault();
-              // Danh sách chưa về thì dòng đầu là "Thêm việc": Enter lúc này sẽ tạo nhầm việc
+              // Danh sách chưa về thì chưa biết có gì khớp
               if (!pending && !loading) rows[at]?.run();
             }
           }}

@@ -15,8 +15,12 @@ import type { ItemDetail } from "@/lib/links/item";
 import { ITEM_PARAM, closeItem, itemHref, openItem } from "@/lib/links/open";
 import { KIND_LABEL, itemRef, parseRef, type ItemRef } from "@/lib/links/types";
 import { useDataStamp } from "./data-stamp";
+import { SavedContext } from "./item-fields";
 import { ItemView } from "./item-view";
 import { SESSION_EXPIRED_MESSAGE } from "./messages";
+
+/** Chữ "Đã lưu" ở lại chừng này rồi tự tắt */
+const SAVED_MS = 4000;
 
 type Loaded = { ref: ItemRef; detail: ItemDetail } | { ref: ItemRef; detail: null; status: number };
 
@@ -57,6 +61,14 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [editing, setEditing] = useState<ItemRef | null>(null);
   const panel = useRef<HTMLElement>(null);
+  /** Mục vừa có thay đổi được lưu; `at` để lần lưu sau tính giờ lại */
+  const [saved, setSaved] = useState<{ ref: ItemRef; at: number } | null>(null);
+  const showSaved = useCallback(() => setSaved({ ref: active, at: Date.now() }), [active]);
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(null), SAVED_MS);
+    return () => clearTimeout(timer);
+  }, [saved]);
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -94,6 +106,8 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
       unlock.current?.(); // chỗ vừa bấm còn bị khoá thì không nhận focus được
       // Danh sách vẽ lại (đổi ngày, tích xong) thì dòng vừa bấm có thể đã thay: tìm lại theo địa chỉ, không còn nữa thì về đầu nội dung
       const again = () => document.querySelector<HTMLElement>(`main a[href="${CSS.escape(itemHref(last.current))}"]`) ?? document.querySelector<HTMLElement>("main");
+      // Vừa xoá mục này: con trỏ đã ở nút Hoàn tác thì để yên
+      if (document.activeElement?.closest("[data-sonner-toast]")) return;
       const back = opener instanceof HTMLElement && opener.isConnected ? opener : again();
       if (back !== document.body) back?.focus({ preventScroll: true });
     };
@@ -152,6 +166,9 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
         className="fixed inset-x-0 top-10 bottom-0 z-40 flex flex-col border-line bg-background transition-[translate,opacity] duration-200 outline-none max-md:rounded-t-sm max-md:starting:translate-y-10 md:top-0 md:left-auto md:w-[31rem] md:border-l starting:opacity-0 md:starting:translate-x-6"
       >
         <div className="flex h-13 shrink-0 items-center justify-end px-1.5 md:h-15 md:px-3">
+          <span role="status" className="mr-2 text-[0.9375rem] text-muted-foreground">
+            {saved?.ref === active && "Đã lưu"}
+          </span>
           <Button variant="ghost" size="icon" aria-label="Đóng" onClick={closeItem}>
             <XIcon className="size-6" />
           </Button>
@@ -165,7 +182,8 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
             </Button>
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-[calc(2.5rem+env(safe-area-inset-bottom))] md:px-8">
+        {/* Gõ tiếp thì chữ mới chưa lưu, nên tắt "Đã lưu" của lần trước */}
+        <div onInput={() => setSaved(null)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-[calc(2.5rem+env(safe-area-inset-bottom))] md:px-8">
           {!shown ? (
             <div role="status" aria-label="Đang tải">
               <Skeleton className="h-8 w-3/4" />
@@ -174,15 +192,17 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
               <Skeleton className="mt-8 h-4 w-3/5" />
             </div>
           ) : shown.detail ? (
-            <ItemView
-              key={shown.detail.ref}
-              detail={shown.detail}
-              editing={busy}
-              onEdit={() => setEditing(active)}
-              onDirty={() => onHold(active)}
-              onDone={stopEditing}
-              reload={load}
-            />
+            <SavedContext value={showSaved}>
+              <ItemView
+                key={shown.detail.ref}
+                detail={shown.detail}
+                editing={busy}
+                onEdit={() => setEditing(active)}
+                onDirty={() => onHold(active)}
+                onDone={stopEditing}
+                reload={load}
+              />
+            </SavedContext>
           ) : (
             <Missing refId={active} status={shown.status} retry={() => void load()} />
           )}
@@ -209,7 +229,7 @@ function Missing({ refId, status, retry }: { refId: ItemRef; status: number; ret
 
   return (
     <div className="space-y-4">
-      <h2 className="text-2xl leading-tight font-semibold tracking-tight break-words">{status === 404 || status === 400 ? (name ?? "Không tìm thấy mục này") : "Chưa tải được dữ liệu"}</h2>
+      <h2 className="text-2xl leading-tight font-semibold tracking-[-0.01em] break-words">{status === 404 || status === 400 ? (name ?? "Không tìm thấy mục này") : "Chưa tải được dữ liệu"}</h2>
       {status === 401 ? (
         <>
           <p className="text-muted-foreground">{SESSION_EXPIRED_MESSAGE}</p>

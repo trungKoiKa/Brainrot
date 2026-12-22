@@ -68,7 +68,7 @@ export function TodayLog({ userId, day, log }: { userId: string; day: string; lo
   return (
     <form ref={box} action={action} aria-label="Nhật ký hôm nay" className="flex flex-col gap-3">
       <input type="hidden" name="day" value={day} />
-      <LogFields values={values} onChange={change} question="Hôm nay thế nào?" hideQuestion />
+      <LogFields values={values} onChange={change} question="Hôm nay thế nào?" />
       {restored && dirty && (
         <p role="status" className="text-[0.9375rem] text-muted-foreground">
           Đã lấy lại phần bạn viết dở.

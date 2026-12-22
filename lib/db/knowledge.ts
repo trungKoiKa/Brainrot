@@ -141,22 +141,24 @@ export async function createNote(db: Db, userId: string, input: NoteInput): Prom
   return row.id;
 }
 
-export async function updateNote(db: Db, userId: string, id: string, input: NoteInput): Promise<void> {
+/** Chỉ đổi những trường có trong `input`; ngăn chi tiết lưu từng ô nên các ô khác phải giữ nguyên. */
+export async function updateNote(db: Db, userId: string, id: string, input: Partial<NoteInput>): Promise<void> {
   const [old] = await db.select({ title: knowledge.title }).from(knowledge).where(ownNote(userId, id));
   if (!old) throw new Error("Không tìm thấy ghi chú");
   await db
     .update(knowledge)
     .set({
-      title: input.title,
-      fieldId: await fieldId(db, userId, input.field),
+      // Luôn có một trường để lệnh ghi không rỗng khi chỉ đổi ghi chú liên quan
+      title: input.title ?? old.title,
+      fieldId: input.field === undefined ? undefined : await fieldId(db, userId, input.field),
       level: input.level,
       summary: input.summary,
       sourceUrl: input.source,
       learnedOn: input.learnedOn,
     })
     .where(ownNote(userId, id));
-  await setRelated(db, userId, id, input.related);
-  await followRename(db, userId, old.title, input.title);
+  if (input.related) await setRelated(db, userId, id, input.related);
+  if (input.title !== undefined) await followRename(db, userId, old.title, input.title);
 }
 
 /** Xoá thật (liên kết đi theo nhờ ON DELETE CASCADE). Hoàn tác bằng `restoreNote` với ảnh chụp phía client. */

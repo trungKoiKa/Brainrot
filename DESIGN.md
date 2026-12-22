@@ -34,11 +34,12 @@ Hai mực trên giấy trắng. Nền tối là giấy xanh rêu đậm, mực s
 | `input-border` | #6d7d74 | #7f9488 | Viền ô nhập, ô tích (≥ 3:1) |
 | `primary` | #00653c | #63cb95 | Mực xanh: đã làm, đang chọn, nút chính, con số của kỳ này |
 | `accent-soft` | #e2f0e7 | #1c3529 | Rê chuột |
-| `danger` | #c4161c | #ff857a | Trễ, xoá, lỗi, Chủ nhật |
+| `danger` | #c4161c | #ff857a | Trễ, xoá, lỗi; Chủ nhật ở gáy, tờ lịch và lịch thói quen |
 | `band`, `on-band` | #00653c, #fff | #0a4a2f, #fff | Gáy lịch (thanh trên, thanh dưới điện thoại) |
 | `day` | mực xanh | mực xanh | Con số của hôm nay; Chủ nhật tự thành đỏ |
 
-- **Chủ nhật:** `data-day="cn"` trên `<html>` đổi `day` và `band` sang đỏ. Ngày Chủ nhật trong lịch, tuần cũng màu đỏ.
+- **Chủ nhật:** `data-day="cn"` trên `<html>` đổi `day` và `band` sang đỏ. Ngày Chủ nhật trong
+  lịch thói quen cũng màu đỏ. Lề số ở Việc và Nhật ký thì không: ở đó đỏ chỉ có nghĩa là trễ.
 - Màu không bao giờ là thông tin duy nhất: "trễ 2 ngày" có chữ, ô đã tích có dấu.
 - Chữ đạt AA (4,5:1) ở cả hai theme. Không gradient, không màu thứ ba, không màu theo dự án.
 
@@ -52,16 +53,20 @@ Hai mực trên giấy trắng. Nền tối là giấy xanh rêu đậm, mực s
 |---|---|---|
 | Số ngày ở Hôm nay | 440 | 164 |
 | Tên trang (`PageHeader`) | 52 | 38 |
-| Lề số | 76 (chữ 40) | 46 (chữ 33) |
-| Tên mục tiêu, việc quan trọng | 23–25, đậm 600 | 20–22 |
+| Lề số | 76 (chữ 34) | 46 (chữ 33) |
+| Tên mục tiêu, việc quan trọng, ô viết nhật ký | 23 | 20 |
 | Tên việc, chữ thường, ô nhập | 17 | 17 |
-| Hạn, chú thích | 15, nhỏ nhất 14 | 15, nhỏ nhất 14 |
+| Hạn, chú thích | 15 | 15 |
+
+- Máy tính chỉ dùng các cỡ 15, 17, 23, 34, 52, 76, 440. Cần nhấn thì đậm lên, không thêm cỡ mới.
+- `word-spacing: 0.06em` cho mọi chữ: khoảng trắng của Archivo hẹp, dấu móc ơ, ư làm hai chữ dính nhau. Không dùng `tracking-tight`.
 
 ## Khung
 
 - Gáy lịch 60px ở trên (điện thoại 50px) chứa tên web, năm mục, Tìm, tài khoản. Mục đang mở là một thẻ giấy liền với trang bên dưới.
 - Điện thoại: năm mục ở thanh dưới, cùng tên và thứ tự: **Hôm nay, Việc, Thói quen, Mục tiêu, Ghi chép**. Chỉ chữ, không icon.
-- Nội dung rộng tối đa 1200, canh lề trái với tên web. Trang danh sách dùng `slim` (944).
+- Nội dung rộng tối đa 1200, canh lề trái với tên web. Hai bề rộng: 1200 cho Hôm nay, Việc,
+  Thói quen, Mục tiêu; `slim` (944) cho Ghi chép và Cài đặt. Hàng có lề số dùng `lane-grid`.
 
 ## Mảnh dùng chung
 
@@ -75,10 +80,13 @@ Hai mực trên giấy trắng. Nền tối là giấy xanh rêu đậm, mực s
 | Chọn một trong vài | `components/text-tabs.tsx`, `LinkTabs` | Chữ, mục đang chọn đậm và gạch chân 3px |
 
 - Bo góc một cỡ 4px. Dòng kẻ 1px, dưới nhóm việc quan trọng 2px đậm.
-- Ô tích vuông, viền 2px; đã tích thì tô mực xanh, dấu tích, tên gạch ngang.
-- Nút chính tô mực xanh, cao 44; mỗi trang hiếm khi có quá một nút tô. Nút phụ viền; nút chữ không nền.
+- Ô tích vuông 24px (việc quan trọng 28, bảng tuần 56), viền 2px, luôn đứng bên trái và luôn nghĩa là "đã xong"; đã tích thì tô mực xanh, dấu tích, tên gạch ngang.
+- Nút chính tô mực xanh, cao 44; mỗi trang hiếm khi có quá một nút tô. Nút phụ viền. Chữ bấm được
+  (hành động) chỉ một kiểu: đậm 600, mực xanh, không gạch chân; link trong câu văn thì gạch chân.
+- **Bấm tên là mở ngăn, sửa trong ngăn, tự lưu.** Không có form sửa trong trang, không có nút "Sửa".
 - Vùng chạm từ 44px. Không có gì chỉ hiện khi rê chuột.
-- Tiến độ là **con số** ("1/5"), không vòng tròn, không thanh. Thói quen theo quý, năm: số ngày mỗi tháng, tháng làm nhiều thì số to hơn.
+- Tiến độ là **con số** ("1/5"), không vòng tròn, không thanh. Thói quen theo quý, năm: tổng "244/355" xanh cạnh tên, rồi số ngày
+  từng tháng, tháng làm nhiều thì số to hơn. Mọi nơi viết tiến độ là "a/b".
 - Nút Hoàn tác trong dải báo tối màu ở dưới, 8 giây.
 
 ## Câu chữ

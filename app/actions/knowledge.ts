@@ -3,7 +3,7 @@
 import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-db";
 import { createField, createNote, deleteField, deleteNote, renameField, restoreNote, updateNote, type NoteSnapshot } from "@/lib/db/knowledge";
 import { isDay, isId } from "@/lib/ids";
-import { KNOWLEDGE_LEVELS, MAX_FIELD_NAME, MAX_NOTE_TITLE, MAX_RELATED_STORED, cleanFieldName, cleanSourceUrl, parseNote } from "@/lib/knowledge";
+import { KNOWLEDGE_LEVELS, MAX_FIELD_NAME, MAX_NOTE_TITLE, MAX_RELATED_STORED, cleanFieldName, cleanSourceUrl, parseNote, parseNotePatch, type NotePatch } from "@/lib/knowledge";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
 
@@ -50,14 +50,13 @@ export async function quickNoteAction(input: { title: string; summary?: string; 
   return r.ok ? { ok: true, id: r.value } : r;
 }
 
-export async function updateNoteAction(_prev: NoteFormState, form: FormData): Promise<NoteFormState> {
+/** Lưu một vài trường của ghi chú: ngăn chi tiết lưu từng ô. */
+export async function patchNoteAction(id: string, patch: NotePatch): Promise<NoteResult> {
   if (!(await isSignedIn())) return EXPIRED;
-  const id = form.get("id");
-  if (!isId(id)) return INVALID;
-  const parsed = fromForm(form);
-  if (!parsed.ok) return { ok: false, error: parsed.error };
-  const r = await runWrite("updateNote", (db, userId) => updateNote(db, userId, id, parsed.data), NOTE_ERRORS);
-  return r.ok ? { ok: true, at: Date.now() } : r;
+  if (!isId(id) || patch === null || typeof patch !== "object") return INVALID;
+  const parsed = parseNotePatch(patch);
+  if (!parsed.ok) return parsed;
+  return okOnly(await runWrite("patchNote", (db, userId) => updateNote(db, userId, id, parsed.data), NOTE_ERRORS));
 }
 
 export async function deleteNoteAction(id: string): Promise<NoteResult> {

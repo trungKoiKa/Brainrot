@@ -47,7 +47,7 @@ export function SignUpForm({ next }: { next: string }) {
           {state.passwordError ? <FieldError id="password-note">{state.passwordError}</FieldError> : <FieldDescription id="password-note">Từ 8 ký tự.</FieldDescription>}
         </Field>
         {state.error && <FieldError>{state.error}</FieldError>}
-        <Button type="submit" disabled={pending} className="h-13.5 text-lg">
+        <Button type="submit" disabled={pending} className="h-13.5">
           {pending ? "Đang tạo…" : "Tạo tài khoản"}
         </Button>
       </FieldGroup>

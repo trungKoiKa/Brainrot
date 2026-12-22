@@ -1,20 +1,20 @@
 "use client";
 
 // Nội dung ngăn chi tiết theo loại mục (SPEC.md mục 13.1). Một cách trình bày cho mọi loại: tên, vài dòng thông tin, chữ,
-// rồi các mục nối trực tiếp. Việc có màn riêng ở task-view.tsx vì sửa được mọi ô tại chỗ.
+// rồi các mục nối trực tiếp. Việc, mục tiêu, thói quen, ghi chú có màn riêng (…-view.tsx) vì sửa được tại chỗ.
 
 import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { XIcon } from "lucide-react";
-import { linkTaskAction, setGoalParentAction, trashGoalAction, updateGoalAction } from "@/app/actions/goals";
-import { deleteNoteAction, quickNoteAction, restoreNoteAction } from "@/app/actions/knowledge";
-import { completeTask, createTaskAction, reopenTaskAction } from "@/app/actions/tasks";
+import { linkTaskAction, trashGoalAction } from "@/app/actions/goals";
+import { deleteNoteAction, patchNoteAction, quickNoteAction, restoreNoteAction } from "@/app/actions/knowledge";
+import { completeTask, reopenTaskAction } from "@/app/actions/tasks";
 import { ErrorNotice } from "@/components/error-notice";
-import { EditNoteForm } from "@/components/knowledge/note-forms";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { workdayVN } from "@/lib/date";
-import { MAX_GOAL_TITLE, isGoalDone, type Goal } from "@/lib/goals";
+import { focusUndo } from "@/lib/focus";
+import { isGoalDone } from "@/lib/goals";
 import { noteFromLine } from "@/lib/journal";
 import type { KnowledgeLevel } from "@/lib/knowledge";
 import type { ItemDetail } from "@/lib/links/item";
@@ -22,12 +22,14 @@ import { closeItem } from "@/lib/links/open";
 import { itemRef, parseRef, type LinkRow, type RealKind } from "@/lib/links/types";
 import { reach } from "@/lib/reach";
 import type { Knowledge } from "@/lib/types";
-import { EditableTitle, Field, GoalField, Title, undoable, useDraft, type Result } from "./item-fields";
+import { HabitView } from "./habit-view";
+import { GoalView } from "./goal-view";
+import { Field, Title, undoable, useSaved, type Result } from "./item-fields";
 import { DayLogForm } from "./item-forms";
 import { ItemLink } from "./item-link";
-import { LinkPicker } from "./link-picker";
 import { MentionText } from "./mention-text";
-import { RemoveButton, TaskView } from "./task-view";
+import { NoteView } from "./note-view";
+import { TaskView } from "./task-view";
 
 const OPEN_PAGE: Partial<Record<RealKind, string>> = { project: "Mở trang Việc", field: "Mở trang Ghi chú", day: "Mở trang Nhật ký" };
 
@@ -43,7 +45,7 @@ export function ItemView({
   reload,
 }: {
   detail: ItemDetail;
-  /** Đang mở form sửa ghi chú hoặc nhật ký */
+  /** Đang mở form nhật ký */
   editing: boolean;
   onEdit: () => void;
   /** Người dùng đã gõ gì đó vào form */
@@ -53,6 +55,7 @@ export function ItemView({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const saved = useSaved();
   /** Trạng thái xong đang chờ server, theo địa chỉ mục */
   const [checked, setChecked] = useOptimistic<Record<string, boolean>, [string, boolean]>({}, (s, [ref, on]) => ({ ...s, [ref]: on }));
 
@@ -63,6 +66,7 @@ export function ItemView({
       setError(null);
       const res = await reach(call);
       if (!res.ok) return setError(res.error);
+      saved();
       after?.();
       await reload();
     });
@@ -77,10 +81,25 @@ export function ItemView({
   const linkTask = (taskId: string, goalId: string | null, before: string | null, message: string) =>
     run(() => linkTaskAction(taskId, goalId), () => undoable(message, () => linkTaskAction(taskId, before)));
 
+  const relate = (n: Knowledge, related: string[], message: string) =>
+    run(() => patchNoteAction(n.id, { related: related.join(",") }), () => undoable(message, () => patchNoteAction(n.id, { related: n.related.join(",") })));
+
+  /** Nút bỏ nối ở cuối dòng: việc khỏi mục tiêu, ghi chú khỏi ghi chú. Chỉ cho dòng nối thẳng, không cho dòng "Được nhắc tới". */
+  function unlink(row: LinkRow, section: string): Unlink | undefined {
+    const id = parseRef(row.ref)?.id ?? "";
+    if (goal && row.kind === "task" && goal.taskIds.includes(id)) {
+      return { label: "Bỏ khỏi mục tiêu", act: () => linkTask(id, null, goal.id, `Đã bỏ “${row.title}” khỏi mục tiêu`) };
+    }
+    if (note && section === "Ghi chú liên quan") {
+      return { label: "Bỏ nối", act: () => relate(note, note.related.filter((r) => r !== id), `Đã bỏ nối với “${row.title}”`) };
+    }
+  }
+
   const remove = (call: () => Promise<Result>, undo: () => Promise<Result>) =>
     run(call, () => {
       closeItem();
       undoable(`Đã xoá “${detail.title}”`, undo);
+      focusUndo();
     });
 
   const saveLine = (line: string) =>
@@ -103,7 +122,7 @@ export function ItemView({
             row={r}
             done={checked[r.ref] ?? r.done ?? false}
             onToggle={(id, on) => toggleTask(r, id, on)}
-            onUnlink={goal ? (id) => goal.taskIds.includes(id) && (() => linkTask(id, null, goal.id, `Đã bỏ “${r.title}” khỏi mục tiêu`)) : undefined}
+            unlink={unlink(r, s.title)}
           />
         ))}
       </ul>
@@ -123,30 +142,64 @@ export function ItemView({
     );
   }
 
-  const canEdit = Boolean(note || (day && day <= workdayVN()));
-  const parent = detail.chain[0];
+  if (detail.habit) {
+    return (
+      <>
+        {notice}
+        <HabitView detail={detail} habit={detail.habit} reload={reload}>
+          {sections}
+        </HabitView>
+      </>
+    );
+  }
+
+  if (goal) {
+    return (
+      <>
+        {notice}
+        <GoalView
+          detail={detail}
+          goal={goal}
+          done={checked[detail.ref] ?? isGoalDone(goal)}
+          pending={pending}
+          run={run}
+          reload={reload}
+          onPickTask={(t) => linkTask(t.id, goal.id, null, `Đã thêm “${t.title}” vào mục tiêu`)}
+          onRemove={() => remove(() => trashGoalAction(goal.id, true), () => trashGoalAction(goal.id, false))}
+          sections={sections}
+        />
+      </>
+    );
+  }
+
+  if (note) {
+    return (
+      <>
+        {notice}
+        <NoteView
+          detail={detail}
+          note={note}
+          reload={reload}
+          onRelate={(n) => relate(note, [...note.related, n.id], `Đã nối với “${n.title}”`)}
+          onRemove={() => remove(() => deleteNoteAction(note.id), () => restoreNote(note))}
+          sections={sections}
+        />
+      </>
+    );
+  }
+
+  const canEdit = Boolean(day && day <= workdayVN());
 
   return (
     <article aria-busy={pending}>
       {notice}
-      {goal ? (
-        <GoalHeader goal={goal} done={checked[detail.ref] ?? isGoalDone(goal)} run={run} />
-      ) : (
-        // Form sửa ghi chú đã có ô tên
-        !(editing && note) && (
-          <header className="pb-5">
-            <Title>{detail.title}</Title>
-          </header>
-        )
-      )}
+      <header className="pb-5">
+        <Title>{detail.title}</Title>
+      </header>
 
-      {editing ? (
-        <div onInput={onDirty} className={day ? "border-t border-line pt-5" : ""}>
-          {note ? (
-            <EditNoteForm note={note} fields={detail.options.fields} others={detail.options.notes} onClose={onDone} />
-          ) : day ? (
-            <DayLogForm owner={detail.owner} day={day} today={day === workdayVN()} log={detail.log ?? null} onClose={onDone} reload={reload} />
-          ) : null}
+      {editing && day ? (
+        <div onInput={onDirty} className="border-t border-line pt-5">
+          <DayLogForm owner={detail.owner} day={day} today={day === workdayVN()} log={detail.log ?? null} onClose={onDone} reload={reload} />
         </div>
       ) : (
         <>
@@ -162,30 +215,6 @@ export function ItemView({
                 )}
               </Field>
             ))}
-            {note?.source && (
-              <Field label="Lấy từ">
-                <a href={note.source} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate py-2.5 underline underline-offset-4">
-                  {note.source.replace(/^https?:\/\/(www\.)?/, "")}
-                  <span className="sr-only"> (mở tab mới)</span>
-                </a>
-              </Field>
-            )}
-            {goal && (parent || detail.options.parents.length > 0) && (
-              <GoalField
-                label="Để tới"
-                pick="Chọn mục tiêu lớn hơn"
-                search="Tìm mục tiêu lớn hơn"
-                current={parent}
-                options={detail.options.parents}
-                clearLabel="Bỏ mục tiêu lớn hơn"
-                onPick={(p) =>
-                  run(
-                    () => setGoalParentAction(goal.id, p?.id ?? null),
-                    () => undoable(p ? `“${detail.title}” để tới “${p.title}”` : "Đã bỏ mục tiêu lớn hơn", () => setGoalParentAction(goal.id, goal.parentId)),
-                  )
-                }
-              />
-            )}
           </div>
 
           {detail.texts.map((t) => (
@@ -206,7 +235,7 @@ export function ItemView({
                       <MentionText text={line} />
                     </span>
                     {noteId ? (
-                      <ItemLink to={itemRef("note", noteId)} aria-label={`Xem ghi chú: ${line}`} className="flex min-h-11 items-center text-muted-foreground underline">
+                      <ItemLink to={itemRef("note", noteId)} aria-label={`Xem ghi chú: ${line}`} className="flex min-h-11 items-center font-semibold text-primary no-underline!">
                         Xem ghi chú
                       </ItemLink>
                     ) : (
@@ -222,14 +251,14 @@ export function ItemView({
           {day && canEdit && detail.texts.length === 0 && !learned?.length && <p className="pt-5 text-muted-foreground">Chưa viết gì cho ngày này.</p>}
 
           {(canEdit || detail.pageHref) && (
-            <div className="flex flex-wrap gap-2 pt-5">
+            <div className="-ml-3 flex flex-wrap pt-3">
               {canEdit && (
-                <Button variant="secondary" onClick={onEdit}>
-                  {note ? "Sửa" : detail.log ? "Sửa nhật ký" : "Viết nhật ký"}
+                <Button variant="ghost" className="px-3 text-primary" onClick={onEdit}>
+                  {detail.log ? "Sửa nhật ký" : "Viết nhật ký"}
                 </Button>
               )}
               {detail.pageHref && (
-                <Button variant={canEdit ? "ghost" : "secondary"} nativeButton={false} render={<Link href={detail.pageHref} />}>
+                <Button variant="ghost" className="px-3 text-primary" nativeButton={false} render={<Link href={detail.pageHref} />}>
                   {OPEN_PAGE[detail.kind]}
                 </Button>
               )}
@@ -237,70 +266,23 @@ export function ItemView({
           )}
 
           {sections}
-
-          {goal && (
-            <div className="pt-1">
-              <LinkPicker
-                add="Thêm việc"
-                label="Tên việc mới hoặc việc đã có"
-                empty="Chưa có việc nào để chọn."
-                options={detail.options.tasks}
-                onPick={(t) => linkTask(t.id, goal.id, null, `Đã thêm “${t.title}” vào mục tiêu`)}
-                createLabel="Thêm việc:"
-                onCreate={(title) =>
-                  run(async () => {
-                    const form = new FormData();
-                    form.set("title", title);
-                    form.set("goal", goal.id);
-                    const res = await createTaskAction({}, form);
-                    return res.ok ? { ok: true } : { ok: false, error: res.message ?? "Chưa thêm được việc." };
-                  })
-                }
-              />
-            </div>
-          )}
-          {goal && <RemoveButton onClick={() => remove(() => trashGoalAction(goal.id, true), () => trashGoalAction(goal.id, false))}>Xoá mục tiêu</RemoveButton>}
-          {note && <RemoveButton onClick={() => remove(() => deleteNoteAction(note.id), () => restoreNote(note))}>Xoá ghi chú</RemoveButton>}
         </>
       )}
     </article>
   );
 }
 
-function GoalHeader({ goal, done, run }: { goal: Goal; done: boolean; run: (call: () => Promise<Result>, after?: () => void, optimistic?: [string, boolean]) => void }) {
-  const title = useDraft(goal.title, (v) => updateGoalAction(goal.id, { title: v }), { revert: true });
-  const name = goal.title || "(Chưa đặt tên)";
-  // Mục tiêu tự xong (đủ việc, đủ thói quen) thì không bỏ xong bằng tay được, nên không có ô tích
-  const auto = isGoalDone(goal) && !goal.done;
-  const toggle = () => {
-    const next = !goal.done;
-    run(
-      () => updateGoalAction(goal.id, { done: next }),
-      () => undoable(next ? `Đã xong “${name}”` : `Đã bỏ đánh dấu xong “${name}”`, () => updateGoalAction(goal.id, { done: !next })),
-      [itemRef("goal", goal.id), next],
-    );
-  };
-  return (
-    <>
-      {title.problem && <ErrorNotice message={`Chưa lưu được tên mục tiêu. ${title.problem}`} onDismiss={title.dismiss} />}
-      <header className="flex items-start gap-4 pb-5">
-        {!auto && <Checkbox checked={done} aria-label={`${done ? "Bỏ đánh dấu xong" : "Đánh dấu xong"}: ${name}`} onCheckedChange={toggle} className="mt-0.5 size-7 [&_svg]:size-5" />}
-        <EditableTitle label="Tên mục tiêu" maxLength={MAX_GOAL_TITLE} done={done} field={title} saved={goal.title} />
-      </header>
-    </>
-  );
-}
+type Unlink = { label: string; act: () => void };
 
 /** Một mục nối tới mục đang xem, vẽ như dòng việc. */
-function Row({ row, done, onToggle, onUnlink }: { row: LinkRow; done: boolean; onToggle: (id: string, on: boolean) => void; onUnlink?: (id: string) => false | (() => void) }) {
+function Row({ row, done, onToggle, unlink }: { row: LinkRow; done: boolean; onToggle: (id: string, on: boolean) => void; unlink?: Unlink }) {
   const id = parseRef(row.ref)?.id ?? "";
-  const unlink = row.kind === "task" && onUnlink?.(id);
   const title = "block py-3 break-words no-underline! hover:text-primary";
   const name = <span className={done ? "text-muted-foreground line-through decoration-2" : ""}>{row.title}</span>;
   return (
     <li className="flex min-h-12.5 items-start border-b border-line">
       {row.kind === "task" && (
-        <Checkbox checked={done} aria-label={`${done ? "Bỏ đánh dấu xong" : "Đánh dấu xong"}: ${row.title}`} onCheckedChange={() => onToggle(id, !done)} className="mt-3 mr-4" />
+        <Checkbox checked={done} aria-label={`${done ? "Bỏ đánh dấu xong" : "Đánh dấu xong"}: ${row.title}`} onCheckedChange={() => onToggle(id, !done)} className="mt-3 mr-5" />
       )}
       <span className="min-w-0 flex-1">
         {row.href ? (
@@ -316,7 +298,7 @@ function Row({ row, done, onToggle, onUnlink }: { row: LinkRow; done: boolean; o
       </span>
       {row.hint && <span className="mt-3 ml-3 max-w-32 shrink-0 truncate text-[0.9375rem] text-muted-foreground">{row.hint}</span>}
       {unlink && (
-        <Button variant="ghost" size="icon" aria-label={`Bỏ khỏi mục tiêu: ${row.title}`} title="Bỏ khỏi mục tiêu" onClick={unlink} className="mt-0.5 -mr-3 ml-1 text-muted-foreground">
+        <Button variant="ghost" size="icon" aria-label={`${unlink.label}: ${row.title}`} title={unlink.label} onClick={unlink.act} className="mt-0.5 -mr-3 ml-1 text-muted-foreground">
           <XIcon aria-hidden="true" />
         </Button>
       )}

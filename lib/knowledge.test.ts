@@ -3,7 +3,7 @@ import { createNote, listKnowledge, updateNote } from "./db/knowledge";
 import type { Db } from "./db/client";
 import { DEFAULT_USER_ID } from "./db/schema";
 import { createTestDb } from "./db/test-db";
-import { NO_FIELD, cleanFieldName, cleanSourceUrl, filterNotes, noteDay, parseNote, sortNotes } from "./knowledge";
+import { NO_FIELD, cleanFieldName, cleanSourceUrl, filterNotes, noteDay, parseNote, parseNotePatch, sortNotes } from "./knowledge";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -15,6 +15,19 @@ describe("parseNote", () => {
       ok: true,
       data: { title: "YOLOv8 head", field: null, summary: "", source: null, learnedOn: null, related: [] },
     });
+  });
+
+  it("xuống dòng kiểu Windows tính là một ký tự", () => {
+    const long = Array.from({ length: 40 }, () => "a".repeat(49)).join("\r\n"); // 1999 ký tự khi đếm \n
+    expect(parseNote(form({ summary: long })).ok).toBe(true);
+  });
+
+  it("sửa từng ô: chỉ trả lại trường có gửi, kiểm tra như khi thêm", () => {
+    expect(parseNotePatch({ summary: " mới " })).toEqual({ ok: true, data: { summary: "mới" } });
+    expect(parseNotePatch({ field: "" })).toEqual({ ok: true, data: { field: null } });
+    expect(parseNotePatch({ title: " " }).ok).toBe(false);
+    expect(parseNotePatch({ source: "javascript:alert(1)" }).ok).toBe(false);
+    expect(parseNotePatch({}).ok).toBe(false);
   });
 
   it("từ chối tên rỗng, mức hiểu lạ, ngày sai dạng, id liên quan sai dạng", () => {

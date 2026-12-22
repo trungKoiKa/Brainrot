@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "./types";
-import { dayHeading, groupTasks, isSunday, plannedNote } from "./week-days";
+import { dayHeading, groupTasks, plannedNote } from "./week-days";
 
 const task = (id: string, over: Partial<Task>): Task => ({
   id, title: id, project: null, status: "Chưa làm", priority: null, deadline: null, plannedOn: null, note: "",
@@ -39,7 +39,6 @@ describe("Danh sách việc theo ngày (SPEC.md mục 5.2)", () => {
     expect(dayHeading("2026-10-28", today).note).toBe("Ngày mai");
     expect(dayHeading("2026-11-01", today)).toEqual({ mark: "1", note: "Chủ nhật", label: "Chủ nhật 01/11/2026" });
     expect(dayHeading("2026-11-03", today).note).toBe("Thứ Ba, tháng 11");
-    expect([isSunday("2026-11-01"), isSunday(today)]).toEqual([true, false]);
   });
 
   it("nhãn ngày làm", () => {

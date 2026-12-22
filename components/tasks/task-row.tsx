@@ -35,15 +35,15 @@ export function TaskRow({
   const done = task.status === "Xong";
   const name = taskName(task);
   return (
-    <li data-task-id={task.id} className={`flex items-center border-b border-line ${big ? "min-h-16.5" : "min-h-12.5"} ${className}`}>
+    <li data-task-id={task.id} className={`flex flex-wrap items-center border-b border-line ${big ? "min-h-16.5" : "min-h-12.5"} ${className}`}>
       <Checkbox
         checked={done}
         onCheckedChange={() => onToggle(task)}
         aria-label={`${done ? "Bỏ đánh dấu xong" : "Đánh dấu xong"}: ${name}`}
         className={big ? "mr-4 size-7 [&_svg]:size-5" : "mr-5"}
       />
-      <ItemLink to={itemRef("task", task.id)} title={name} className={`flex min-w-0 flex-1 flex-col justify-center self-stretch no-underline! hover:text-primary ${big ? "py-3" : "py-[0.6875rem]"}`}>
-        <span className={`break-words ${big ? "text-xl leading-tight font-semibold tracking-tight md:text-[1.4375rem]" : ""} ${done ? "text-muted-foreground line-through decoration-2" : ""}`}>{name}</span>
+      <ItemLink to={itemRef("task", task.id)} title={name} className={`flex min-w-[min(9rem,45vw)] flex-1 flex-col justify-center self-stretch no-underline! hover:text-primary ${big ? "py-3" : "py-[0.6875rem]"}`}>
+        <span className={`break-words ${big ? "text-xl leading-tight font-semibold tracking-[-0.01em] md:text-[1.4375rem]" : ""} ${done ? "text-muted-foreground line-through decoration-2" : ""}`}>{name}</span>
         {note && <span className="mt-0.5 block text-[0.9375rem] text-muted-foreground">{note}</span>}
       </ItemLink>
       {right ?? <DueText task={task} today={today} />}
@@ -56,5 +56,5 @@ export function DueText({ task, today }: { task: Task; today: string }) {
   if (!task.deadline || task.status === "Xong") return null;
   const left = daysBetween(today, task.deadline);
   const tone = left < 0 ? "font-semibold text-danger" : left === 0 ? "font-semibold" : "text-muted-foreground";
-  return <span className={`ml-3 shrink-0 text-[0.9375rem] whitespace-nowrap md:ml-5 ${tone}`}>{left < 0 ? `trễ ${-left} ngày` : left === 0 ? "hạn hôm nay" : `hạn ${formatDay(task.deadline, true)}`}</span>;
+  return <span className={`ml-auto shrink-0 pl-3 text-[0.9375rem] whitespace-nowrap md:pl-5 ${tone}`}>{left < 0 ? `trễ ${-left} ngày` : left === 0 ? "hạn hôm nay" : `hạn ${formatDay(task.deadline, true)}`}</span>;
 }

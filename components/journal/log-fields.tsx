@@ -22,15 +22,12 @@ export function LogFields({
   values,
   onChange,
   question,
-  hideQuestion = false,
   autoFocus = false,
 }: {
   values: LogText;
   onChange: (key: keyof LogText, value: string) => void;
-  /** "Hôm nay thế nào?" */
+  /** "Hôm nay thế nào?": chữ mờ trong ô, cũng là tên ô cho trình đọc màn hình */
   question: string;
-  /** Viết thẳng lên giấy: câu hỏi là chữ mờ trong ô, ô chữ lớn chỉ có dòng kẻ dưới. Không thì câu hỏi là nhãn phía trên. */
-  hideQuestion?: boolean;
   autoFocus?: boolean;
 }) {
   const id = useId();
@@ -46,8 +43,8 @@ export function LogFields({
 
   return (
     <div className="flex flex-col gap-3" onFocus={() => setTouched(true)}>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-done`} className={hideQuestion ? "sr-only" : "font-semibold"}>
+      <div>
+        <label htmlFor={`${id}-done`} className="sr-only">
           {question}
         </label>
         <MentionTextarea
@@ -56,21 +53,17 @@ export function LogFields({
           autoFocus={autoFocus}
           value={values.done}
           onChange={(e) => onChange("done", e.target.value)}
-          placeholder={hideQuestion ? question : undefined}
+          placeholder={question}
           maxLength={MAX_TEXT}
-          className={
-            hideQuestion
-              ? `${PAPER} min-h-28 py-3 text-xl leading-normal md:min-h-33 md:text-[1.4375rem]`
-              : "min-h-24"
-          }
+          className={`${PAPER} min-h-28 py-3 text-xl leading-normal md:text-[1.4375rem]`}
         />
       </div>
       {EXTRA.filter((k) => open.includes(k)).map((k) => (
-        <div key={k} className={`flex flex-col ${hideQuestion ? "pt-2" : "gap-1.5"}`}>
+        <div key={k} className={"flex flex-col pt-2"}>
           <label htmlFor={`${id}-${k}`} className="font-semibold">
             {LOG_LABEL[k]}
           </label>
-          <MentionTextarea id={`${id}-${k}`} name={k} autoFocus={clicked === k} value={values[k]} onChange={(e) => onChange(k, e.target.value)} maxLength={MAX_TEXT} className={hideQuestion ? `${PAPER} min-h-12` : undefined} />
+          <MentionTextarea id={`${id}-${k}`} name={k} autoFocus={clicked === k} value={values[k]} onChange={(e) => onChange(k, e.target.value)} maxLength={MAX_TEXT} className={`${PAPER} min-h-12`} />
         </div>
       ))}
       {closed.length > 0 && (touched || !isBlank(values)) && (

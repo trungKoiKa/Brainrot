@@ -32,7 +32,7 @@ export function LoginForm({ next }: { next: string }) {
             <AlertDescription>{state.error}</AlertDescription>
           </Alert>
         )}
-        <Button type="submit" disabled={pending} className="h-13.5 text-lg">
+        <Button type="submit" disabled={pending} className="h-13.5">
           {pending ? "Đang kiểm tra…" : "Đăng nhập"}
         </Button>
       </FieldGroup>

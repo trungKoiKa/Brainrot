@@ -29,7 +29,7 @@ export type NoteInput = {
   related: string[];
 };
 
-const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const text = (v: unknown) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : "");
 
 /** Chỉ nhận http/https: link hiện ra là thẻ <a>, không cho `javascript:` hay scheme lạ. */
 export function cleanSourceUrl(raw: string): string | null | { error: string } {
@@ -82,6 +82,18 @@ export function parseNote(form: {
     ok: true,
     data: { title, field: field || null, ...(level && { level: level as KnowledgeLevel }), summary, source, learnedOn: learnedOn || null, related },
   };
+}
+
+/** Vài trường của ghi chú, dạng chữ như ô nhập gửi lên. */
+export type NotePatch = Partial<Record<"title" | "field" | "summary" | "source" | "learnedOn" | "related", string>>;
+
+/** Kiểm tra từng trường như `parseNote`, chỉ trả lại những trường có gửi lên. */
+export function parseNotePatch(patch: NotePatch): Parsed<Partial<NoteInput>> {
+  const p = parseNote({ title: "-", field: "", summary: "", source: "", learnedOn: "", related: "", ...patch });
+  if (!p.ok) return p;
+  const { title, field, summary, source, learnedOn, related } = p.data;
+  const sent = Object.entries({ title, field, summary, source, learnedOn, related }).filter(([key]) => patch[key as keyof NotePatch] !== undefined);
+  return sent.length ? { ok: true, data: Object.fromEntries(sent) } : { ok: false, error: "Không có gì để lưu." };
 }
 
 /** Tên lĩnh vực: gọn khoảng trắng, không rỗng, ≤ 40 ký tự. */

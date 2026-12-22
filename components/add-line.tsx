@@ -20,6 +20,7 @@ export function AddLine({
   inputRef,
   id,
   button = "Thêm",
+  onEnter,
   children,
 }: {
   /** Vừa là chữ mờ trong dòng, vừa là tên ô cho trình đọc màn hình: "Thêm việc" */
@@ -29,12 +30,15 @@ export function AddLine({
   value: string;
   onChange: (v: string) => void;
   onSubmit: () => void;
+  /** Lần thêm trước còn đang lưu; vẫn gõ và thêm tiếp được (useAddLine xếp hàng) */
   pending?: boolean;
   error?: string | null;
   maxLength?: number;
   inputRef?: RefObject<HTMLInputElement | null>;
   id?: string;
   button?: string;
+  /** Enter ở ô tên làm việc này thay vì thêm luôn (ghi chú: xuống ô nội dung) */
+  onEnter?: () => void;
   children?: ReactNode;
 }) {
   const has = value.trim() !== "";
@@ -44,7 +48,7 @@ export function AddLine({
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
         e.stopPropagation();
-        if (has && !pending) onSubmit();
+        if (has) onSubmit();
       }}
       className="border-b border-line focus-within:border-primary focus-within:shadow-[0_1px_0_var(--primary)]"
     >
@@ -55,17 +59,22 @@ export function AddLine({
           id={id}
           type="text"
           aria-label={name}
-          placeholder={label}
+          placeholder={pending ? "Đang thêm…" : label}
           value={value}
           maxLength={maxLength}
           autoComplete="off"
-          enterKeyHint="done"
+          enterKeyHint={onEnter ? "next" : "done"}
+          onKeyDown={(e) => {
+            if (!onEnter || e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            if (has) onEnter();
+          }}
           onChange={(e) => onChange(e.target.value)}
           className="h-13 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground placeholder:opacity-100"
         />
         {has && (
-          <Button type="submit" disabled={pending} className="ml-3">
-            {pending ? "Đang thêm…" : button}
+          <Button type="submit" className="ml-3">
+            {button}
           </Button>
         )}
       </label>

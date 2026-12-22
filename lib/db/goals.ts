@@ -134,14 +134,14 @@ export async function saveReflection(db: Db, userId: string, level: Level, start
 }
 
 /**
- * Chuyển mục tiêu chưa xong sang kỳ sau (SPEC.md mục 3): bản sao giữ loại, không sao thói quen / việc gắn;
+ * Chuyển mục tiêu chưa xong sang kỳ sau (SPEC.md mục 3): bản sao giữ loại và cách tính theo thói quen, không sao việc gắn;
  * bỏ qua tên đã có ở kỳ sau. Trả về id các mục tiêu đã tạo (để hoàn tác bằng xoá mềm).
  * `onlyIds`: chỉ chuyển đúng các mục tiêu màn hình đang coi là chưa xong (kể cả "tự xong" theo thói quen/việc,
  * thứ chỉ tính được ở lớp trên) → số trên nút khớp số đã chuyển (rà soát 11/2026, A2 lỗi 2).
  */
 export async function carryOverGoals(db: Db, userId: string, level: Level, from: string, to: string, onlyIds?: readonly string[]): Promise<string[]> {
   const rows = await db
-    .select({ id: goals.id, title: goals.title, type: goals.type, done: goals.done, start: goals.start, parentId: goals.parentId })
+    .select({ id: goals.id, title: goals.title, type: goals.type, done: goals.done, start: goals.start, parentId: goals.parentId, habitId: goals.habitId, threshold: goals.threshold })
     .from(goals)
     .where(and(eq(goals.userId, userId), eq(goals.level, level), isNull(goals.deletedAt), inArray(goals.start, [from, to])));
   const existing = new Set(rows.filter((g) => g.start === to).map((g) => g.title.trim().toLowerCase()));
@@ -161,7 +161,7 @@ export async function carryOverGoals(db: Db, userId: string, level: Level, from:
   const created = await db
     .insert(goals)
     .values(
-      todo.map((g) => ({ userId, level, start: to, title: g.title, type: g.type, parentId: g.parentId && keep.has(g.parentId) ? g.parentId : null })),
+      todo.map((g) => ({ userId, level, start: to, title: g.title, type: g.type, habitId: g.habitId, threshold: g.threshold, parentId: g.parentId && keep.has(g.parentId) ? g.parentId : null })),
     )
     .returning({ id: goals.id });
   return created.map((c) => c.id);

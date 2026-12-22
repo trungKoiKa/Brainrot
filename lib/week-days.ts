@@ -6,7 +6,6 @@ import type { Task } from "./types";
 const WEEKDAY = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 const weekdayIndex = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
 
-export const isSunday = (day: string) => weekdayIndex(day) === 0;
 
 /** "late", "later", hoặc ngày YYYY-MM-DD */
 export type TaskGroup = string;

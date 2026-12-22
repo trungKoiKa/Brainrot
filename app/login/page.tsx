@@ -44,9 +44,9 @@ async function LoginWithNext({ searchParams }: { searchParams: Search }) {
   const { next, out } = await searchParams;
   return (
     <>
-      {out === "1" && (
+      {(out === "1" || out === "xoa") && (
         <p role="status" className="mb-4 text-muted-foreground">
-          Bạn đã đăng xuất.
+          {out === "xoa" ? "Tài khoản của bạn đã được xoá." : "Bạn đã đăng xuất."}
         </p>
       )}
       <LoginForm next={typeof next === "string" ? next : ""} />

@@ -4,17 +4,16 @@
 // đổi giao diện ngay; ghi lỗi thì useOptimistic tự quay về dữ liệu server.
 
 import { useOptimistic, useState, useTransition } from "react";
-import { linkTaskAction, setGoalParentAction, trashGoalAction, updateGoalAction } from "@/app/actions/goals";
+import { linkTaskAction, updateGoalAction } from "@/app/actions/goals";
 import { completeTask, createTaskAction, deleteTaskAction, reopenTaskAction } from "@/app/actions/tasks";
 import { ErrorNotice } from "@/components/error-notice";
 import { undoToast } from "@/components/undo-toast";
-import { focusUndo } from "@/lib/focus";
+import type { GoalMark } from "@/lib/goal-mark";
 import { isGoalDone, type Goal } from "@/lib/goals";
 import type { Level } from "@/lib/period";
 import { reach } from "@/lib/reach";
 import type { Task } from "@/lib/types";
 import { AddGoal, CarryOver } from "./goal-forms";
-import type { GoalMark } from "./goal-mark";
 import { GoalRow } from "./goal-row";
 
 export type Named = { id: string; title: string };
@@ -24,13 +23,9 @@ export type GoalItem = { goal: Goal; tasks: Task[]; children: ChildGoal[] };
 
 /** Mục tiêu lớn hơn chọn được cho kỳ này; `word`: "tháng", `period`: "Tháng 12". */
 export type Up = { word: string; options: (Named & { period: string })[] };
-/** Chia nhỏ xuống cấp dưới: các kỳ con và kỳ chọn sẵn. */
-export type Down = { level: Level; word: string; periods: { key: string; label: string }[]; defaultKey: string };
 
-/** Những gì sửa được trong form của một mục tiêu */
-export type GoalEdit = Pick<Goal, "title" | "habitId" | "threshold" | "parentId">;
 type Result = { ok: true } | { ok: false; error: string };
-type Change = { type: "patch"; id: string; patch: Partial<Goal> } | { type: "remove"; id: string } | { type: "task"; id: string; status: Task["status"] };
+type Change = { type: "done"; id: string; done: boolean } | { type: "task"; id: string; status: Task["status"] };
 
 /** Mọi việc xong thì mục tiêu tự xong (như `autoStatus` ở server); mục tiêu theo thói quen thì chờ server tính. */
 function withTask(item: GoalItem, c: Extract<Change, { type: "task" }>): GoalItem {
@@ -40,8 +35,7 @@ function withTask(item: GoalItem, c: Extract<Change, { type: "task" }>): GoalIte
 }
 
 const apply = (items: GoalItem[], c: Change): GoalItem[] => {
-  if (c.type === "remove") return items.filter((i) => i.goal.id !== c.id);
-  if (c.type === "patch") return items.map((i) => (i.goal.id === c.id ? { ...i, goal: { ...i.goal, ...c.patch } } : i));
+  if (c.type === "done") return items.map((i) => (i.goal.id === c.id ? { ...i, goal: { ...i.goal, done: c.done } } : i));
   return items.map((i) => withTask(i, c));
 };
 
@@ -65,39 +59,13 @@ function useGoalActions(initial: GoalItem[]) {
       }),
     );
 
-  const setDone = (id: string, done: boolean, after?: () => void) => run(() => updateGoalAction(id, { done }), { optimistic: { type: "patch", id, patch: { done } }, after });
-
-  /** Chỉ gửi phần đã đổi so với `from` */
-  const edit = (id: string, from: GoalEdit, to: GoalEdit, after?: () => void) =>
-    run(
-      async () => {
-        const { title, habitId, threshold, parentId } = to;
-        if (title !== from.title || habitId !== from.habitId || threshold !== from.threshold) {
-          const res = await updateGoalAction(id, { title, habitId, threshold });
-          if (!res.ok) return res;
-        }
-        return parentId === from.parentId ? { ok: true } : setGoalParentAction(id, parentId);
-      },
-      { optimistic: { type: "patch", id, patch: to }, after },
-    );
+  const setDone = (id: string, done: boolean, after?: () => void) => run(() => updateGoalAction(id, { done }), { optimistic: { type: "done", id, done }, after });
 
   return {
     items,
     error,
     setError,
     setDone: (g: Goal, done: boolean) => setDone(g.id, done, () => undoToast(done ? `Đã xong “${g.title}”` : `Đã bỏ xong “${g.title}”`, () => setDone(g.id, !done))),
-    edit: (g: Goal, to: GoalEdit) => {
-      const from: GoalEdit = { title: g.title, habitId: g.habitId, threshold: g.threshold, parentId: g.parentId };
-      return edit(g.id, from, to, () => undoToast(`Đã sửa “${to.title}”`, () => edit(g.id, to, from)));
-    },
-    remove: (g: Goal) =>
-      run(() => trashGoalAction(g.id, true), {
-        optimistic: { type: "remove", id: g.id },
-        after: () => {
-          undoToast(`Đã xoá “${g.title}”`, () => run(() => trashGoalAction(g.id, false)));
-          focusUndo();
-        },
-      }),
     toggleTask: (t: Task) => {
       const status = t.status === "Đang làm" ? "Đang làm" : "Chưa làm";
       const reopen = () => run(() => reopenTaskAction(t.id, status), { optimistic: { type: "task", id: t.id, status } });
@@ -130,10 +98,8 @@ export function GoalPanel({
   ask,
   today,
   initial,
-  habits,
   openTasks,
   up,
-  down,
   carryTo,
   footer,
 }: {
@@ -145,33 +111,32 @@ export function GoalPanel({
   ask: string | null;
   today: string;
   initial: GoalItem[];
-  /** Thói quen gắn được (đang theo dõi trong kỳ) */
-  habits: { id: string; name: string }[];
   /** Việc chưa xong, chưa giúp mục tiêu nào */
   openTasks: Named[];
   up: Up | null;
-  down: Down | null;
-  /** Kỳ đã hết → tên kỳ sau để chuyển mục tiêu chưa xong sang; null = không hiện */
-  carryTo: string | null;
+  /** Kỳ đã hết → kỳ sau để chuyển mục tiêu chưa xong sang, `has`: tên (chữ thường) các mục tiêu kỳ sau đã có; null = không hiện */
+  carryTo: { name: string; has: string[] } | null;
   /** Dòng "Nhìn lại", đứng sau dòng thêm mục tiêu */
   footer?: React.ReactNode;
 }) {
   const actions = useGoalActions(initial);
   const { items, error, setError } = actions;
-  const undone = items.filter((i) => !isGoalDone(i.goal)).map((i) => i.goal.id);
+  const undone = items.filter((i) => !isGoalDone(i.goal) && !carryTo?.has.includes(i.goal.title.trim().toLowerCase())).map((i) => i.goal.id);
 
   return (
     <>
       {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
       {items.map((item) => (
-        <GoalRow key={item.goal.id} item={item} today={today} habits={habits} openTasks={openTasks} up={up} down={down} actions={actions} />
+        <GoalRow key={item.goal.id} item={item} today={today} openTasks={openTasks} up={up} actions={actions} />
       ))}
       {items.length === 0 && ask && <p className="pt-2 pb-3 text-xl font-semibold text-balance md:text-[1.5625rem]">{ask}</p>}
       {/* Có mục tiêu thì thẳng cột với tên mục tiêu, trang trống thì sát lề như câu hỏi */}
-      <div className={items.length ? "pt-8 md:pt-10 md:pl-[11.5rem]" : ""}>
-        <AddGoal level={level} periodKey={periodKey} name={name} up={up} habits={habits} />
-        {carryTo && <CarryOver level={level} periodKey={periodKey} goalIds={undone} to={carryTo} onError={setError} />}
-        {footer}
+      <div className={items.length ? "lane-grid pt-8 md:pt-10" : ""}>
+        <div className={items.length ? "min-w-0 md:col-start-2" : ""}>
+          <AddGoal level={level} periodKey={periodKey} name={name} up={up} />
+          {carryTo && <CarryOver level={level} periodKey={periodKey} goalIds={undone} to={carryTo.name} onError={setError} />}
+          {footer}
+        </div>
       </div>
     </>
   );

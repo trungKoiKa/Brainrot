@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Cài đặt" };
 // SPEC.md mục 5.5: một danh sách, mỗi dòng cho thấy giá trị đang đặt, bấm để sửa tại chỗ.
 export default function SettingsPage() {
   return (
-    <div className="max-w-2xl">
+    <div className="slim">
       <PageHeader title="Cài đặt" />
       <Suspense fallback={<Skeleton className="h-96" />}>
         <SettingsContent />

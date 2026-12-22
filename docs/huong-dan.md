@@ -51,7 +51,7 @@ Từ 18 giờ, dưới danh sách việc có **Viết nhật ký** và **Chọn 
 
 - Chọn Tuần, Tháng, Quý hoặc Năm rồi bấm **Thêm mục tiêu**. Một đến ba mục tiêu là đủ.
 - Dưới mỗi mục tiêu bấm **Thêm việc** để gắn những việc giúp mình tới đó. Con số ở lề cho biết đã xong mấy việc.
-- **Sửa** để chia mục tiêu lớn xuống nhỏ hơn, hoặc gắn một thói quen: giữ được từ 80% số ngày (đổi được) thì mục tiêu tự xong.
+- **Bấm tên mục tiêu** để chia mục tiêu lớn xuống nhỏ hơn, hoặc gắn một thói quen: giữ được từ 80% số ngày (đổi được) thì mục tiêu tự xong.
 - Hết tuần còn mục tiêu chưa xong thì chuyển sang tuần sau bằng một nút. **Nhìn lại** để viết vài dòng về tuần đó.
 
 ### 2.6 Việc

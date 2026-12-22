@@ -146,7 +146,7 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
 - **Tự xong** (chỉ tính lúc hiển thị): đã tích tay; hoặc thói quen gắn kèm đạt ngưỡng (mặc định 80%: hết kỳ
   thì xét %, chưa hết kỳ thì phải làm đủ số ngày của cả kỳ); hoặc mọi việc gắn kèm đã xong.
   Mục tiêu lớn **không** tự xong theo mục tiêu nhỏ.
-- **"Sửa"** mở tại chỗ: tên, để tới mục tiêu lớn hơn, gắn thói quen và ngưỡng %, đánh dấu xong, chia nhỏ (mục 13.2), xoá.
+- **Bấm tên** mở ngăn chi tiết, sửa và tự lưu ở đó: tên, để tới mục tiêu lớn hơn, gắn thói quen và ngưỡng %, đánh dấu xong, chia nhỏ (mục 13.2), xoá.
 - **Chuyển sang kỳ sau** chỉ hiện khi kỳ đã hết: tạo bản sao các mục tiêu chưa xong, có Hoàn tác.
 - **Nhìn lại** thu gọn cuối trang, một bản ghi mỗi kỳ, bản nháp tự lưu. Loại Ưu tiên / Thường không còn trên giao diện, giá trị cũ giữ nguyên.
 

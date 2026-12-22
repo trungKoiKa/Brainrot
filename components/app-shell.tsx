@@ -22,7 +22,7 @@ export function AppShell({ account, children }: { account?: React.ReactNode; chi
       </a>
       <header className="bg-band text-on-band">
         <div className="mx-auto flex h-[3.125rem] max-w-[79rem] items-stretch pr-1 pl-4 md:h-15 md:px-8">
-          <Link href="/today" className="display mr-9 flex items-center text-[1.4375rem] max-lg:mr-4 md:pt-1 md:text-[1.625rem]">
+          <Link href="/today" className="display mr-9 flex items-center text-[1.4375rem] max-lg:mr-4 max-md:mr-0 max-md:text-[min(1.4375rem,7vw)] md:pt-1 md:text-[1.625rem]">
             Brainrot
           </Link>
           <nav aria-label="Điều hướng chính" className="flex items-end max-md:hidden">
@@ -40,10 +40,10 @@ export function AppShell({ account, children }: { account?: React.ReactNode; chi
               );
             })}
           </nav>
-          <div className="ml-auto flex items-center gap-1 text-base md:pt-2.5">
-            <button type="button" onClick={openPalette} className="flex h-11 items-center gap-2.5 rounded-sm px-3 transition-colors hover:bg-band-hover">
+          <div className="ml-auto flex min-w-0 items-center gap-1 max-md:text-[min(1.0625rem,5.5vw)] md:pt-2.5">
+            <button type="button" onClick={openPalette} className="flex h-11 shrink-0 items-center gap-2.5 rounded-sm px-3 transition-colors hover:bg-band-hover">
               Tìm
-              <kbd className="font-sans text-sm text-band-soft max-lg:hidden">Ctrl K</kbd>
+              <kbd className="font-sans text-[0.9375rem] text-band-soft max-lg:hidden">Ctrl K</kbd>
             </button>
             {account}
           </div>
@@ -61,7 +61,7 @@ export function AppShell({ account, children }: { account?: React.ReactNode; chi
               key={item.href}
               href={item.href}
               aria-current={on ? "page" : undefined}
-              className={`flex h-[3.125rem] flex-auto items-center justify-center rounded-b-sm px-1 text-[0.90625rem] font-medium whitespace-nowrap ${on ? "bg-background text-foreground" : ""}`}
+              className={`flex h-[3.125rem] flex-auto items-center justify-center rounded-b-sm px-1 text-[min(0.90625rem,4vw)] font-medium whitespace-nowrap ${on ? "bg-background text-foreground" : ""}`}
             >
               {item.label}
             </Link>

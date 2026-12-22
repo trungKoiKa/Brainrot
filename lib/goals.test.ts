@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoStatus, goalProgress, goalProgressText, goalsOf, isGoalDone, periodName, sortGoals, type Goal } from "./goals";
+import { autoStatus, goalsOf, isGoalDone, periodName, sortGoals, type Goal } from "./goals";
 import { childPeriods, parsePeriod, periodLabel, periodOf, shiftPeriod } from "./period";
 
 const goal = (title: string, o: Partial<Goal> = {}): Goal => ({
@@ -49,7 +49,7 @@ describe("kỳ Năm / Quý / Tháng / Tuần", () => {
 
   it("periodLabel", () => {
     expect(periodLabel(parsePeriod("quarter", "2026-Q4")!)).toBe("Quý 4/2026");
-    expect(periodLabel(parsePeriod("week", "2026-W44")!)).toBe("Tuần 44 · 26/10–1/11");
+    expect(periodLabel(parsePeriod("week", "2026-W44")!)).toBe("Tuần 26/10–1/11");
   });
 });
 
@@ -62,35 +62,7 @@ describe("danh sách mục tiêu của một kỳ", () => {
   });
 
   it("periodName", () => {
-    expect([periodName("year", "2026-01-01"), periodName("quarter", "2026-10-01"), periodName("month", "2026-02-01"), periodName("week", "2026-10-26")]).toEqual(["2026", "Quý 4", "Tháng 2", "Tuần 44"]);
-  });
-});
-
-describe("vầng trăng của mục tiêu (v3)", () => {
-  const [yes, no] = [{ done: true }, { done: false }];
-  const habit = (pct: number | null) => ({ done: false, auto: [{ kind: "habit" as const, habit: "Đọc sách", pct, threshold: 80 }] });
-
-  it("phần việc và mục tiêu nhỏ hơn đã xong; chưa gắn gì thì rỗng và không ghi số", () => {
-    expect(goalProgress(goal("A"), [yes, no], [yes, no])).toBe(0.5);
-    expect(goalProgressText(goal("A"), [yes, no], [yes, no, no], "mục tiêu tuần")).toBe("1/2 việc, 1/3 mục tiêu tuần");
-    expect(goalProgress(goal("A"), [], [])).toBe(0);
-    expect(goalProgressText(goal("A"), [], [], "")).toBeNull();
-  });
-
-  it("chưa xong việc nào thì không ghi 0/2", () => {
-    expect(goalProgressText(goal("A"), [no, no], [], "")).toBe("2 việc");
-  });
-
-  it("tích tay thì tròn, dù việc chưa xong hết", () => {
-    expect(goalProgress(goal("A", { done: true }), [no], [])).toBe(1);
-    expect(goalProgressText(goal("A", { done: true }), [no], [], "")).toBe("Đã xong");
-  });
-
-  it("gắn thói quen thì theo % thói quen, không theo việc", () => {
-    expect(goalProgress(habit(71), [yes], [])).toBe(0.71);
-    expect(goalProgressText(habit(71), [yes], [], "")).toBe("Đọc sách 71% số ngày, cần 80%");
-    expect(goalProgress(habit(null), [yes], [])).toBe(0);
-    expect(goalProgressText(habit(0), [], [], "")).toBe("Đọc sách, cần 80% số ngày");
+    expect([periodName("year", "2026-01-01"), periodName("quarter", "2026-10-01"), periodName("month", "2026-02-01"), periodName("week", "2026-10-26")]).toEqual(["2026", "Quý 4", "Tháng 2", "Tuần 26/10–1/11"]);
   });
 });
 

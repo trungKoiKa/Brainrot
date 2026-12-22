@@ -104,6 +104,18 @@ describe("ghi chú", () => {
     expect((await byTitle(ME, "Anchor-free")).related).toEqual([]);
   });
 
+  it("lưu một trường thì các trường khác và liên kết giữ nguyên", async () => {
+    const [yolo, anchor] = [await byTitle(ME, "YOLOv8 head"), await byTitle(ME, "Anchor-free")];
+    await updateNote(db, ME, yolo.id, { related: [anchor.id] });
+    const before = await byTitle(ME, "YOLOv8 head");
+    await updateNote(db, ME, yolo.id, { summary: "chỉ đổi nội dung" });
+    expect(await byTitle(ME, "YOLOv8 head")).toEqual({ ...before, summary: "chỉ đổi nội dung" });
+    await updateNote(db, ME, yolo.id, { field: null });
+    expect(await byTitle(ME, "YOLOv8 head")).toEqual({ ...before, summary: "chỉ đổi nội dung", field: null });
+    await updateNote(db, ME, yolo.id, { related: [] });
+    await expect(updateNote(db, ME, (await byTitle(other, "Của bạn")).id, { summary: "x" })).rejects.toThrow("Không tìm thấy ghi chú");
+  });
+
   it("cách ly: không đọc, sửa, xoá, nối tới ghi chú của người khác", async () => {
     const theirs = await byTitle(other, "Của bạn");
     const mine = await byTitle(ME, "Anchor-free");

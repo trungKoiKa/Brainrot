@@ -72,7 +72,7 @@ async function Content({ searchParams }: Pick<PageProps<"/journal">, "searchPara
   return (
     <>
       <div id={today} className="scroll-mt-4">
-        <MarginSection mark={dayNumber(today)} note="Hôm nay" tone="day" label={`Hôm nay, ${weekdayName(today)} ${formatDay(today)}`} className="pt-0! md:pt-0!">
+        <MarginSection mark={dayNumber(today)} note="Hôm nay" tone="ink" label={`Hôm nay, ${weekdayName(today)} ${formatDay(today)}`} className="pt-0! md:pt-0!">
           <TodayLog key={today} userId={userId} day={today} log={now?.log ?? null} />
           {now && <Summary entry={now} />}
         </MarginSection>
@@ -80,8 +80,8 @@ async function Content({ searchParams }: Pick<PageProps<"/journal">, "searchPara
       {past.map((e, i) => (
         <Fragment key={e.day}>
           {/* Số ngày ở lề không nói tháng, nên sang tháng khác thì có tên tháng đứng trước */}
-          {monthOf(e.day) !== monthOf(past[i - 1]?.day ?? today) && <h2 className="display pt-12 text-[2.0625rem] md:pt-16 md:text-[2.5rem]">{monthName(monthOf(e.day), today)}</h2>}
-          <PastDay entry={e} today={today} />
+          {monthOf(e.day) !== monthOf(past[i - 1]?.day ?? today) && <h2 className="display pt-12 text-[2.0625rem] md:pt-16 md:text-[2.125rem]">{monthName(monthOf(e.day), today)}</h2>}
+          <PastDay entry={e} today={today} line={i > 0} />
         </Fragment>
       ))}
       {(older || blank.length > 0) && (
@@ -101,20 +101,18 @@ async function Content({ searchParams }: Pick<PageProps<"/journal">, "searchPara
 /** "Tháng 11"; khác năm nay thì kèm năm. */
 const monthName = (key: string, today: string) => (key.slice(0, 4) === today.slice(0, 4) ? monthLabel(key).split("/")[0] : monthLabel(key));
 
-function PastDay({ entry: { day, log, items }, today }: { entry: JournalDay; today: string }) {
-  const sunday = weekdayShort(day) === "CN";
+function PastDay({ entry: { day, log, items }, today, line }: { entry: JournalDay; today: string; /** Kẻ dòng phía trên; ngày đầu nằm ngay dưới ô viết nên không cần */ line: boolean }) {
   return (
     <div id={day} className="scroll-mt-4">
       <MarginSection
-        tone={sunday ? "danger" : "text"}
         mark={
           <ItemLink to={itemRef("day", day)} aria-label={`${formatDay(day, true)}, xem và sửa`} className="relative no-underline! before:absolute before:-inset-x-2 before:-inset-y-3">
             {dayNumber(day)}
           </ItemLink>
         }
-        note={<span className={sunday ? "text-danger" : ""}>{dayName(day, today)}</span>}
+        note={dayName(day, today)}
       >
-        <div className={`border-t border-line ${log ? "pt-4" : "pt-0.5"}`}>
+        <div className={`${line ? "border-t border-line" : ""} ${log ? "pt-4" : "pt-0.5"}`}>
           {log && (
             <OpenDay day={day}>
               <div className="flex max-w-[46em] flex-col gap-2 pb-2 text-pretty break-words whitespace-pre-line">

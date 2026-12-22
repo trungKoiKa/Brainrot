@@ -1,20 +1,18 @@
 "use client";
 
 // Một mục tiêu (SPEC.md mục 5.4): tiến độ là con số ở lề, tên lớn bên phải, rồi mục tiêu nhỏ hơn, việc, và dòng thêm việc.
-// Sửa, xoá, chia nhỏ nằm sau chữ "Sửa".
+// Sửa, xoá, chia nhỏ ở ngăn chi tiết: bấm tên.
 
-import { useState } from "react";
 import { CheckIcon } from "lucide-react";
 import { ItemLink } from "@/components/links/item-link";
 import { MarginSection } from "@/components/margin-section";
 import { TaskRow } from "@/components/tasks/task-row";
 import { Checkbox } from "@/components/ui/checkbox";
-import { focusSoon } from "@/lib/focus";
+import { goalMark } from "@/lib/goal-mark";
 import { isGoalDone } from "@/lib/goals";
 import { itemRef } from "@/lib/links/types";
-import { AddChild, AddTask, EditGoal } from "./goal-forms";
-import { goalMark } from "./goal-mark";
-import type { ChildGoal, Down, GoalActions, GoalItem, Named, Up } from "./goal-panel";
+import { AddTask } from "./goal-forms";
+import type { ChildGoal, GoalActions, GoalItem, Named, Up } from "./goal-panel";
 
 const struck = "text-muted-foreground line-through decoration-2";
 
@@ -22,30 +20,21 @@ const struck = "text-muted-foreground line-through decoration-2";
  * Điện thoại: con số đứng cạnh tên (cột 62px), danh sách bên dưới rộng hết màn. MarginSection xếp chồng ở cỡ này nên khối
  * nội dung được "tháo" ra (contents) để từng phần tự đứng vào lưới.
  */
-const layout = "scroll-mt-4 max-md:grid-cols-[3.875rem_minmax(0,1fr)] max-md:gap-x-3.5 max-md:[&>div]:contents max-md:[&>h2]:block max-md:[&>h2]:pt-1 md:mt-2.5";
+const layout = "scroll-mt-4 max-md:grid-cols-[3.875rem_minmax(0,1fr)] max-md:gap-x-3.5 max-md:[&>:last-child]:contents max-md:[&>:first-child]:block max-md:[&>:first-child]:pt-3 md:mt-2.5";
 
 export function GoalRow({
   item: { goal, tasks, children },
   today,
-  habits,
   openTasks,
   up,
-  down,
   actions,
 }: {
   item: GoalItem;
   today: string;
-  habits: { id: string; name: string }[];
   openTasks: Named[];
   up: Up | null;
-  down: Down | null;
   actions: GoalActions;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [splitting, setSplitting] = useState(false);
-  /** Đóng ô nhập thì con trỏ bàn phím về lại chữ "Sửa" */
-  const backToEdit = () => focusSoon(`[data-edit-goal="${goal.id}"]`);
-
   const mark = goalMark(goal, [...children, ...tasks.map((t) => ({ done: t.status === "Xong" }))]);
   const parent = up?.options.find((p) => p.id === goal.parentId);
   const done = isGoalDone(goal);
@@ -57,7 +46,8 @@ export function GoalRow({
     <MarginSection
       tone="ink"
       className={layout}
-      label={byHand ? undefined : `${goal.title}, ${mark?.text ?? ""}`}
+      heading={false}
+      label={byHand ? undefined : mark?.text}
       note={mark?.note && <span className="text-sm md:text-base">{mark.note}</span>}
       mark={
         byHand ? (
@@ -65,7 +55,7 @@ export function GoalRow({
             checked={goal.done}
             onCheckedChange={() => actions.setDone(goal, !goal.done)}
             aria-label={`${goal.done ? "Bỏ đánh dấu xong" : "Đánh dấu xong"}: ${goal.title}`}
-            className="size-8 [&_svg]:size-6! md:size-11 md:[&_svg]:size-8!"
+            className="size-7 [&_svg]:size-5!"
           />
         ) : (
           mark && (
@@ -77,43 +67,18 @@ export function GoalRow({
         )
       }
     >
-      <div className="min-w-0 md:pt-2">
-        {editing ? (
-          <EditGoal
-            goal={goal}
-            habits={habits}
-            up={up}
-            down={down}
-            onClose={() => {
-              setEditing(false);
-              backToEdit();
-            }}
-            onSave={(to) => actions.edit(goal, to)}
-            onDone={goal.done || !done ? () => actions.setDone(goal, !goal.done) : undefined}
-            onSplit={() => {
-              setEditing(false);
-              setSplitting(true);
-            }}
-            onRemove={() => actions.remove(goal)}
-          />
-        ) : (
-          <>
-            <div className="flex items-start gap-3">
-              <ItemLink to={itemRef("goal", goal.id)} className="-my-1 min-w-0 flex-1 py-1 text-[1.3125rem] leading-tight font-semibold tracking-tight break-words no-underline! hover:text-primary md:text-[1.5625rem]">
-                <span className={done ? struck : ""}>{goal.title}</span>
-              </ItemLink>
-              <button type="button" data-edit-goal={goal.id} onClick={() => setEditing(true)} aria-label={`Sửa mục tiêu: ${goal.title}`} className="-my-2 -mr-3 flex h-11 shrink-0 items-center rounded-sm px-3 text-[0.9375rem] text-muted-foreground hover:bg-accent-soft hover:text-foreground">
-                Sửa
-              </button>
-            </div>
-            {parent && (
-              <p className="mt-1 mb-1.5 text-[0.9375rem] text-muted-foreground md:text-base">
-                <ItemLink to={itemRef("goal", parent.id)} className="-my-2.5 inline-block max-w-full py-2.5 break-words">
-                  {parent.period}: {parent.title}
-                </ItemLink>
-              </p>
-            )}
-          </>
+      <div className="min-w-0 md:pt-0.5">
+        <h2 className={`text-[1.3125rem] leading-tight font-semibold tracking-[-0.01em] md:text-[1.5625rem] ${parent ? "" : "mb-1"}`}>
+          <ItemLink to={itemRef("goal", goal.id)} className="flex min-h-11 items-center no-underline! hover:text-primary">
+            <span className={`min-w-0 break-words ${done ? struck : ""}`}>{goal.title}</span>
+          </ItemLink>
+        </h2>
+        {parent && (
+          <ItemLink to={itemRef("goal", parent.id)} className="flex min-h-11 items-center text-[0.9375rem] text-muted-foreground md:text-base">
+            <span className="min-w-0 break-words">
+              {parent.period}: {parent.title}
+            </span>
+          </ItemLink>
         )}
       </div>
 
@@ -128,10 +93,6 @@ export function GoalRow({
             ))}
           </ul>
         )}
-        {splitting && down && <AddChild goal={goal} down={down} onClose={() => {
-              setSplitting(false);
-              backToEdit();
-            }} />}
         {!goal.habitId && !goal.done && <AddTask openTasks={openTasks} onNew={(title) => actions.newTask(goal, title)} onPick={(t) => actions.pickTask(goal, t)} />}
       </div>
     </MarginSection>

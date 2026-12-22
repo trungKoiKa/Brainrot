@@ -13,7 +13,7 @@ import { undoToast } from "@/components/undo-toast";
 import { formatDay } from "@/lib/date";
 import { focusSoon, focusUndo } from "@/lib/focus";
 import type { Task } from "@/lib/types";
-import { dayHeading, groupTasks, isSunday, plannedNote } from "@/lib/week-days";
+import { dayHeading, groupTasks, plannedNote } from "@/lib/week-days";
 import { NewTaskForm } from "./task-forms";
 import { TaskRow, taskName } from "./task-row";
 import { usePlanTasks } from "./use-plan-tasks";
@@ -48,12 +48,13 @@ export function TaskBoard({ tasks: initial, projects, today }: { tasks: Task[]; 
   const showFilter = names.length >= 2 || project !== null;
 
   function finish(t: Task) {
-    complete(t);
-    undoToast(`Đã xong “${taskName(t)}”`, () => {
-      reopen(t);
-      focusSoon(`[data-task-id="${t.id}"] [role=checkbox]`);
+    complete(t, () => {
+      undoToast(`Đã xong “${taskName(t)}”`, () => {
+        reopen(t);
+        focusSoon(`[data-task-id="${t.id}"] [role=checkbox]`);
+      });
+      focusUndo(); // dòng vừa tích đã rời danh sách
     });
-    focusUndo(); // dòng vừa tích đã rời danh sách
   }
 
   return (
@@ -93,14 +94,14 @@ export function TaskBoard({ tasks: initial, projects, today }: { tasks: Task[]; 
             </MarginSection>
           );
         return (
-          <MarginSection key={group} {...dayHeading(group, today)} tone={group === today ? "day" : isSunday(group) ? "danger" : "text"}>
+          <MarginSection key={group} {...dayHeading(group, today)} tone={group === today ? "ink" : "text"}>
             {rows}
           </MarginSection>
         );
       })}
 
       {done.length > 0 && (
-        <Collapsible className="mt-9 md:ml-46">
+        <Collapsible className="mt-9 md:ml-46 lg:ml-[17.125rem]">
           <CollapsibleTrigger className="group/done flex min-h-11 items-center gap-2 rounded-sm font-semibold hover:text-primary">
             <ChevronRightIcon aria-hidden="true" strokeWidth={2.6} className="size-5 transition-transform group-data-[panel-open]/done:rotate-90" />
             Đã xong {done.length} việc
@@ -119,4 +120,4 @@ export function TaskBoard({ tasks: initial, projects, today }: { tasks: Task[]; 
 }
 
 /** Chữ nhỏ ở cột phải, cùng kiểu với hạn của TaskRow */
-const Aside = ({ children }: { children: string }) => <span className="ml-3 shrink-0 text-[0.9375rem] whitespace-nowrap text-muted-foreground md:ml-5">{children}</span>;
+const Aside = ({ children }: { children: string }) => <span className="ml-auto shrink-0 pl-3 text-[0.9375rem] whitespace-nowrap text-muted-foreground md:pl-5">{children}</span>;
