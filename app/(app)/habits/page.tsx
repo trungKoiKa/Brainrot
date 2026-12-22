@@ -1,5 +1,6 @@
 // Thói quen (SPEC.md mục 5.3): "Tôi có đều không?" theo Tuần / Tháng / Quý / Năm.
 
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -12,6 +13,8 @@ import { formatDay, todayVN } from "@/lib/date";
 import { getDailyLogsBetween, getGoals, getHabits } from "@/lib/db/data";
 import { doneHabits } from "@/lib/habits";
 import { habitsHref, LEVEL_LABEL, monthOf, parsePeriod, periodOf, shiftPeriod, type Level, type Period } from "@/lib/period";
+
+export const metadata: Metadata = { title: "Thói quen" };
 
 const TABS: Level[] = ["week", "month", "quarter", "year"];
 

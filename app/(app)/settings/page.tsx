@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDay } from "@/lib/date";
 import { getFieldsWithCounts, getProfile, getProjectsWithCounts } from "@/lib/db/data";
 
-export const metadata: Metadata = { title: "Cài đặt · Brainrot" };
+export const metadata: Metadata = { title: "Cài đặt" };
 
 // SPEC.md mục 5.5: ba khối. Thứ hay dùng bày sẵn, còn lại thu gọn. Đăng xuất và sáng / tối phải có ở đây vì điện thoại
 // không có thanh bên.

@@ -5,7 +5,7 @@ import { Moon } from "@/components/moon";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
-  title: "Đăng nhập · Brainrot",
+  title: "Đăng nhập",
   description: "Brainrot giúp bạn biết hôm nay cần làm gì, giữ thói quen và tiến dần tới mục tiêu.",
 };
 
