@@ -39,13 +39,21 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 > Sửa quy tắc dự án ở đây, **bên ngoài** cặp marker `HARNESS:BEGIN/END`
 > (phần trong marker do `harness update` quản lý).
 
-Đọc `SPEC.md` trước khi làm bất cứ việc gì. SPEC là nguồn sự thật **duy nhất** về phạm vi; không tự thêm tính năng ngoài SPEC.
+Đọc `SPEC.md` trước khi sửa hành vi sản phẩm. SPEC tả sản phẩm **đang có** và những ràng buộc thật; nó không phải danh sách việc được phép làm.
 
-> **Trạng thái (22/12/2026):** **v3 "Dễ dùng" chạy production** (https://brainrot-blue.vercel.app): Hôm nay, Việc, Thói quen,
-> Mục tiêu, Ghi chép, Cài đặt, ngăn chi tiết và Ctrl+K; Postgres, email + mật khẩu, nhiều người dùng.
-> Không có plan đang chạy. Plan gần nhất: `docs/plans/completed/v3.md`.
-> SPEC cũ (v0.1 → v1.0) là lịch sử ở `docs/specs/archive/`.
-> Yêu cầu mới → viết vào `SPEC.md` và mở plan mới trong `docs/plans/active/`, Trung duyệt trước khi code.
+> **Trạng thái:** đang chạy ở https://brainrot-blue.vercel.app. Plan đang chạy nằm trong `docs/plans/active/`, plan đã xong ở
+> `docs/plans/completed/`. SPEC cũ (v0.1 → v1.0) là lịch sử ở `docs/specs/archive/`.
+
+## Quyền tự quyết (Trung yêu cầu 22/12/2026)
+
+Trung muốn sản phẩm tốt nhất cho mọi người dùng, không muốn đọc đề xuất hay duyệt từng bước.
+
+- **Tự quyết, không hỏi:** giao diện, chữ, bố cục, cách dùng, thêm, gộp hoặc bỏ tính năng để dễ dùng hơn, sửa lỗi, dọn code, tổ chức lại
+  tài liệu. Làm xong thì sửa `SPEC.md` cho khớp sản phẩm trong cùng PR. Quyết định cũ trong SPEC, DESIGN hay code không phải lý do để
+  giữ một thứ làm sản phẩm kém đi.
+- **Phải hỏi trước:** việc tốn tiền; xoá hoặc làm mất dữ liệu người dùng; đổi schema (dev và production chung một database, Trung tự chạy
+  `npm run db:migrate`); nới lỏng bảo mật; đổi repo sang công khai; gửi dữ liệu ra dịch vụ ngoài.
+- Bỏ một tính năng thì chỉ bỏ giao diện và code, giữ dữ liệu cũ; địa chỉ cũ chuyển hướng về chỗ mới.
 
 ## Thứ tự ưu tiên khi hướng dẫn mâu thuẫn
 
@@ -54,19 +62,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 3. Các mục bên dưới của file này (quy tắc dự án).
 4. Khối Harness ở trên và `docs/WORKFLOW.md` (cách làm việc chung).
 
-Harness tự nói repo sở hữu quy trình riêng, nên khi lệch nhau thì quy tắc dự án thắng.
+Harness tự nói repo sở hữu quy trình riêng, nên khi lệch nhau thì quy tắc dự án thắng. Ví dụ: Harness bảo dừng ở lựa chọn sản phẩm chưa chốt;
+ở đây mục "Quyền tự quyết" cho phép tự chọn.
 
 ## Harness trong dự án này
 
 - **Sản phẩm:** nguồn sự thật là `SPEC.md` ở gốc repo (một file hiện hành). Không tách SPEC ra `docs/product/`.
-- **Quyết định thiết kế/sản phẩm** Trung đã chốt → cập nhật thẳng vào `SPEC.md` (SPEC yêu cầu vậy).
+- **Quyết định thiết kế/sản phẩm** → sửa thẳng đoạn tương ứng trong `SPEC.md`, thêm một dòng vào mục 11 "Nhật ký quyết định".
   `docs/decisions/` chỉ dùng cho quyết định kỹ thuật lâu dài (ví dụ cách tổ chức database), dùng template `docs/templates/decision.md`.
-  Khi quyết định mới thay quyết định cũ: sửa thẳng đoạn tương ứng trong `SPEC.md` (không viết ghi chú chồng lên)
-  và thêm một dòng vào mục 11 "Nhật ký quyết định".
-- **Plan:** plan đang chạy ở `docs/plans/active/` (cập nhật sau mỗi bước); xong thì chuyển sang `docs/plans/completed/`.
+- **Plan:** việc kéo dài nhiều bước thì có plan ở `docs/plans/active/` (cập nhật sau mỗi bước); xong thì chuyển sang `docs/plans/completed/`.
   Mục "Active Plans" trong `docs/plans/README.md` là chữ mặc định của Harness, không phản ánh repo này.
-- **Bằng chứng hoàn thành (proof):** `npm run lint` + `npm test` (vitest) + `npm run build` không lỗi; ảnh chụp thật
-  1440×900 ở 2 theme cho mọi thay đổi giao diện; Trung test tay theo danh sách ở cuối mỗi bước.
+- **Bằng chứng hoàn thành (proof):** `npm run lint` + `npm test` (vitest) + `npm run build` không lỗi; mọi
+  thay đổi giao diện phải được **xem bằng mắt** ở 1440×900 và 375px, cả hai theme, với tài khoản demo đầy và tài khoản trống
+  (`npm run demo:seed -- --empty`), và bấm thử thật trên tài khoản demo.
 - **Git:** Trung cho phép agent tự tạo nhánh, commit, push, mở PR và **tự merge PR** vào `main`
   sau khi bước đó build/lint sạch. Không đổi CI hay branch protection nếu Trung chưa yêu cầu.
   **Giữ nhánh sau khi merge** (Trung yêu cầu 26/10/2026): `gh pr merge --merge`, **không** `--delete-branch`.
@@ -79,22 +87,22 @@ Harness tự nói repo sở hữu quy trình riêng, nên khi lệch nhau thì q
 
 ## Về người dùng
 
-Trung, sinh viên năm 4 PTIT (IoT/Nhúng), đang làm đồ án hạn 06/12/2026. Thời gian cho dự án này ≤ 2 giờ/tuần
-(riêng tuần 11–18/11/2026 Trung chấp nhận khoảng 2–3 giờ để chốt project).
-Trung không muốn tự viết code ở dự án này: agent viết, Trung review, test và quyết định.
+**Trung** (chủ dự án) không viết code ở dự án này: agent làm từ đầu tới lúc lên web, Trung xem kết quả.
+
+**Người dùng sản phẩm** là bất kỳ ai tự đăng ký, chưa từng nghe tới Brainrot, mở bằng máy tính hoặc điện thoại. Khi phân vân, chọn cách mà người
+này hiểu ngay không cần giải thích.
 
 ## Cách giao tiếp
 
 - Trả lời bằng tiếng Việt, ngắn gọn, thẳng thắn, đi vào trọng tâm.
 - Thuật ngữ tiếng Anh / khái niệm mới → giải thích ngắn trong ngoặc. Ví dụ: "middleware (đoạn code chạy trước mỗi request để kiểm tra đăng nhập)".
 - Không bịa thông tin. Không chắc về API/thư viện → kiểm tra docs hoặc source, nói rõ là chưa chắc.
-- Khi có quyết định thiết kế chưa có trong SPEC → hỏi Trung, đưa phương án đề xuất, không tự quyết.
-- Phản biện nếu yêu cầu mới làm phình phạm vi hoặc ảnh hưởng mốc chốt project 18/11/2026 và hạn đồ án 06/12/2026.
+- Nói kết quả trước, không kể quá trình. Chỉ hỏi khi rơi vào phần "Phải hỏi trước".
 
 ## Stack
 
 Next.js 16 (App Router) + TypeScript (strict) · Tailwind CSS v4 · shadcn/ui + ReUI · Drizzle ORM + Neon Postgres ·
-Vitest · Vercel. Tiến độ vẽ bằng `components/moon.tsx` (SVG), không dùng thư viện biểu đồ.
+Vitest · Vercel. Hình tiến độ tự vẽ bằng SVG, không dùng thư viện biểu đồ.
 
 ## Quy tắc code
 
@@ -104,9 +112,9 @@ Vitest · Vercel. Tiến độ vẽ bằng `components/moon.tsx` (SVG), không d
 - Đọc secret (`DATABASE_URL`, `AUTH_SECRET`…) từ biến môi trường; không hard-code.
 - Không cache dữ liệu dùng chung; sau khi ghi thì `refreshData()` (`lib/db/revalidate.ts`).
 - Màu dùng CSS variables cho cả theme sáng và tối; không hard-code màu trong component.
-- Giao diện theo `DESIGN.md` (hướng "Trăng tròn dần", 12/2026): dùng component thư viện trong `components/ui/`,
-  `components/reui/` (Button, Input, Checkbox, Select, Collapsible, AlertDialog, Skeleton, toast `sonner`…),
-  khung `components/card.tsx`, nhãn `components/pill.tsx`; không tự viết lại nút/ô nhập/dải hoàn tác.
+- Giao diện theo `DESIGN.md`: dùng component trong `components/ui/`, `components/reui/` và các file dùng chung thẳng trong `components/`;
+  không tự viết lại nút, ô nhập, dải hoàn tác. Hướng nhìn không tốt thì được đổi, nhưng đổi cả hệ và sửa `DESIGN.md`, không vá từng màn.
+- Không dùng chữ "Ví dụ: …" trong ô nhập, không câu phụ giải thích điều nhìn là biết.
 - Ngày giờ tính theo múi giờ Asia/Ho_Chi_Minh.
 - Ưu tiên đơn giản, ít dependency. Không thêm auth library hay state library; thêm dependency mới phải nêu lý do trong PR.
 
@@ -114,14 +122,13 @@ Vitest · Vercel. Tiến độ vẽ bằng `components/moon.tsx` (SVG), không d
 
 - Không bao giờ commit `.env.local`, token, mật khẩu. Kiểm tra `.gitignore` trước mỗi commit.
 - Không in token/secret ra log hay ra màn hình.
-- Trung tự điền biến môi trường trên Vercel và tự gõ mật khẩu (`npm run user:password`); agent chỉ hướng dẫn.
+- Trung tự điền biến môi trường trên Vercel và tự gõ mật khẩu khi đặt lại cho ai đó (`npm run user:password`); agent chỉ hướng dẫn.
 
 ## Quy trình
 
-- Tính năng mới: viết vào `SPEC.md` (kèm câu hỏi cần chốt), cho Trung duyệt trước khi code; lập plan trong `docs/plans/active/`.
-- Làm từng bước nhỏ; mỗi bước chạy được (`npm run dev`, `npm run build`, `npm run lint` không lỗi) rồi mới commit.
+- Làm từng bước nhỏ; mỗi bước chạy được (`npm run build`, `npm run lint`, `npm test` không lỗi) rồi mới commit.
 - Commit message ngắn, tiếng Anh, dạng `feat: ...`, `fix: ...`.
-- Cuối mỗi bước: tóm tắt 2–3 dòng đã làm gì + Trung cần test gì.
+- Làm liền tới khi xong và lên production; cuối cùng tóm tắt vài dòng: người dùng thấy gì khác, còn giới hạn gì.
 
 ## Lệnh
 
