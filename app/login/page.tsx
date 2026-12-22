@@ -7,7 +7,14 @@ import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Đăng nhập" };
 
-type Search = Promise<{ next?: string | string[]; out?: string }>;
+type Search = Promise<{ next?: string | string[]; out?: string | string[] }>;
+
+/** Vì sao đang ở trang này (`?out=`) */
+const OUT_MESSAGES = new Map<unknown, string>([
+  ["1", "Bạn đã đăng xuất."],
+  ["xoa", "Tài khoản của bạn đã được xoá."],
+  ["doi", "Mật khẩu của tài khoản này vừa được đổi. Bạn đăng nhập lại bằng mật khẩu mới nhé."],
+]);
 
 export default function LoginPage({ searchParams }: { searchParams: Search }) {
   return (
@@ -44,9 +51,9 @@ async function LoginWithNext({ searchParams }: { searchParams: Search }) {
   const { next, out } = await searchParams;
   return (
     <>
-      {(out === "1" || out === "xoa") && (
+      {OUT_MESSAGES.has(out) && (
         <p role="status" className="mb-4 text-muted-foreground">
-          {out === "xoa" ? "Tài khoản của bạn đã được xoá." : "Bạn đã đăng xuất."}
+          {OUT_MESSAGES.get(out)}
         </p>
       )}
       <LoginForm next={typeof next === "string" ? next : ""} />

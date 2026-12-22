@@ -1,19 +1,24 @@
 import "server-only";
 import { getDb, type Db } from "./client";
 import { refreshData } from "./revalidate";
-import { requireUserId } from "@/lib/session";
+import { SESSION_EXPIRED, getUserId } from "@/lib/session";
 
 /** Câu báo lỗi chung khi ghi database thất bại (không lộ chi tiết lỗi ra giao diện). */
 export const WRITE_FAILED = "Không lưu được, thử lại sau.";
 export const BAD_REQUEST = "Yêu cầu không hợp lệ.";
 
-/** Ngữ cảnh cho Server Action: kết nối + userId lấy từ cookie (không nhận từ client). */
-export async function dbScope() {
-  return { db: getDb(), userId: await requireUserId() };
-}
-
 /** Lỗi do người dùng nhập sai (không phải lỗi hệ thống): ném trong `fn` của runWrite để trả nguyên câu, không ghi log. */
 export class UserError extends Error {}
+
+/**
+ * Ngữ cảnh cho Server Action: kết nối + userId lấy từ cookie (không nhận từ client).
+ * Hết phiên thì báo lỗi chứ không chuyển trang, để chữ người dùng đang gõ còn nguyên.
+ */
+async function dbScope() {
+  const userId = await getUserId();
+  if (!userId) throw new UserError(SESSION_EXPIRED);
+  return { db: getDb(), userId };
+}
 
 export type WriteResult<T> = { ok: true; value: T } | { ok: false; error: string };
 /** Kết quả chỉ báo được / không (đa số action xoá, sửa nhỏ) */

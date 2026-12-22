@@ -65,7 +65,7 @@ Chi tiết hành vi từng màn: [`SPEC.md`](SPEC.md) mục 5.
 ```
 Trình duyệt ──► Next.js trên Vercel (Server Components + Server Actions)
                    ├── proxy.ts: chưa có cookie hợp lệ → /login?next=<trang đang mở>
-                   ├── lib/auth.ts, lib/session.ts: cookie phiên HMAC chứa userId
+                   ├── lib/auth.ts, lib/session.ts: cookie phiên HMAC chứa userId, so lại với mật khẩu trong database
                    └── lib/db/: MỌI truy vấn, luôn lọc theo userId ──► Postgres (Neon)
 ```
 
