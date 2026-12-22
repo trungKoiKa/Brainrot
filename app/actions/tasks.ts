@@ -2,14 +2,14 @@
 
 import { getGoals, getTaskProjects } from "@/lib/db/data";
 import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-db";
-import { createTask, deleteTask, markTaskDone, reopenTask, restoreTask, setTaskPlannedOn, setTaskTop, TOP_FULL, updateTask, type TaskSnapshot } from "@/lib/db/tasks";
+import { createTask, deleteTask, GOAL_GONE, markTaskDone, reopenTask, restoreTask, setTaskPlannedOn, setTaskTop, TOP_FULL, updateDoneTask, updateTask, type TaskSnapshot } from "@/lib/db/tasks";
 import { isDay, isId } from "@/lib/ids";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
 import { parseTaskInput, parseTaskUpdate } from "@/lib/task-form";
 
 export type CompleteTaskResult = OkResult;
-export type TaskFormState = { ok?: boolean; message?: string; at?: number };
+export type TaskFormState = { ok?: boolean; message?: string; at?: number; /** Việc vừa thêm */ id?: string };
 
 const BAD_ID = "ID task không hợp lệ.";
 
@@ -31,9 +31,13 @@ export async function createTaskAction(_prev: TaskFormState, form: FormData): Pr
   if (!(await isSignedIn())) return { ok: false, message: SESSION_EXPIRED };
   const parsed = parseTaskInput(form, await getTaskProjects());
   if (!parsed.ok) return { ok: false, message: parsed.error };
-  const r = await runWrite("createTask", (db, userId) => createTask(db, userId, parsed.data));
+  // Ô "goal" tuỳ chọn: gắn luôn vào mục tiêu; createTask kiểm tra mục tiêu có phải của người dùng
+  const goal = form.get("goal");
+  if (goal && !isId(goal)) return { ok: false, message: "Mục tiêu không hợp lệ." };
+  const goalId = isId(goal) ? goal : null;
+  const r = await runWrite("createTask", (db, userId) => createTask(db, userId, { ...parsed.data, goalId }), { [GOAL_GONE]: GOAL_GONE });
   if (!r.ok) return { ok: false, message: r.error };
-  return { ok: true, message: `Đã thêm “${parsed.data.title}”.`, at: Date.now() };
+  return { ok: true, message: `Đã thêm “${parsed.data.title}”.`, at: Date.now(), id: r.value };
 }
 
 export async function updateTaskAction(_prev: TaskFormState, form: FormData): Promise<TaskFormState> {
@@ -45,6 +49,19 @@ export async function updateTaskAction(_prev: TaskFormState, form: FormData): Pr
   const r = await runWrite("updateTask", (db, userId) => updateTask(db, userId, id, parsed.data));
   if (!r.ok) return { ok: false, message: r.error };
   return { ok: true, message: "Đã lưu.", at: Date.now() };
+}
+
+/** Sửa tên + ghi chú của việc đã xong, giữ Ngày xong (form sửa thường sẽ mở lại việc). */
+export async function updateDoneTaskAction(id: string, input: { title: string; note: string }): Promise<CompleteTaskResult> {
+  if (!(await isSignedIn())) return { ok: false, error: SESSION_EXPIRED };
+  if (!isId(id)) return { ok: false, error: BAD_ID };
+  if (typeof input?.title !== "string" || typeof input.note !== "string") return { ok: false, error: BAD_REQUEST };
+  const title = input.title.replace(/\s*\n\s*/g, " ").trim();
+  const note = input.note.replace(/\r\n/g, "\n").trim();
+  if (!title) return { ok: false, error: "Tên việc đang trống." };
+  if (title.length > MAX_TEXT) return { ok: false, error: `Tên việc dài quá ${MAX_TEXT} ký tự.` };
+  if (note.length > MAX_TEXT) return { ok: false, error: `Ghi chú dài quá ${MAX_TEXT} ký tự.` };
+  return okOnly(await runWrite("updateDoneTask", (db, userId) => updateDoneTask(db, userId, id, { title, note })));
 }
 
 /** Xoá hẳn task (SPEC.md mục 5.2); giao diện có Hoàn tác bằng restoreTaskAction. */

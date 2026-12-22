@@ -9,8 +9,8 @@ import { getFieldsWithCounts, getProfile, getProjectsWithCounts } from "@/lib/db
 // SPEC.md mục 5.5: tên hiển thị, hạn + nhãn thẻ đếm ngược, dự án, lĩnh vực, đổi mật khẩu, xoá tài khoản.
 export default function SettingsPage() {
   return (
-    <div className="max-w-3xl">
-      <PageHeader kicker="TÀI KHOẢN" title="Cài đặt" subtitle="Thông tin của riêng bạn trên Brainrot." />
+    <div className="max-w-2xl">
+      <PageHeader title="Cài đặt" subtitle="Hồ sơ, danh sách của riêng bạn và mật khẩu." />
       <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
         <SettingsContent />
       </Suspense>
@@ -22,7 +22,7 @@ async function SettingsContent() {
   await connection();
   const [profile, projects, fields] = await Promise.all([getProfile(), getProjectsWithCounts(), getFieldsWithCounts()]);
   return (
-    <div className="space-y-6">
+    <div className="space-y-12">
       <Card title="Hồ sơ">
         <ProfileForm
           email={profile.email}

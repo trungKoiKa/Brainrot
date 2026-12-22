@@ -16,7 +16,7 @@ const BrainGraph = dynamic(() => import("./brain-graph"), {
  */
 export function BrainView({ data, className = "h-[calc(100dvh-13rem)] min-h-96" }: { data: GraphData; className?: string }) {
   return (
-    <div data-brain-frame data-theme="dark" className={`brain-bg-nebula relative overflow-hidden rounded-xl border border-line text-foreground ${className}`}>
+    <div data-brain-frame data-theme="dark" className={`brain-bg-nebula relative overflow-hidden rounded-lg text-foreground ${className}`}>
       <BrainGraph data={data} />
     </div>
   );

@@ -1,46 +1,58 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
-import { setDayHabitsAction } from "@/app/actions/habits";
+import { useRef, useState } from "react";
+import { toggleHabitDayAction } from "@/app/actions/habits";
 import { toggleHabit } from "@/lib/habits";
 
 type Days = Record<string, string[]>;
+type HabitRef = { id: string; name: string };
+/** Một lần tích chưa thấy trong dữ liệu server; `saved`: server đã nhận, chờ trang tải lại. */
+type Op = { day: string; name: string; on: boolean; n: number; saved: boolean };
+
+const has = (days: Days, day: string, name: string) => (days[day] ?? []).includes(name);
+const keyOf = (day: string, name: string) => `${day}|${name}`;
 
 /**
- * Thói quen đã làm theo ngày, tích là thấy ngay (cập nhật lạc quan).
- * Mỗi lần tích gửi **cả danh sách** của ngày đó; các lần gửi xếp hàng lần lượt → bấm nhanh nhiều ô không ghi đè lẫn nhau.
- * Lỗi → trả ngày đó về bản đã lưu gần nhất + báo lỗi.
- * Hàng đợi xong thì làm mới bộ nhớ đệm của trình duyệt, nếu không các trang đã tải sẵn (Mục tiêu, Dashboard) còn hiện bản cũ.
+ * Thói quen đã làm theo ngày, tích là thấy ngay. Mỗi lần tích chỉ gửi **một** thói quen của một ngày, nên không đụng tới
+ * những gì vừa tích ở màn khác (bản cũ gửi cả danh sách của ngày). Màn hình = dữ liệu server + các lần tích đang chờ:
+ * server gửi bản mới thì bản đó thắng, trừ những lần tích chưa lưu xong. Lỗi thì bỏ đúng lần tích đó và báo.
  */
-export function useHabitDays(initial: Days) {
-  const [days, setDays] = useState(initial);
-  const current = useRef(initial);
-  const saved = useRef(initial);
-  const queue = useRef<Promise<void>>(Promise.resolve());
-  const pending = useRef(0);
+export function useHabitDays(server: Days) {
+  const [ops, setOps] = useState<Record<string, Op>>({});
+  const [seen, setSeen] = useState(server);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
-  const [, startTransition] = useTransition();
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const count = useRef(0);
 
-  function toggle(day: string, name: string, on: boolean) {
-    const list = toggleHabit(current.current[day] ?? [], name, on);
-    current.current = { ...current.current, [day]: list };
-    setDays(current.current);
+  // Có bản server mới → các lần tích đã lưu nằm trong đó rồi. Lưu xong sau khi bản mới tới thì so giá trị để bỏ.
+  const fresh = server !== seen;
+  const list = Object.entries(ops);
+  const kept = list.filter(([, o]) => !(o.saved && (fresh || has(server, o.day, o.name) === o.on)));
+  if (fresh) setSeen(server);
+  if (kept.length !== list.length) setOps(Object.fromEntries(kept));
+
+  const days = kept.reduce<Days>((acc, [, o]) => ({ ...acc, [o.day]: toggleHabit(acc[o.day] ?? [], o.name, o.on) }), server);
+
+  function toggle(day: string, habit: HabitRef, on: boolean) {
+    const key = keyOf(day, habit.name);
+    const n = ++count.current;
     setError(null);
-
-    pending.current += 1;
+    setOps((s) => ({ ...s, [key]: { day, name: habit.name, on, n, saved: false } }));
+    // Xếp hàng: bấm hai lần liền trên một ô thì server nhận đúng thứ tự
     queue.current = queue.current.then(async () => {
-      const res = await setDayHabitsAction(day, list);
-      if (res.ok) {
-        saved.current = { ...saved.current, [day]: list };
-      } else {
-        setError(res.error);
-        current.current = { ...current.current, [day]: saved.current[day] ?? [] };
-        setDays(current.current);
+      let message: string | null = null;
+      try {
+        const res = await toggleHabitDayAction(day, habit.id, on);
+        if (!res.ok) message = res.error;
+      } catch {
+        message = "Mất kết nối, thử lại sau.";
       }
-      pending.current -= 1;
-      if (pending.current === 0) startTransition(() => router.refresh());
+      if (message) setError(`Chưa lưu được “${habit.name}”. ${message}`);
+      setOps((s) => {
+        if (s[key]?.n !== n) return s; // đã có lần bấm mới hơn trên ô này
+        const { [key]: op, ...rest } = s;
+        return message ? rest : { ...rest, [key]: { ...op, saved: true } };
+      });
     });
   }
 

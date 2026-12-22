@@ -6,16 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { searchNodes } from "@/lib/graph/search";
 import type { GraphNode } from "@/lib/graph/types";
-
-const KIND_LABEL: Record<GraphNode["kind"], string> = {
-  note: "Ghi chú",
-  task: "Việc",
-  field: "Lĩnh vực",
-  project: "Dự án",
-};
+import { openItem } from "@/lib/links/open";
+import { KIND_LABEL } from "@/lib/links/types";
 
 /**
  * Ô tìm trên graph (SPEC.md mục 5.7): combobox, ↑↓ chọn, Enter bay tới, Esc bỏ chọn, phím / để focus.
+ * Đang chọn một mục thì có nút mở ngăn chi tiết của nó.
  */
 export function GraphSearch({
   nodes,
@@ -87,13 +83,13 @@ export function GraphSearch({
         ref={inputRef}
         type="search"
         role="combobox"
-        aria-label="Tìm ghi chú, việc, cụm trên Brain"
+        aria-label="Tìm trên Brain"
         aria-expanded={showList}
         aria-controls={listId}
         aria-activedescendant={showList && results[active] ? `${listId}-${active}` : undefined}
         aria-autocomplete="list"
         value={query}
-        placeholder="Tìm ghi chú, việc…  (/)"
+        placeholder="Tìm một mục (phím /)"
         autoComplete="off"
         onChange={(e) => {
           setQuery(e.target.value);
@@ -106,15 +102,20 @@ export function GraphSearch({
         className="bg-surface pr-9 max-md:h-10 dark:bg-surface [&::-webkit-search-cancel-button]:hidden"
       />
       {(query || selected) && (
-        <Button type="button" variant="ghost" size="icon-sm" onClick={clear} aria-label="Bỏ tìm kiếm" className="absolute top-1/2 right-0.5 -translate-y-1/2">
+        <Button type="button" variant="ghost" size="icon-sm" onClick={clear} aria-label="Bỏ tìm kiếm" className="absolute top-1 right-1 max-md:top-1.5">
           <XIcon aria-hidden="true" />
+        </Button>
+      )}
+      {selected && !showList && (
+        <Button type="button" variant="outline" size="sm" onClick={() => openItem(selected.ref)} className="mt-2 bg-surface max-md:h-10">
+          Mở chi tiết
         </Button>
       )}
       {showList && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-lg border border-line bg-surface py-1 text-sm shadow-lg"
+          className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-lg bg-raised py-1 text-sm shadow-lg ring-1 ring-line"
         >
           {results.length === 0 ? (
             <li className="px-3 py-2 text-muted-foreground">Không có gì khớp.</li>
@@ -131,7 +132,7 @@ export function GraphSearch({
                   choose(n);
                 }}
                 onMouseEnter={() => setActive(i)}
-                className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 ${i === active ? "bg-accent-soft" : ""}`}
+                className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 max-md:min-h-10 ${i === active ? "bg-selected" : ""}`}
               >
                 <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: colorOf(n) }} />
                 <span className="min-w-0 flex-1 truncate">{n.label}</span>

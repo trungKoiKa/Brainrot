@@ -3,17 +3,18 @@
 // Chỉ được nạp phía client (xem brain-view.tsx: dynamic import, ssr: false) vì three.js cần WebGL/window.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import ForceGraph3D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-3d";
 import * as THREE from "three";
 import { forceX, forceY, forceZ } from "d3-force-3d";
 import { Button } from "@/components/ui/button";
+import { openItem } from "@/lib/links/open";
+import { KIND_LABEL } from "@/lib/links/types";
 import { colorVarByOrder } from "@/lib/topic-colors";
 import { neighborhood } from "@/lib/graph/search";
 import type { GraphData, GraphLink, GraphNode } from "@/lib/graph/types";
 import { GraphSearch } from "./graph-search";
 import { useElementSize } from "@/hooks/use-element-size";
-import { REL_SIZE, makeDust, makeLabel, makeNeuron, soften } from "./neurons";
+import { REL_SIZE, makeDust, makeLabel, makeNeuron, soften, type NeuronShape } from "./neurons";
 
 type Palette = Record<string, string>;
 
@@ -22,7 +23,7 @@ type Node = NodeObject<GraphNode>;
 type Link = LinkObject<GraphNode, GraphLink>;
 
 const VARS = [
-  "--background", "--foreground", "--muted-foreground", "--primary",
+  "--background", "--foreground", "--muted-foreground", "--primary", "--good", "--thread",
   "--field-1", "--field-2", "--field-3", "--field-4", "--field-neutral",
 ];
 
@@ -55,12 +56,13 @@ const MIN_DISTANCE = 150; // khoảng cách camera tối thiểu (đơn vị c�
 
 const DIM = 0.85; // mức trộn về màu nền của node/link bị làm mờ khi đang chọn một node
 
+const SHAPE: Record<GraphNode["kind"], NeuronShape> = { field: "ball", project: "shell", goal: "ring", habit: "bead", note: "ball", task: "ball" };
+
 const isHub = (n: GraphNode) => n.kind === "field" || n.kind === "project";
 
 const idOf = (end: string | number | Node | undefined) => (typeof end === "object" ? String(end.id) : String(end));
 
 export default function BrainGraph({ data }: { data: GraphData }) {
-  const router = useRouter();
   const [containerRef, { width, height }] = useElementSize<HTMLDivElement>();
   const palette = usePalette(containerRef);
   const graphRef = useRef<ForceGraphMethods<Node, Link> | undefined>(undefined);
@@ -76,7 +78,6 @@ export default function BrainGraph({ data }: { data: GraphData }) {
   const [calm] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   const [selected, setSelected] = useState<GraphNode | null>(null);
-  const highlight = useMemo(() => (selected ? neighborhood(selected.id, data.links) : null), [selected, data.links]);
 
   const degree = useMemo(() => {
     const d = new Map<string, number>();
@@ -86,10 +87,23 @@ export default function BrainGraph({ data }: { data: GraphData }) {
     }
     return d;
   }, [data.links]);
+  // Mục không nối với gì: vẽ vòng rỗng, có nút liệt kê riêng để đi nối
+  const loose = useMemo(() => data.nodes.filter((n) => !degree.has(n.id)), [data.nodes, degree]);
+  const [showLoose, setShowLoose] = useState(false);
+  const highlight = useMemo(
+    () => (selected ? neighborhood(selected.id, data.links) : showLoose ? new Set(loose.map((n) => n.id)) : null),
+    [selected, data.links, showLoose, loose],
+  );
+  // Sợi chỉ (màu nhấn): liên kết người dùng tự nối — nhắc tên, liên quan, việc → mục tiêu, mục tiêu → mục tiêu / thói quen.
+  // Xếp vào dự án, lĩnh vực thì chỉ là nét nhạt.
+  const hubs = useMemo(() => new Set(data.nodes.filter(isHub).map((n) => n.id)), [data.nodes]);
+  const isThread = (l: Link) => !hubs.has(idOf(l.source)) && !hubs.has(idOf(l.target));
 
   const colorOf = useCallback(
     (n: GraphNode): string => {
       if (!palette) return "#888";
+      if (n.kind === "goal") return palette["--primary"];
+      if (n.kind === "habit") return palette["--good"];
       // Màu theo thứ tự lĩnh vực / dự án của từng người (4 mục đầu có màu, còn lại xám), như pill ở các trang khác
       if (n.kind === "field" || n.kind === "note") return palette[colorVarByOrder(n.field ?? null, data.fields)];
       const projectColor = palette[colorVarByOrder(n.project ?? null, data.projects)];
@@ -104,12 +118,12 @@ export default function BrainGraph({ data }: { data: GraphData }) {
     const fg = graphRef.current;
     if (!ready || !fg) return;
     fg.d3Force("charge")?.strength(-95);
-    fg.d3Force("link")?.distance((l: Link) => (l.kind === "mention" ? 54 : 36));
+    fg.d3Force("link")?.distance((l: Link) => (hubs.has(idOf(l.target)) ? 36 : 54));
     fg.d3Force("x", forceX(0).strength(0.035));
     fg.d3Force("y", forceY(0).strength(0.035));
     fg.d3Force("z", forceZ(0).strength(0.035));
     fg.d3ReheatSimulation();
-  }, [ready]);
+  }, [ready, hubs]);
 
   // Camera tự xoay rất chậm cho tới khi người dùng chạm vào graph (OrbitControls của three.js)
   useEffect(() => {
@@ -137,18 +151,17 @@ export default function BrainGraph({ data }: { data: GraphData }) {
       (dust.material as THREE.Material).dispose();
     };
   }, [ready, palette, dark]);
-  const colorById = useMemo(() => new Map(data.nodes.map((n) => [n.id, colorOf(n)])), [data.nodes, colorOf]);
   const dimmed = useCallback((id: string) => Boolean(highlight && !highlight.has(id)), [highlight]);
   const shownColor = useCallback(
     (color: string, dim: boolean) => (dim && palette ? soften(color, palette["--background"], DIM) : color),
     [palette],
   );
 
-  // Bán kính: cụm to nhất, ghi chú to hơn việc; càng nhiều liên kết càng to
+  // Bán kính: cụm to nhất, rồi mục tiêu, ghi chú và thói quen, việc nhỏ nhất; càng nhiều liên kết càng to
   const radiusOf = useCallback(
     (n: GraphNode) => {
       const links = degree.get(n.id) ?? 0;
-      const mass = isHub(n) ? 2.4 + links * 0.35 : n.kind === "note" ? 1.2 + links * 0.6 : 0.7 + links * 0.3;
+      const mass = isHub(n) ? 2.4 + links * 0.35 : n.kind === "goal" ? 1.4 + links * 0.5 : n.kind === "note" || n.kind === "habit" ? 1.2 + links * 0.6 : 0.7 + links * 0.3;
       return REL_SIZE * Math.cbrt(mass);
     },
     [degree],
@@ -163,13 +176,14 @@ export default function BrainGraph({ data }: { data: GraphData }) {
       const group = makeNeuron(shownColor(colorOf(n), dim), radiusOf(n), {
         dark,
         // việc phát sáng yếu hơn ghi chú; node bị làm mờ thì tắt quầng
-        glow: dim ? 0 : hub ? 1.15 : n.kind === "note" ? 1 : 0.55,
-        shell: n.kind === "project",
+        glow: dim ? 0 : hub ? 1.15 : n.kind === "task" ? 0.55 : 1,
+        shape: SHAPE[n.kind],
+        loose: !degree.has(String(n.id)),
       });
       if (hub) group.add(makeLabel(n.label, colorOf(n), palette["--foreground"], dim ? 0.25 : 1, n.kind === "project"));
       return group;
     },
-    [palette, dark, colorOf, dimmed, shownColor, radiusOf],
+    [palette, dark, colorOf, dimmed, shownColor, radiusOf, degree],
   );
 
   /**
@@ -193,9 +207,11 @@ export default function BrainGraph({ data }: { data: GraphData }) {
     graphRef.current?.cameraPosition({ x: x * ratio, y: y * ratio, z: z * ratio }, { x, y, z }, 1000);
   }
 
+  /** Bấm node: làm nổi những gì nối với nó và mở ngăn chi tiết của đúng mục đó. */
   function handleClick(node: Node) {
-    if (node.url) router.push(node.url); // ghi chú → /knowledge, việc → /tasks
-    else focus(node); // Lĩnh vực / Dự án → bay camera tới cụm
+    setShowLoose(false);
+    setSelected(node);
+    openItem(node.ref);
   }
 
   function focusHub(id: string) {
@@ -205,6 +221,7 @@ export default function BrainGraph({ data }: { data: GraphData }) {
 
   /** Chọn từ ô tìm: bay tới node + làm nổi node và các node nối trực tiếp. */
   function selectNode(n: GraphNode) {
+    setShowLoose(false);
     setSelected(n);
     focusHub(n.id);
   }
@@ -213,8 +230,8 @@ export default function BrainGraph({ data }: { data: GraphData }) {
     data.links.filter(
       (l) => l.kind === "belongs" && l.target === `${key}:${value}` && data.nodes.find((n) => n.id === l.source)?.kind === kind,
     ).length;
-  const noteCount = data.nodes.filter((n) => n.kind === "note").length;
-  const taskCount = data.nodes.filter((n) => n.kind === "task").length;
+  const countOf = (kind: GraphNode["kind"]) => data.nodes.filter((n) => n.kind === kind).length;
+  const totals = (["goal", "habit", "note", "task"] as const).flatMap((k) => (countOf(k) > 0 ? [`${countOf(k)} ${KIND_LABEL[k].toLowerCase()}`] : []));
   // Chỉ hiện chip của cụm đang có ghi chú / việc; cụm trống gom thành 1 dòng
   const fieldAll = data.fields.map((name) => ({ name, count: memberCount("note", "field", name) }));
   const projectAll = data.projects.map((name) => ({ name, count: memberCount("task", "project", name) }));
@@ -230,6 +247,7 @@ export default function BrainGraph({ data }: { data: GraphData }) {
           ref={graphRef}
           width={width}
           height={height}
+          enableNodeDrag={false} // kéo là xoay cả đồ thị; bộ kéo nút của thư viện còn ném lỗi khi bấm
           graphData={graphData}
           // Canvas trong suốt: nền là của khung bao ngoài (brain-view.tsx)
           backgroundColor="rgba(0,0,0,0)"
@@ -237,21 +255,21 @@ export default function BrainGraph({ data }: { data: GraphData }) {
           controlType="orbit"
           nodeRelSize={REL_SIZE}
           nodeThreeObject={nodeObject}
-          nodeLabel={(n) => escapeHtml(isHub(n) ? `${n.label} · bấm để bay tới` : `${n.label} · bấm để mở ${n.kind === "note" ? "Knowledge" : "Tasks"}`)}
+          nodeLabel={(n) => escapeHtml(`${KIND_LABEL[n.kind]}: ${n.label}`)}
           linkColor={(l) =>
             shownColor(
-              colorById.get(idOf(l.source)) ?? palette["--muted-foreground"],
-              Boolean(selected) && idOf(l.source) !== selected?.id && idOf(l.target) !== selected?.id,
+              isThread(l) ? palette["--primary"] : palette["--thread"],
+              Boolean(highlight) && idOf(l.source) !== selected?.id && idOf(l.target) !== selected?.id,
             )
           }
-          linkOpacity={dark ? 0.45 : 0.4}
-          // "Liên quan tới" uốn cong như một sợi nối giữa hai neuron; link về cụm để thẳng
-          linkCurvature={(l) => (l.kind === "mention" ? 0.22 : 0)}
-          // Hạt chạy dọc link như tín hiệu: nhiều và nhanh hơn trên link "liên quan tới"
-          linkDirectionalParticles={(l) => (calm ? 0 : l.kind === "mention" ? 3 : 1)}
-          linkDirectionalParticleSpeed={(l) => (l.kind === "mention" ? 0.007 : 0.0035)}
-          linkDirectionalParticleWidth={(l) => (l.kind === "mention" ? 1.8 : 1.1)}
-          linkDirectionalParticleColor={(l) => (l.kind === "mention" ? palette["--primary"] : (colorById.get(idOf(l.target)) ?? palette["--muted-foreground"]))}
+          linkOpacity={0.6}
+          linkWidth={(l) => (isThread(l) ? 1 : 0)}
+          // Sợi chỉ uốn cong; nét xếp cụm để thẳng. Hạt chỉ chạy trên sợi chỉ
+          linkCurvature={(l) => (isThread(l) ? 0.22 : 0)}
+          linkDirectionalParticles={(l) => (calm || !isThread(l) ? 0 : 2)}
+          linkDirectionalParticleSpeed={0.005}
+          linkDirectionalParticleWidth={1.6}
+          linkDirectionalParticleColor={() => palette["--primary"]}
           cooldownTicks={120}
           onEngineStop={() => {
             if (fitted.current) return;
@@ -271,16 +289,58 @@ export default function BrainGraph({ data }: { data: GraphData }) {
           onSelect={selectNode}
           onClear={() => setSelected(null)}
         />
-        <span className="flex flex-col items-end gap-1 pt-1.5">
-          <span className="font-mono">
-            {noteCount} ghi chú · {taskCount} việc · {data.links.length} liên kết
+        <div className="flex flex-col items-end gap-1 pt-1.5">
+          <span className="tabular-nums">
+            {totals.join(", ")}, {data.links.length} liên kết
           </span>
-          <span className="hidden sm:inline">Kéo để xoay · cuộn để zoom · bấm cụm để bay tới</span>
-        </span>
+          <span className="hidden sm:inline">Kéo để xoay, cuộn để phóng to, bấm một mục để mở</span>
+          {loose.length > 0 && (
+            <div className="pointer-events-auto mt-1 flex w-64 max-w-full flex-col items-end">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-expanded={showLoose}
+                onClick={() => {
+                  setSelected(null);
+                  setShowLoose(!showLoose);
+                }}
+                className="gap-2 bg-surface max-md:h-10"
+              >
+                <Knot kind="loose" />
+                {loose.length} mục chưa nối
+              </Button>
+              {showLoose && (
+                <ul className="mt-1 max-h-64 w-full overflow-y-auto rounded-lg bg-raised py-1 text-sm text-foreground shadow-lg ring-1 ring-line" aria-label="Mục chưa nối với gì">
+                  {loose.map((n) => (
+                    <li key={n.id}>
+                      <button type="button" onClick={() => openItem(n.ref)} className="flex min-h-8 w-full items-center gap-2 px-3 py-1 text-left hover:bg-selected max-md:min-h-10">
+                        <span className="min-w-0 flex-1 truncate">{n.label}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{KIND_LABEL[n.kind]}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Chú thích: chip theo cụm, bấm để bay tới (màu là cách nhận diện thứ nhất, tên + số là thứ hai) */}
-      <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-2 p-4">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-2 p-4 max-md:flex-nowrap max-md:overflow-x-auto *:pointer-events-auto">
+        <span className="flex shrink-0 items-center gap-3 pr-2 text-xs text-muted-foreground">
+          {countOf("goal") > 0 && (
+            <span className="inline-flex items-center gap-1.5">
+              <Knot kind="goal" /> Mục tiêu
+            </span>
+          )}
+          {countOf("habit") > 0 && (
+            <span className="inline-flex items-center gap-1.5">
+              <Knot kind="habit" /> Thói quen
+            </span>
+          )}
+        </span>
         {fieldChips.length > 0 && <GroupLabel>Lĩnh vực</GroupLabel>}
         {fieldChips.map(({ name, count }) => (
           <LegendChip
@@ -303,8 +363,8 @@ export default function BrainGraph({ data }: { data: GraphData }) {
           />
         ))}
         {emptyCount > 0 && (
-          <span className="text-xs text-muted-foreground" title={emptyNames.join(", ")}>
-            +{emptyCount} cụm trống
+          <span className="shrink-0 text-xs text-muted-foreground" title={emptyNames.join(", ")}>
+            {emptyCount} cụm trống
           </span>
         )}
       </div>
@@ -312,8 +372,18 @@ export default function BrainGraph({ data }: { data: GraphData }) {
   );
 }
 
+/** Hình thu nhỏ của node trong chú thích: mục tiêu là vòng có nhân, thói quen là hạt dài, chưa nối là vòng rỗng. */
+function Knot({ kind }: { kind: "goal" | "habit" | "loose" }) {
+  if (kind === "habit") return <span aria-hidden="true" className="h-1.5 w-3.5 rounded-full bg-good" />;
+  return (
+    <span aria-hidden="true" className={`flex size-3 items-center justify-center rounded-full border-[1.5px] ${kind === "goal" ? "border-primary" : "border-thread"}`}>
+      {kind === "goal" && <span className="size-1 rounded-full bg-primary" />}
+    </span>
+  );
+}
+
 function GroupLabel({ children }: { children: React.ReactNode }) {
-  return <span className="shrink-0 pl-1 font-mono text-xs text-muted-foreground uppercase first:pl-0">{children}</span>;
+  return <span className="shrink-0 pl-1 text-xs text-muted-foreground">{children}</span>;
 }
 
 function LegendChip({
@@ -337,7 +407,7 @@ function LegendChip({
         style={hollow ? { boxShadow: `inset 0 0 0 1.5px ${color}` } : { backgroundColor: color }}
       />
       {label}
-      <span className="font-mono text-muted-foreground tabular-nums">{count}</span>
+      <span className="text-muted-foreground tabular-nums">{count}</span>
     </Button>
   );
 }

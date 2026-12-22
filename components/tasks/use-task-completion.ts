@@ -1,10 +1,11 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
+import { linkTaskAction } from "@/app/actions/goals";
 import { completeTask, deleteTaskAction, reopenTaskAction, restoreTaskAction } from "@/app/actions/tasks";
 import type { Task } from "@/lib/types";
 
-type Change = { type: "done" | "reopen" | "delete"; id: string; status?: "Chưa làm" | "Đang làm" } | { type: "restore"; task: Task };
+type Change = { type: "done" | "reopen" | "delete"; id: string; status?: "Chưa làm" | "Đang làm" } | { type: "link"; id: string; goalIds: string[] } | { type: "restore"; task: Task };
 
 /**
  * Tích "xong" / bỏ tích / xóa task: đổi UI ngay (optimistic), gọi Server Action, rồi Next tải lại dữ liệu mới.
@@ -14,16 +15,19 @@ export function useTaskCompletion(tasks: Task[]) {
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const [optimisticTasks, apply] = useOptimistic(tasks, (state, change: Change) =>
-    change.type === "restore" ? [...state, change.task] :
-    change.type === "delete"
-      ? state.filter((t) => t.id !== change.id)
-      : state.map((t) =>
-          t.id === change.id
-            ? change.type === "done"
-              ? { ...t, status: "Xong" as const }
-              : { ...t, status: change.status ?? ("Chưa làm" as const), doneOn: null }
-            : t,
-        ),
+    change.type === "restore"
+      ? [...state, change.task]
+      : change.type === "link"
+        ? state.map((t) => (t.id === change.id ? { ...t, goalIds: change.goalIds } : t))
+        : change.type === "delete"
+          ? state.filter((t) => t.id !== change.id)
+          : state.map((t) =>
+              t.id === change.id
+                ? change.type === "done"
+                  ? { ...t, status: "Xong" as const }
+                  : { ...t, status: change.status ?? ("Chưa làm" as const), doneOn: null }
+                : t,
+            ),
   );
 
   function complete(task: Task) {
@@ -71,6 +75,7 @@ export function useTaskCompletion(tasks: Task[]) {
         deadline: task.deadline,
         plannedOn: task.plannedOn,
         doneOn: task.doneOn,
+        topOn: task.topOn,
         note: task.note,
         createdTime: task.createdTime,
         goalIds: task.goalIds,
@@ -79,5 +84,15 @@ export function useTaskCompletion(tasks: Task[]) {
     });
   }
 
-  return { tasks: optimisticTasks, complete, reopen, remove, restore, error, dismissError: () => setError(null) };
+  /** Nối việc với mục tiêu / bỏ nối (SPEC.md mục 13.1). */
+  function link(task: Task, goalId: string | null) {
+    setError(null);
+    startTransition(async () => {
+      apply({ type: "link", id: task.id, goalIds: goalId ? [goalId] : [] });
+      const res = await linkTaskAction(task.id, goalId);
+      if (!res.ok) setError(`Chưa đổi mục tiêu của “${task.title}”. ${res.error}`);
+    });
+  }
+
+  return { tasks: optimisticTasks, complete, reopen, link, remove, restore, error, dismissError: () => setError(null) };
 }

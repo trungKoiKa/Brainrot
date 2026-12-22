@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { PageHeader } from "@/components/page-header";
-import { Readouts } from "@/components/readout";
 import { Skeleton } from "@/components/ui/skeleton";
+import { rowGoals } from "@/components/tasks/row-goal";
 import { TaskBoard } from "@/components/tasks/task-board";
 import { addDays, todayVN } from "@/lib/date";
 import type { GoalOption } from "@/components/tasks/task-forms";
@@ -13,14 +13,17 @@ import { PRIORITIES } from "@/lib/task-form";
 export default function TasksPage({ searchParams }: PageProps<"/tasks">) {
   return (
     <>
-      <PageHeader kicker="KHO VIỆC" title="Tasks" subtitle="Nơi duy nhất thêm, sửa và xoá việc; việc chưa xong nhóm theo dự án." />
       <Suspense
         fallback={
-          <div className="flex flex-col gap-6">
-            <Skeleton className="h-24 rounded-xl" />
-            <Skeleton className="h-28 rounded-xl" />
-            <Skeleton className="h-80 rounded-xl" />
-          </div>
+          <>
+            <PageHeader title="Tasks" subtitle="Đang tải…" />
+            <div className="flex flex-col gap-3">
+              <Skeleton className="mb-6 h-9" />
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <Skeleton key={i} className="h-10" />
+              ))}
+            </div>
+          </>
         }
       >
         <TasksContent searchParams={searchParams} />
@@ -39,6 +42,9 @@ async function TasksContent({ searchParams }: Pick<PageProps<"/tasks">, "searchP
   const open = data.filter((t) => t.status !== "Xong");
   const in7 = addDays(today, 7);
   const weekAgo = addDays(today, -6);
+  const overdue = open.filter((t) => t.deadline && t.deadline < today).length;
+  const soon = open.filter((t) => t.deadline && t.deadline >= today && t.deadline <= in7).length;
+  const doneRecently = data.filter((t) => t.status === "Xong" && t.doneOn && t.doneOn >= weekAgo).length;
 
   // Mục tiêu gắn được (SPEC.md mục 5.2): mục tiêu Tháng/Tuần — "open" nếu thuộc tháng/tuần hiện tại và chưa tích xong
   const thisMonth = periodOf("month", today).start;
@@ -53,14 +59,16 @@ async function TasksContent({ searchParams }: Pick<PageProps<"/tasks">, "searchP
 
   return (
     <>
-      <Readouts
-        className="mb-6"
-        items={[
-          { label: "Chưa xong", value: open.length, note: "việc đang mở" },
-          { label: "Quá hạn", value: open.filter((t) => t.deadline && t.deadline < today).length, note: "hạn đã qua" },
-          { label: "Hạn 7 ngày", value: open.filter((t) => t.deadline && t.deadline >= today && t.deadline <= in7).length, note: "tính cả hôm nay" },
-          { label: "Xong 7 ngày", value: data.filter((t) => t.status === "Xong" && t.doneOn && t.doneOn >= weekAgo).length, note: "kể cả hôm nay" },
-        ]}
+      <PageHeader
+        title="Tasks"
+        subtitle={
+          <>
+            {open.length} việc chưa xong.{" "}
+            {overdue > 0 && <span className="font-medium text-danger">{overdue} việc quá hạn. </span>}
+            {soon > 0 && `${soon} việc tới hạn trong 7 ngày. `}
+            {doneRecently > 0 && `Đã xong ${doneRecently} việc trong 7 ngày qua.`}
+          </>
+        }
       />
       <TaskBoard
         tasks={data}
@@ -69,6 +77,7 @@ async function TasksContent({ searchParams }: Pick<PageProps<"/tasks">, "searchP
         initialProject={typeof project === "string" ? project : null}
         initialPriority={PRIORITIES.find((p) => p === priority) ?? null}
         goals={goalOptions}
+        rowGoals={rowGoals(goals, today)}
       />
     </>
   );

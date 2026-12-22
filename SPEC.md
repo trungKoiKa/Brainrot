@@ -5,8 +5,8 @@
 > (comment trong code trỏ tới mục của file này, kiểu "SPEC.md mục 5.3").
 > Mọi thay đổi phạm vi phải được Trung đồng ý và ghi vào file này trước khi code.
 >
-> **Trạng thái:** **v1.1 đang chạy production** (tag `v1.1.0`, 12/11/2026): mục 1–9 tả sản phẩm hiện tại, gồm cả Knowledge
-> và Brain. Mục 10 là bản ghi phạm vi v1.1 đã duyệt và đã xong (`docs/plans/completed/v1.1.md`).
+> **Trạng thái:** **v2 "Sợi chỉ"** (22/12/2026): mục 1–9 tả sản phẩm hiện tại, mục 13 tả phần liên kết giữa các màn.
+> Mục 10 và 12 là bản ghi phạm vi v1.1, v1.2 đã xong (`docs/plans/completed/`).
 
 ## 1. Mục đích và ràng buộc
 
@@ -22,11 +22,11 @@ sao, đang hướng tới điều gì.
 | Thời gian của Trung | ≤ 2 giờ/tuần (duyệt, test, tự điền secret) |
 | Chi phí | 0 đồng: Neon free, Vercel Hobby, không dùng API LLM trả phí |
 | Thiết bị | Desktop-first (≥ 1280px là chuẩn); mobile không vỡ layout, vùng bấm ≥ 40px |
-| Ngôn ngữ | Giao diện tiếng Việt; giữ tên màn Dashboard / Today / Tasks / Goal |
+| Ngôn ngữ | Giao diện tiếng Việt; giữ tên màn Today / Tasks / Goal / Journal / Knowledge / Brain / Dashboard |
 | Múi giờ | Asia/Ho_Chi_Minh cho mọi phép tính ngày |
 
-**Mô hình nghiệp vụ:** một chuỗi **Goal → Task → Ngày**. Tasks là kho việc duy nhất (nơi duy nhất tạo, sửa, xoá việc);
-Goal gồm các Task; Task xếp vào ngày bằng **Ngày làm** (ngày định làm, khác **Deadline** là ngày phải xong); thói quen
+**Mô hình nghiệp vụ:** một chuỗi **Goal → Task → Ngày**. Tasks là kho việc duy nhất (màn khác thêm hay sửa việc cũng là
+ghi vào đúng kho đó, không có việc riêng của từng màn); Goal gồm các Task; Task xếp vào ngày bằng **Ngày làm** (ngày định làm, khác **Deadline** là ngày phải xong); thói quen
 làm Goal tự xong.
 
 ## 2. Kiến trúc
@@ -49,13 +49,14 @@ Trình duyệt ──► Next.js trên Vercel (Server Components + Server Action
     định nghĩa helper cho nơi khác import.
   - `app/actions/` Server Actions: kiểm tra đăng nhập (`isSignedIn`) → kiểm tra đầu vào (`isId`, `isDay` ở `lib/ids.ts`)
     → `runWrite()` (`lib/db/actions-db.ts`: lấy `userId` từ cookie, đổi lỗi đã biết sang câu dễ hiểu, `refreshData()`).
-  - `components/<màn>/` giao diện riêng từng màn (`today`, `tasks`, `goals`, `habits`, `dashboard`, `knowledge`,
-    `brain`, `settings`); file nằm thẳng trong `components/` là thứ nhiều màn dùng chung (`card`, `pill`, `readout`,
+  - `components/<màn>/` giao diện riêng từng màn (`today`, `tasks`, `goals`, `habits`, `journal`, `dashboard`,
+    `knowledge`, `brain`, `settings`), `components/links/` là ngăn chi tiết, Ctrl+K và ô chữ nối được; file nằm thẳng trong `components/` là thứ nhiều màn dùng chung (`card`, `pill`, `readout`,
     `deadline-field`, `filter-row`, `form-bits`, `native-select`, `error-notice`, `undo-toast`, `sidebar`…);
     `components/ui/`, `components/reui/` là component thư viện; hook dùng chung ở `hooks/`.
   - `lib/db/` mọi truy vấn (server-only), mỗi màn một file đọc + ghi (`tasks`, `projects`, `daily-logs`, `habits`,
-    `goals`, `knowledge`, `account`); `data.ts` là lớp đọc mà trang dùng. Phần còn lại của `lib/` là hàm thuần có test
-    đặt cạnh (`*.test.ts`), gom thư mục khi có từ 2 file cùng chủ đề (`lib/dashboard/`, `lib/graph/`).
+    `goals`, `knowledge`, `ideas`, `account`; `links` và `mentions` cho liên kết); `data.ts` là lớp đọc mà trang dùng. Phần còn lại của `lib/` là hàm thuần có test
+    đặt cạnh (`*.test.ts`), gom thư mục khi có từ 2 file cùng chủ đề (`lib/dashboard/`, `lib/graph/`, `lib/links/`).
+  - `app/api/item`, `app/api/index` chỉ đọc, cho ngăn chi tiết và Ctrl+K; `userId` lấy từ cookie như mọi chỗ khác.
   - Một file component nên dưới ~400 dòng; dài hơn thì tách component con ra file cùng thư mục.
 
 ## 3. Dữ liệu
@@ -68,13 +69,13 @@ Mọi bảng có `user_id` → `users.id` **ON DELETE CASCADE**. Ngày lưu ki�
 | `users` | email (duy nhất), name, password_hash (scrypt), target_date, target_label |
 | `projects` | name (duy nhất theo user, ≤ 40 ký tự), sort |
 | `tasks` | title, project_id?, status (Chưa làm / Đang làm / Xong), priority? (Cao / Vừa / Thấp), deadline?, planned_on?, done_on?, top_on? ("3 việc" của ngày đó, tối đa 3 việc / ngày), note |
-| `goals` | title, level (năm / quý / tháng / tuần), start (ngày đầu kỳ; tuần = thứ Hai), type (Ưu tiên / Thường), done, habit_id?, threshold?, parent_id? (mục tiêu tuần → mục tiêu tháng nó thuộc về), deleted_at (xoá mềm) |
+| `goals` | title, level (năm / quý / tháng / tuần), start (ngày đầu kỳ; tuần = thứ Hai), type (Ưu tiên / Thường), done, habit_id?, threshold?, parent_id? (mục tiêu một cấp trên mà nó thuộc về, mục 13.2), deleted_at (xoá mềm) |
 | `goal_tasks` | goal_id, task_id (mỗi việc gắn tối đa một mục tiêu) |
 | `habits` | name, from_month, to_month? (trống = còn theo dõi), sort |
 | `habit_days` | habit_id, day (lưu theo id nên đổi tên không mất lịch sử) |
 | `daily_logs` | day (duy nhất theo user), done, dropped, learned |
 | `reflections` | level, start, went_well, lesson, grateful, next_focus, motto (duy nhất theo user + level + start) |
-| `ideas` | text, created_at (chỉ ghi, chưa có trang xem) |
+| `ideas` | text, created_at (Hộp ý tưởng ở Journal) |
 | `fields` | Lĩnh vực của ghi chú: name (duy nhất theo user, ≤ 40 ký tự), sort |
 | `knowledge` | title (≤ 200 ký tự), field_id? (xoá lĩnh vực → trống), level (Mới học / Hiểu / Áp dụng được), summary, source_url? (chỉ http / https), learned_on?, created_at |
 | `knowledge_links` | from_id, to_id: hai ghi chú "liên quan tới" nhau (mỗi cặp một dòng, hai chiều) |
@@ -97,48 +98,47 @@ Mỗi ô văn bản ≤ 2000 ký tự.
 
 ## 5. Các màn
 
-Sidebar: **Dashboard · Today · Tasks · Goal · Knowledge · Brain · Cài đặt**; chân sidebar có ngày, đếm ngược, tên người
-dùng, Đăng xuất, nút đổi sáng / tối. `/` → `/today`; `/planner` → `/goals?level=week`.
+Sidebar: ô tìm **Ctrl+K**, rồi **Today · Tasks · Goal · Journal · Knowledge · Brain · Dashboard**; chân sidebar có Cài đặt,
+ngày, đếm ngược, tên người dùng, đổi sáng / tối, Đăng xuất. Bấm tên một mục ở bất kỳ màn nào mở ngăn chi tiết (mục 13.1). `/` → `/today`; `/planner` → `/goals?level=week`.
 Màn nào chưa có dữ liệu thì hiện một câu hướng dẫn kèm đường tới chỗ thêm, không hiện bảng trống.
 
 ### 5.1 Today — "Hôm nay làm gì?"
 
-- **Ngày làm việc đổi lúc 4:00:** 0:00–3:59 vẫn tính là tối hôm trước cho lời chào, Daily Log, thói quen và "Hôm nay
-  làm". Deadline / "quá hạn" ở các màn khác và Ngày xong của việc vẫn đổi lúc 0:00.
+- **Ngày làm việc đổi lúc 4:00:** 0:00–3:59 vẫn tính là tối hôm trước cho lời chào, Daily Log, thói quen, việc hôm
+  nay và Ngày xong của việc. Deadline / "quá hạn" ở các màn khác vẫn đổi lúc 0:00.
 - Lời chào theo buổi + tên người dùng; đếm ngược là dòng phụ (chưa đặt hạn thì không hiện).
-- **3 việc hôm nay** (thẻ tiêu điểm, trên cùng; Trung chốt 19/11/2026): tối đa 3 việc giúp tiến gần hơn 1% hôm nay, ghi
-  "x/3 xong". Tích xong tại chỗ có Hoàn tác; việc xong ở lại (gạch ngang). Trống thì một câu hướng dẫn bấm ☆.
-  - Gắn / bỏ bằng nút **☆** ở mỗi dòng "Hôm nay làm"; gắn sao việc trễ thì Ngày làm = hôm nay. Đủ 3 thì ☆ mờ, rê vào
-    thấy lý do; server chặn việc thứ 4.
-  - Buổi tối chọn cho ngày mai ở **Ngày mai làm** (☆ cạnh mỗi việc: Ngày làm + "3 việc" = ngày mai).
-  - Không tự chuyển: sang ngày mới, việc chưa xong mất sao và nằm ở mục trễ để chọn lại. Dời Ngày làm của việc đang có
+- **Việc hôm nay:** một danh sách, thứ tự: việc chính (có ☆) → việc trễ (Ngày làm đã qua) → việc có Deadline hôm nay mà
+  chưa xếp → việc có Ngày làm hôm nay. Việc trễ và việc tới hạn có nút **Làm hôm nay**. Tích xong tại chỗ, có Hoàn tác; việc xong ở nguyên chỗ
+  tới hết ngày. Chưa xếp gì thì gợi ý việc; trống hẳn thì nói rõ lý do. Luôn có ô **"Thêm việc cho hôm nay…"**.
+- **3 việc chính** (Trung chốt 19/11/2026): tối đa 3 việc giúp tiến gần hơn 1% hôm nay, đầu danh sách ghi "x/3 xong".
+  - Gắn / bỏ bằng nút **☆** ở mỗi dòng; gắn sao việc trễ thì Ngày làm = hôm nay. Đủ 3 thì ☆ mờ, rê vào thấy lý do;
+    server chặn việc thứ 4.
+  - Buổi tối chọn cho ngày mai ở **Ngày mai làm** (☆ cạnh mỗi việc: Ngày làm + việc chính = ngày mai).
+  - Không tự chuyển: sang ngày mới, việc chưa xong mất sao và nằm ở nhóm trễ để chọn lại. Dời Ngày làm của việc đang có
     sao sang ngày khác (hoặc bỏ lịch) cũng mất sao; sao của ngày đã qua giữ làm lịch sử cho Dashboard.
-- **Hôm nay làm** (rộng hết hàng, ngay dưới "3 việc"; không lặp việc đã ở "3 việc"):
-  1. việc chưa xong có Ngày làm hôm nay, xếp Cao → Thấp;
-  2. việc trễ (Ngày làm đã qua): nhãn "trễ từ …", nút **Làm hôm nay**;
-  3. việc có Deadline hôm nay mà chưa xếp hôm nay.
-  Tích xong tại chỗ, có Hoàn tác. Luôn có ô **"Thêm việc cho hôm nay…"** (chỉ tên; dự án / ưu tiên / deadline đặt ở
-  Tasks). Khi trống nói rõ lý do (chưa có việc / xong hết / đã xếp ngày khác). Cuối thẻ liệt kê mục tiêu tuần Ưu tiên.
-  Còn "3 việc" mà hết việc khác thì ghi "Không còn việc nào khác cho hôm nay".
-- **Hạn · 14 ngày:** việc chưa xong có Deadline ≤ hôm nay + 14 ngày; không lặp việc đã nằm trong "3 việc" / "Hôm nay làm".
-- **Thói quen · 7 ngày:** lưới 7 ngày gần nhất, bấm ô là lưu.
-- **Kiến thức mới:** 5 ghi chú mới nhất (tên, lĩnh vực, ngày); bấm tên mở Knowledge. Chưa có ghi chú thì một dòng
+- **Sợi chỉ việc → mục tiêu** (từ 1280px): cột "Tuần này" liệt kê mục tiêu tuần; mỗi việc đã gắn mục tiêu có một sợi nối
+  tới đúng mục tiêu đó, việc xong thì sợi đổi màu. Chỉ vẽ liên kết có thật. Việc chưa nối có chấm rỗng, bấm để chọn mục
+  tiêu; mục tiêu chưa có việc hôm nay có nút "+ việc". Màn hẹp hơn ghi tên mục tiêu ngay dưới tên việc.
+- **Hạn · 14 ngày:** việc chưa xong có Deadline ≤ hôm nay + 14 ngày; không lặp việc đã nằm trong danh sách hôm nay.
+- **Thói quen 7 ngày:** mỗi thói quen một ô tích cho hôm nay và chuỗi hạt 7 ngày gần nhất (ngày liền nhau dính thành một hạt dài).
+- **Kiến thức mới:** các ghi chú mới nhất; bấm tên mở ngăn chi tiết. Chưa có ghi chú thì một dòng
   hướng dẫn kèm link.
 - **Ghi nhanh ý tưởng** (một ô + Enter) và **Cuối ngày** (Daily Log: Xong · Chưa xong · Học được; và **Ngày mai
-  làm**: tích việc để đặt Ngày làm = ngày mai) là dải viền nét đứt, thu gọn. Từ **18:00** "Cuối ngày" đứng ngay dưới
-  "Hôm nay làm" và mở sẵn (Daily Log chỉ mở khi chưa ghi). Daily Log mỗi ngày một bản ghi, bản nháp tự lưu trong
+  làm**: tích việc để đặt Ngày làm = ngày mai) thu gọn. Từ **18:00** "Cuối ngày" đứng ngay dưới
+  việc hôm nay và mở sẵn (Daily Log chỉ mở khi chưa ghi). Daily Log mỗi ngày một bản ghi, bản nháp tự lưu trong
   trình duyệt và khi khôi phục thì phần Daily Log tự mở.
 
 ### 5.2 Tasks — "Tôi có những việc gì?"
 
-- Hàng chỉ số: Chưa xong · Quá hạn · Hạn 7 ngày · Xong 7 ngày.
+- Một câu tóm tắt đầu trang: chưa xong, quá hạn, tới hạn trong 7 ngày, đã xong 7 ngày qua.
 - **Thêm việc:** Tên (bắt buộc) + Dự án + Ưu tiên + Deadline + Ngày làm; form giữ dự án / ưu tiên vừa chọn.
 - Việc chưa xong **nhóm theo dự án**; lọc theo Dự án và Ưu tiên, bộ lọc nằm trong URL (`?project=&priority=`).
-- **Sửa** bằng nút bút, form mở tại chỗ: Tên, Trạng thái, Dự án, Ưu tiên, Deadline, Ngày làm, Ghi chú, Mục tiêu
-  (mục tiêu Tháng / Tuần hiện tại chưa xong, cộng mục tiêu đang gắn). Esc không đóng form khi đã sửa dở.
+- **Sửa** bằng nút bút (form mở tại chỗ) hoặc trong ngăn chi tiết khi bấm tên việc: Tên, Trạng thái, Dự án, Ưu tiên, Deadline, Ngày làm, Ghi chú, Mục tiêu
+  (mục tiêu Tháng / Tuần hiện tại chưa xong, cộng mục tiêu đang gắn). Esc không đóng form khi đã sửa dở. Tên mục tiêu hiện ngay dưới
+  tên việc; chấm rỗng ở cuối dòng để nối mục tiêu cho việc chưa có.
 - **Tích xong** → Ngày xong = hôm nay; mục "Đã xong" thu gọn ở cuối, bỏ tích được (việc về Chưa làm, xoá Ngày xong,
   giữ liên kết mục tiêu).
-- **Xoá** bằng thùng rác: xoá ngay (xoá thật), có **Hoàn tác** chèn lại đúng id với đủ trường và liên kết mục tiêu.
+- **Xoá** bằng thùng rác (hoặc nút Xoá trong ngăn chi tiết): xoá ngay (xoá thật), có **Hoàn tác** chèn lại đúng id với đủ trường và liên kết mục tiêu.
   Hoàn tác chỉ còn trong phiên đang mở.
 - Nhãn ưu tiên màu trung tính; đỏ chỉ dành cho quá hạn.
 
@@ -153,31 +153,26 @@ Màn nào chưa có dữ liệu thì hiện một câu hướng dẫn kèm đư�
 - **Bộ đếm:** tổng = mục tiêu có tên; % = xong / tổng, tính trên mục tiêu của chính kỳ đó (không cộng dồn kỳ con).
 - **Tự xong** (chỉ tính lúc hiển thị, không ghi vào `done`): đã tích tay; **hoặc** có gắn thói quen và % thói quen
   trong kỳ ≥ ngưỡng; **hoặc** có việc gắn và mọi việc đó đã xong. Có nhãn cho biết lý do và tiến độ.
-- **Chia mục tiêu tháng xuống tuần** (Trung chốt 19/11/2026): mục tiêu tuần có thể thuộc một mục tiêu tháng (tháng đó
-  chạm tuần; tuần vắt hai tháng chọn được cả hai).
-  - **Tháng:** dưới mỗi mục tiêu là các mục tiêu tuần con ("Tuần 47" mở tuần đó, ô tích như mục tiêu) + chip "x/y mục
-    tiêu tuần xong"; nút **"+ Chia cho tuần…"** (chọn tuần trong tháng, mặc định tuần này / tuần đầu + tên; cùng loại với
-    cha). Mục tiêu tháng **không** tự xong theo con.
-  - **Tuần:** form thêm có ô **"Thuộc mục tiêu tháng"** (không bắt buộc); mục tiêu có cha hiện dòng "↑ tên" (mở tháng);
-    menu "⋯" có **"Đổi mục tiêu tháng"** (gồm bỏ liên kết).
-  - Xoá mục tiêu tháng (xoá mềm) thì con mất dòng "↑", Hoàn tác hiện lại. "Chuyển sang tuần sau" giữ cha nếu tuần sau
-    còn chạm tháng của cha, không thì bỏ.
+- **Chia xuống cấp dưới** (tháng → tuần chốt 19/11/2026, đủ các cấp từ 22/12/2026, mục 13.2): dưới mỗi mục tiêu là các
+  mục tiêu con nối bằng sợi chỉ, dòng "x/y mục tiêu … xong" và nút **"+ Chia cho quý / tháng / tuần"** (chọn kỳ + tên; cùng
+  loại với cha). Form thêm có ô **"Thuộc mục tiêu …"** (không bắt buộc); mục tiêu có cha hiện dòng "↑ tên cha", đổi ở menu
+  "⋯" hoặc trong ngăn chi tiết. Cha **không** tự xong theo con.
+  - Xoá mục tiêu cha (xoá mềm) thì con mất dòng "↑", Hoàn tác hiện lại. Chuyển sang kỳ sau giữ cha nếu kỳ sau còn nằm
+    trong kỳ của cha, không thì bỏ. Năm có khối **Đường tới mục tiêu** vẽ cả chuỗi năm → tuần.
 - **Việc dưới mục tiêu:** "Gắn việc" mở popover có ô tìm (không phân biệt dấu), gắn liên tiếp được; mỗi việc đã gắn là
   dòng việc thật (ô tích, tên mở trang Tasks, Ngày làm hoặc "chưa xếp ngày", nút bỏ gắn có Hoàn tác).
-- **Kỳ con:** Năm có biểu đồ 4 quý + 12 tháng và 4 thẻ quý; Quý có 3 thẻ tháng; Tháng có biểu đồ các tuần. Biểu đồ chỉ
-  hiện khi từ hai kỳ con có mục tiêu. Mọi kỳ con còn trống thì thay các thẻ bằng một dòng link tới từng kỳ. Thẻ quý ở Năm: % chỉ tính mục tiêu của quý, kèm dòng phụ "+N mục tiêu ở các tháng".
-- **Thói quen (phần chính, mọi cấp):** luôn ở trên cùng Goal, phạm vi đúng kỳ đang xem. % mỗi thói quen = ngày đã
-  tích / ngày đã qua mà thói quen được theo dõi (tháng chưa theo dõi không tính là bỏ).
-  - **Tuần:** bảng thói quen × 7 ngày của tuần, tích được hôm nay và ngày đã qua; "Quản lý thói quen" thu gọn bên dưới.
-  - **Tháng:** bảng thói quen × ngày của tháng + Tổng kết tháng + Quản lý thói quen.
-  - **Quý / Năm:** lưới từng ngày kiểu GitHub (mỗi thói quen 7 hàng T2→CN × các tuần), **chỉ xem**, kèm % cả kỳ và
-    chuỗi dài nhất; link "Tích ở tuần này".
+- **Kỳ con:** cột bên phải ghi số mục tiêu xong / tổng của từng kỳ con dạng thanh (Năm: các quý và tháng; Quý: các tháng;
+  Tháng: các tuần), bấm để mở kỳ đó. Chỉ hiện kỳ con có mục tiêu.
+- **Thói quen (mọi cấp):** ngay dưới dải **Tập trung kỳ này** (mục tiêu Ưu tiên của kỳ), trên mọi khối khác, phạm vi đúng kỳ
+  đang xem. Mọi cấp vẽ cùng một kiểu **chuỗi hạt trên sợi chỉ** (không dùng lưới ô kiểu GitHub): ngày làm là một hạt, các ngày
+  liền nhau dính thành một hạt dài, hôm nay là vòng rỗng; bên phải ghi số lần và chuỗi dài nhất.
+  - **Tuần:** 7 ngày của tuần, bấm hạt để tích hôm nay và ngày đã qua. **Tháng:** cả tháng, tích được như Tuần.
+  - **Quý / Năm:** chỉ xem; link "Tích ở tuần này".
   - Quản lý (chỉ ở Tuần và Tháng): thêm, đổi thứ tự, **Ngừng theo dõi** từ tháng sau (giữ lịch sử), **Xoá hẳn** (xoá cả
     ngày đã tích, gỡ liên kết mục tiêu, có Hoàn tác). Ở Tuần, thao tác áp vào tháng có hôm nay (hoặc tháng của thứ Hai).
-- **Tuần — 7 thẻ ngày** đứng trước mục tiêu: mỗi thẻ gồm việc có Ngày làm ngày đó, việc xong ngày đó, việc có Deadline
+- **Tuần — 7 cột ngày** đứng trước mục tiêu: mỗi cột gồm việc có Ngày làm ngày đó, việc xong ngày đó, việc có Deadline
   ngày đó (nhãn "hạn"), ghi chú Daily Log; % ngày = việc xong / tổng. **Dời sang…** chỉ cho chọn từ hôm nay trở đi,
-  có "Bỏ lịch" và Hoàn tác. Khay **Chưa xếp ngày** cho việc đã gắn mục tiêu tuần mà chưa có Ngày làm. Dải **Tập trung
-  tuần này** liệt kê mục tiêu Ưu tiên dạng chip "mục tiêu · xong/tổng việc".
+  có "Bỏ lịch" và Hoàn tác. Khay **Chưa xếp ngày** cho việc đã gắn mục tiêu tuần mà chưa có Ngày làm.
 - **Chuyển kỳ:** "Chuyển N mục tiêu chưa xong sang <kỳ sau>" tạo bản sao (giữ loại, bỏ qua tên đã có), có Hoàn tác.
 - **Nhìn lại:** 4 câu mỗi kỳ (làm tốt · bài học · biết ơn · ba mục tiêu cần tập trung kỳ tới), một bản ghi mỗi kỳ, bản
   nháp tự lưu; lưu xong chuyển sang chế độ đọc. Câu 4 của kỳ trước hiện ở đầu kỳ sau, mỗi dòng có "Thêm làm mục tiêu".
@@ -193,8 +188,8 @@ Chỉ đọc. Bộ chọn kỳ **7 / 30 / 90 ngày** (mặc định 30) và côn
   40%: việc theo lịch tuần này, thói quen, ghi log (thói quen và ghi log tính từ thứ Hai tới hôm nay, chỉ ngày đã qua).
   Có việc quá hạn thì nói quá hạn trước; còn lại nói tín hiệu yếu nhất, kèm **một link sửa**. Mẫu dưới 3 ngày không
   bao giờ đỏ; thứ Hai – thứ Ba kết luận không tô màu.
-- **4 KPI trong một khung:** Việc tồn · Hoàn thành · Việc theo lịch tuần này · Đếm ngược (đọc hạn từ Cài đặt). Chấm
-  trung tính và số mờ khi chưa đủ dữ liệu để phán xét; thay đổi dưới 5% không tô màu.
+- **Một hàng số viết thành câu ngắn:** việc chưa xong (và quá hạn) · việc xong trong kỳ · việc xếp cho tuần này đã xong ·
+  số ngày tới hạn (đọc từ Cài đặt).
 - **Khối:** Việc theo dự án (bấm cột → Tasks lọc theo dự án; chỉ một nhóm thì hiện một dòng chữ) · Mục tiêu tháng này ·
   Sắp đến hạn (quá hạn hoặc hạn ≤ 14 ngày) · Nhịp làm & học (việc xong và ghi chú mới mỗi tuần, 12 tuần) · Nhịp hằng
   ngày (từ Daily Log; thêm nhãn "3 việc: N/M ngày xong hết" — M ngày có chọn "3 việc", N ngày xong hết các việc đã
@@ -211,7 +206,7 @@ khẩu; xoá toàn bộ dữ liệu, không hoàn tác).
 
 ### 5.6 Knowledge — "Tôi đã học được gì?"
 
-- 4 chỉ số đầu trang: tổng ghi chú · ghi chú 7 ngày qua · số "Áp dụng được" · số có liên kết.
+- Một câu tóm tắt đầu trang: ghi chú 7 ngày qua, số ghi chú đã nối.
 - **Thêm nhanh:** Tên + Lĩnh vực + Mức hiểu (mặc định "Mới học"). Lĩnh vực chọn từ danh sách ở Cài đặt, không gõ tự do.
 - **Danh sách** mới nhất trước (theo Ngày học, không có thì ngày tạo). **Sửa tại chỗ:** thêm Tóm tắt, Nguồn (link
   http / https), Ngày học, **Liên quan tới** (chọn ghi chú khác bằng ô tìm không dấu, tối đa 20; liên kết hai chiều).
@@ -223,8 +218,9 @@ khẩu; xoá toàn bộ dữ liệu, không hoàn tác).
 
 - Graph 3D (`react-force-graph-3d`, dynamic import `ssr: false`; chỉ trang này tải three.js). Chưa có ghi chú hay việc
   chưa xong thì không tải graph, chỉ hiện một dòng hướng dẫn.
-- **Node:** Lĩnh vực (có ghi chú), Dự án (có việc chưa xong), ghi chú, việc chưa xong. **Link:** ghi chú → lĩnh vực,
-  việc → dự án, ghi chú ↔ ghi chú ("liên quan tới", có hạt chạy). Quy tắc dựng: `lib/graph/build.ts`.
+- **Node:** Lĩnh vực (có ghi chú), Dự án (có việc chưa xong), ghi chú, việc chưa xong, mục tiêu, thói quen. **Link:** ghi chú → lĩnh
+  vực, việc → dự án; liên kết do người dùng tạo (ghi chú ↔ ghi chú, việc → mục tiêu, mục tiêu → cha, thói quen → mục tiêu)
+  vẽ bằng sợi màu nhấn. Nút "n mục chưa nối" liệt kê các mục chưa có liên kết nào. Quy tắc dựng: `lib/graph/build.ts`.
 - Màu theo thứ tự lĩnh vực / dự án của từng người (4 màu + xám); việc vẽ nhạt hơn dự án của nó. Hai nhóm dùng chung 4
   màu nên nhãn và chip **Lĩnh vực chấm đặc, Dự án chấm rỗng**.
 - **Kiểu neuron** (three.js): mỗi node là một nhân cầu bóng tự phát sáng có quầng sáng quanh; Lĩnh vực nhân đặc, Dự án
@@ -234,13 +230,13 @@ khẩu; xoá toàn bộ dữ liệu, không hoàn tác).
 - **Nền "Tinh vân":** khung graph luôn tối ở cả hai theme (ba vệt màu mờ tím, xanh ngọc, hồng trên nền đen xanh); ô tìm
   và chip chú thích trong khung cũng dùng màu theme tối.
 - Xoay, zoom, ô tìm không dấu (phím `/`; chọn kết quả thì bay tới và làm nổi các node nối trực tiếp), chip chú thích
-  theo cụm (bấm để bay tới). Bấm node ghi chú mở `/knowledge`, bấm node việc mở `/tasks`.
+  theo cụm (bấm để bay tới). Bấm một node mở ngăn chi tiết của mục đó.
 
 ## 6. Quy tắc chung
 
 - **Hoàn tác:** mọi thao tác xoá / dời / tích xong / bỏ gắn hiện toast có nút Hoàn tác **8 giây**, dừng đếm khi rê
   chuột hoặc có focus bàn phím (`sonner`, `useAutoDismiss`).
-- **Giao diện** theo `DESIGN.md` (hướng "Nhật ký kỹ thuật"): dùng component trong `components/ui/`, `components/reui/`,
+- **Giao diện** theo `DESIGN.md` (hướng "Sợi chỉ"): dùng component trong `components/ui/`, `components/reui/`,
   khung `components/card.tsx`, nhãn `components/pill.tsx`; màu qua CSS variables cho cả hai theme.
 - **Màu dự án và lĩnh vực:** 4 màu đầu theo thứ tự trong danh sách của từng người, còn lại xám
   (`docs/decisions/0003-field-colors.md`).
@@ -294,7 +290,7 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 
 ### 10.5 Đã chốt (11/11/2026)
 
-1. **Liên kết giữa ghi chú:** chọn tay ở ô "Liên quan tới" (không dùng cú pháp `[[tên]]`).
+1. **Liên kết giữa ghi chú:** chọn tay ở ô "Liên quan tới". (Từ v2 có thêm `[[Tên]]` trong mọi ô chữ dài, mục 13.1.)
 2. **Lĩnh vực:** danh sách riêng từng người ở Cài đặt (không gõ tự do).
 3. **Calendar:** bỏ khỏi v1.1 (Trung chốt lại 12/11/2026, thay "làm, có đường lui" của 11/11).
 4. **"Đã xong" ở Tasks:** giữ như hiện nay, tải hết (không giới hạn 30 ngày).
@@ -323,9 +319,40 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 19/11/2026 | Goal mặc định mở cấp Tuần (thay Tháng); bảng thói quen thành phần chính, luôn ở trên cùng Goal ở mọi cấp | mục 5.3 |
 | 19/11/2026 | Thói quen ở Goal theo đúng kỳ: Tuần 7 ngày, Tháng cả tháng, Quý / Năm lưới kiểu GitHub chỉ xem; quản lý ở Tuần và Tháng | mục 5.3 |
 | 19/11/2026 | v1.2: "3 việc hôm nay" (☆, tối đa 3, chọn từ tối hôm trước, không tự chuyển) và chia mục tiêu tháng xuống tuần (chỉ chip x/y, không tự xong) | mục 3, 5.1, 5.3, 5.4, 12 |
+| 22/12/2026 | v2 "Sợi chỉ": ngăn chi tiết, `[[Tên]]`, Ctrl+K, chuỗi mục tiêu đủ cấp, Journal và hộp ý tưởng; Ngày xong đổi lúc 4:00 | mục 13 |
+| 22/12/2026 | Thói quen vẽ bằng chuỗi hạt ở mọi cấp (bỏ lưới kiểu GitHub); giao diện mới thay "Nhật ký kỹ thuật" | mục 5.1, 5.3, `DESIGN.md` |
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 
 Đã gộp vào mục 3, 5.1, 5.3, 5.4. Lý do (Trung): app cho một đích đến rồi chia nhỏ ra — năm muốn trở thành ai → tháng xây
 điều gì → tuần tập trung đâu → hôm nay 3 việc để tiến gần hơn 1%. Chưa làm: chuỗi đích đến ở đầu Today, mục tiêu chính
 tháng, câu "năm nay muốn trở thành ai". Plan: `docs/plans/completed/v1.2.md`.
+
+## 13. v2 — "Sợi chỉ": các màn nối với nhau (Trung yêu cầu 22/12/2026)
+
+Trung: "nó không linking với nhau, giao diện cũng chả đẹp lắm, phần daily giống GitHub"; giao agent research và tự làm.
+Plan: `docs/plans/completed/v2.md`. Không đổi schema.
+
+### 13.1 Mở đúng mục từ mọi nơi
+
+- **Ngăn chi tiết** (bên phải, toàn màn hình trên điện thoại) cho việc, mục tiêu, ghi chú, thói quen, dự án, lĩnh vực, ngày.
+  Địa chỉ `?xem=<loại>:<id>` nên Back, tải lại và gửi link đều chạy. Bấm tên ở bất kỳ màn nào mở đúng mục đó.
+- Ngăn có: sửa nhanh, chuỗi mục tiêu cha, các mục nối trực tiếp, và **Được nhắc trong**. Phần trống thì không hiện.
+- **`[[Tên]]`** trong Ghi chú việc, Tóm tắt, Daily Log, Nhìn lại là liên kết. Nút **"Nối với…"** (hoặc gõ `[[`) chọn từ danh
+  sách nên không phải nhớ cú pháp. So tên không phân biệt hoa thường, có phân biệt dấu. Trùng tên thì lấy theo thứ tự: ghi
+  chú, mục tiêu (kỳ mới nhất), việc chưa xong, việc đã xong, thói quen, dự án, lĩnh vực.
+- Đổi tên một mục thì các chỗ nhắc `[[tên cũ]]` của người đó đổi theo, chỉ khi tên cũ không trùng với mục khác. Xoá mục thì
+  giữ nguyên chữ; bấm vào báo "chưa có mục nào tên này" và cho tạo ghi chú.
+- **Ctrl+K**: tìm mọi mục (không dấu), mở trang, thêm việc hoặc ý tưởng từ bất kỳ màn nào.
+
+### 13.2 Chuỗi mục tiêu đủ cấp
+
+Mục tiêu tuần thuộc tháng, tháng thuộc quý, quý thuộc năm (cùng `goals.parent_id`): cha đúng một cấp trên và kỳ của cha phải
+chứa kỳ của con (tuần: tháng mà tuần chạm tới). Cha không tự xong theo con.
+
+### 13.3 Journal — "Mấy ngày qua ra sao?"
+
+- Dòng ngày mới nhất trước: Daily Log, việc xong, thói quen đã làm, ghi chú học ngày đó. Ngày trống liền nhau gộp một dòng.
+- Sửa được Daily Log của ngày đã qua. Một dòng "Học được" chuyển thành ghi chú bằng một nút.
+- **Hộp ý tưởng**: ý tưởng ghi nhanh nằm chờ ở đây, chuyển thành việc hoặc ghi chú, hoặc xoá; đều có Hoàn tác.
+- Ngày xong của việc đổi lúc 4:00 như Daily Log, để việc làm xong lúc 1 giờ sáng nằm cùng ngày với nhật ký đêm đó.

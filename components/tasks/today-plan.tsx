@@ -1,20 +1,27 @@
 "use client";
 
+// Today: một danh sách việc, việc có sao đứng đầu; từ 1280px có cột mục tiêu bên cạnh, nối bằng sợi chỉ
+// (SPEC.md mục 5.1, 12.1, 13.1; DESIGN.md → Sợi chỉ).
+
 import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
 import { ChevronRight, StarIcon } from "lucide-react";
 import { createTaskAction, type TaskFormState } from "@/app/actions/tasks";
-import { Card, Empty } from "@/components/card";
-import { ProjectPill, StatusPill } from "@/components/pill";
+import { Empty } from "@/components/card";
+import { ErrorNotice } from "@/components/error-notice";
+import { ItemLink } from "@/components/links/item-link";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { addDays, daysBetween, formatDay, weekdayShort } from "@/lib/date";
-import type { Task } from "@/lib/types";
-import { MAX_TOP, planToday, todayEmptyKind, tomorrowCandidates, topOf, type TodayEmptyKind } from "@/lib/today";
-import { ErrorNotice } from "@/components/error-notice";
-import { usePlanTasks } from "./use-plan-tasks";
 import { undoToast } from "@/components/undo-toast";
+import { addDays, daysBetween, formatDay, weekdayShort } from "@/lib/date";
+import { itemRef } from "@/lib/links/types";
+import { MAX_TOP, planToday, todayEmptyKind, tomorrowCandidates, topOf, type TodayEmptyKind } from "@/lib/today";
+import type { Task } from "@/lib/types";
+import type { RowGoal } from "./row-goal";
+import { deadlineText, RowLabel, TaskRow, taskName } from "./task-row";
+import { Threads, type Hot, type Thread } from "./threads";
+import { usePlanTasks } from "./use-plan-tasks";
 
 const dayLabel = (day: string) => `${weekdayShort(day)} ${formatDay(day, true)}`;
 
@@ -29,14 +36,14 @@ export function StarButton({ on, full, title, onClick }: { on: boolean; full: bo
       aria-pressed={on}
       aria-disabled={blocked || undefined}
       aria-label={on ? `Bỏ khỏi 3 việc: ${title}` : `Thêm vào 3 việc: ${title}`}
-      title={blocked ? "Đã đủ 3 việc — bỏ sao một việc trước" : on ? "Bỏ khỏi 3 việc" : "Thêm vào 3 việc"}
+      title={blocked ? "Đã đủ 3 việc, bỏ sao một việc trước" : on ? "Bỏ khỏi 3 việc" : "Thêm vào 3 việc"}
       onClick={() => !blocked && onClick()}
       className={`flex size-10 shrink-0 items-center justify-center rounded-md transition-colors md:size-7 ${
         on
           ? "text-primary hover:bg-surface-muted"
           : blocked
             ? "cursor-not-allowed text-muted-foreground/40"
-            : "text-muted-foreground hover:bg-surface-muted hover:text-primary"
+            : "text-ink-3 hover:bg-surface-muted hover:text-primary"
       }`}
     >
       <StarIcon aria-hidden="true" className={`size-4 ${on ? "fill-current" : ""}`} />
@@ -44,72 +51,28 @@ export function StarButton({ on, full, title, onClick }: { on: boolean; full: bo
   );
 }
 
-/**
- * Một dòng việc kiểu "nhật ký kỹ thuật" (DESIGN.md → Bảng việc): số thứ tự mono · ô tích · tên · pill.
- * Dưới md pill xuống dòng dưới tên để tên không bị bóp (rà soát 11/2026, P0). Việc vừa tích ở lại, gạch ngang.
- */
-function Row({
-  n,
-  task,
-  state,
-  today,
-  projects,
-  onToggle,
-  onPlan,
-  star,
-}: {
-  n: number;
-  task: Task;
-  state: RowState;
-  today: string;
-  projects: readonly string[];
-  onToggle: (t: Task) => void;
-  onPlan: (t: Task) => void;
-  star?: { on: boolean; full: boolean; onClick: () => void };
-}) {
-  const done = task.status === "Xong";
+/** Một nhãn bên phải tên việc: quá hạn > hạn hôm nay > trễ lịch > dự án. */
+function rowMeta(task: Task, state: RowState, today: string, onToday: (t: Task) => void) {
+  if (task.status === "Xong") return null;
+  const due = deadlineText(task, today);
   const late = state === "late" && task.plannedOn ? daysBetween(task.plannedOn, today) : 0;
-  const tags = (
+  return (
     <>
-      <ProjectPill project={task.project} projects={projects} />
-      {done ? (
-        <StatusPill tone="success">xong</StatusPill>
-      ) : (
-        <>
-          {state === "late" && <StatusPill tone="warning">trễ {late} ngày</StatusPill>}
-          {task.deadline && task.deadline < today && <StatusPill tone="danger">quá {daysBetween(task.deadline, today)} ngày</StatusPill>}
-          {(state === "due" || (state === "plan" && task.deadline === today)) && <StatusPill tone="danger">hạn hôm nay</StatusPill>}
-          {state === "plan" && task.deadline && task.deadline !== today && (
-            <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">hạn {formatDay(task.deadline, true)}</span>
-          )}
-          {state !== "plan" && state !== "top" && (
-            <Button variant="outline" size="xs" className="rounded-full" aria-label={`Làm hôm nay: ${task.title || "(Chưa đặt tên)"}`} onClick={() => onPlan(task)}>
-              Làm hôm nay
-            </Button>
-          )}
-        </>
+      {due?.urgent ? (
+        <RowLabel tone="danger">{due.text}</RowLabel>
+      ) : late > 0 ? (
+        <RowLabel tone="warning">trễ {late} ngày</RowLabel>
+      ) : task.project ? (
+        <ItemLink to={itemRef("project", task.project)} className={`whitespace-nowrap text-ink-3 ${task.goalIds.length > 0 ? "max-md:hidden" : ""}`}>
+          {task.project}
+        </ItemLink>
+      ) : null}
+      {state !== "plan" && state !== "top" && (
+        <Button variant="outline" size="xs" className="max-md:h-8" aria-label={`Làm hôm nay: ${taskName(task)}`} onClick={() => onToday(task)}>
+          Làm hôm nay
+        </Button>
       )}
     </>
-  );
-  return (
-    <li className="row-sep flex items-start gap-3 px-4 py-3 transition-colors hover:bg-surface-muted" data-task-id={task.id}>
-      <span aria-hidden="true" className="w-5 pt-0.5 font-mono text-xs text-muted-foreground">
-        {String(n).padStart(2, "0")}
-      </span>
-      <span className="flex h-5 items-center">
-        <Checkbox
-          checked={done}
-          onCheckedChange={() => onToggle(task)}
-          aria-label={done ? `Bỏ đánh dấu xong: ${task.title}` : `Đánh dấu xong: ${task.title}`}
-        />
-      </span>
-      <div className="min-w-0 flex-1">
-        <span className={`text-sm break-words ${done ? "text-muted-foreground line-through" : ""}`}>{task.title || "(Chưa đặt tên)"}</span>
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 md:hidden">{tags}</div>
-      </div>
-      <div className="hidden shrink-0 flex-wrap items-center justify-end gap-1.5 md:flex">{tags}</div>
-      {star && !done && <StarButton {...star} title={task.title || "(Chưa đặt tên)"} />}
-    </li>
   );
 }
 
@@ -119,11 +82,11 @@ const EMPTY_TEXT: Record<TodayEmptyKind, { text: string; link: string }> = {
   "scheduled-later": { text: "Hôm nay chưa xếp việc nào; các việc còn lại đã có lịch ngày khác.", link: "Xem ở Tasks" },
 };
 
-/** "Hôm nay làm" trống: nói đúng lý do và chỉ đường sang Tasks (SPEC.md mục 5.1 "Người mới"). */
+/** Danh sách trống: nói đúng lý do và chỉ đường sang Tasks (SPEC.md mục 5.1 "Người mới"). */
 function EmptyPlan({ kind }: { kind: TodayEmptyKind }) {
   const { text, link } = EMPTY_TEXT[kind];
   return (
-    <p className="px-4 py-3 text-sm text-pretty text-muted-foreground">
+    <p className="py-3 text-sm text-pretty text-muted-foreground">
       {text}{" "}
       {link && (
         <Link href="/tasks" className="font-medium text-primary underline-offset-4 hover:underline">
@@ -134,23 +97,17 @@ function EmptyPlan({ kind }: { kind: TodayEmptyKind }) {
   );
 }
 
+const ROW_H = 48;
+const GOAL_H = 60;
+
 /**
- * "3 việc hôm nay" (SPEC.md mục 12.1) + "Hôm nay làm" (SPEC.md mục 5.1): trễ · hạn hôm nay · Ngày làm hôm nay · gợi ý khi
- * trống. Chung một trạng thái optimistic nên gắn / bỏ sao là việc chuyển thẻ ngay. `footer`: phần cuối thẻ "Hôm nay làm".
- * Redesign 11/2026 (P0): việc tích xong trong ngày ở nguyên chỗ, gạch ngang, bỏ tích được; toast có nút Hoàn tác.
+ * Việc hôm nay: 3 việc có sao trước, rồi trễ · hạn hôm nay · Ngày làm hôm nay · gợi ý khi trống. Chung một trạng thái
+ * optimistic nên gắn / bỏ sao, tích, nối mục tiêu đều thấy ngay. Việc tích xong trong ngày ở nguyên chỗ, bỏ tích được.
  */
-export function TodayPlan({
-  today,
-  tasks: initial,
-  projects,
-  footer,
-}: {
-  today: string;
-  tasks: Task[];
-  projects: readonly string[];
-  footer?: React.ReactNode;
-}) {
-  const { tasks, complete, reopen, plan, star, error, dismissError } = usePlanTasks(initial);
+export function TodayPlan({ today, tasks: initial, goals }: { today: string; tasks: Task[]; goals: RowGoal[] }) {
+  const { tasks, complete, reopen, plan, star, link, error, dismissError } = usePlanTasks(initial);
+  const [hot, setHot] = useState<Hot>(null);
+
   // Việc xong trong ngày (kể cả vừa tích) vẫn xếp vào nhóm cũ: coi như chưa xong khi chia nhóm, rồi vẽ theo trạng thái thật
   const doneToday = (t: Task) => t.status === "Xong" && (t.doneOn === today || initial.find((i) => i.id === t.id)?.status !== "Xong");
   const p = planToday(
@@ -162,91 +119,234 @@ export function TodayPlan({
   const full = top.length >= MAX_TOP;
 
   function toggle(t: Task) {
-    if (t.status === "Xong") {
-      reopen(t);
-      return;
-    }
+    if (t.status === "Xong") return reopen(t);
     complete(t);
-    undoToast(`Đã xong “${t.title || "(Chưa đặt tên)"}”`, () => reopen(t));
+    undoToast(`Đã xong “${taskName(t)}”`, () => reopen(t));
   }
-  const toToday = (t: Task) => plan(t, today);
-  const starOf = (t: Task) => ({ on: t.topOn === today, full, onClick: () => star(t, t.topOn === today ? null : today) });
+  function relink(t: Task, goalId: string | null) {
+    const before = t.goalIds[0] ?? null;
+    link(t, goalId);
+    const to = goals.find((g) => g.id === goalId);
+    undoToast(to ? `Đã nối “${taskName(t)}” với “${to.title}”` : `Đã bỏ nối “${taskName(t)}”`, () => link(t, before));
+  }
 
-  const rows: { task: Task; state: RowState }[] = [
+  const planned: { task: Task; state: RowState }[] = [
+    ...top.map((t) => ({ task: t, state: "top" as const })),
     ...p.late.map((t) => ({ task: shown(t), state: "late" as const })),
     ...p.due.map((t) => ({ task: shown(t), state: "due" as const })),
     ...p.planned.map((t) => ({ task: shown(t), state: "plan" as const })),
   ];
+  const suggesting = planned.length === 0 && p.suggest.length > 0;
+  const rows = suggesting ? p.suggest.map((t) => ({ task: shown(t), state: "suggest" as const })) : planned;
+
+  const goalOf = (t: Task) => goals.find((g) => t.goalIds.includes(g.id)) ?? null;
+  const threads: Thread[] = rows.flatMap(({ task }) => {
+    const g = goalOf(task);
+    return g ? [{ task: task.id, goal: g.id, done: task.status === "Xong" }] : [];
+  });
+
+  // Cột mục tiêu: mọi mục tiêu tuần này + mục tiêu cấp khác đang có việc hôm nay; đứng ngang tầm các việc của nó
+  const column = goals
+    .filter((g) => (g.level === "week" && g.current) || threads.some((t) => t.goal === g.id))
+    .map((goal) => {
+      const at = rows.flatMap((r, i) => (goalOf(r.task)?.id === goal.id ? [i] : []));
+      return { goal, tasks: at.map((i) => rows[i].task), mean: at.length ? at.reduce((a, b) => a + b, 0) / at.length : Infinity };
+    })
+    .sort((a, b) => a.mean - b.mean);
+  const placed = column.reduce<{ item: (typeof column)[number]; gap: number; bottom: number }[]>((list, item) => {
+    const bottom = list.at(-1)?.bottom ?? 0;
+    const wanted = item.mean === Infinity ? bottom : (item.mean + 0.5) * ROW_H - GOAL_H / 2;
+    const y = Math.max(bottom, wanted);
+    return [...list, { item, gap: y - bottom, bottom: y + GOAL_H }];
+  }, []);
 
   return (
-    <>
-      <Card
-        title="3 việc hôm nay"
-        focal
-        flush
-        action={
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {top.filter((t) => t.status === "Xong").length}/{MAX_TOP} xong
+    <section aria-labelledby="viec-hom-nay">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_92px_minmax(0,300px)]">
+        <div className="mb-2 flex min-h-8 items-baseline justify-between gap-4">
+          <h2 id="viec-hom-nay" className="text-xl font-bold">
+            Việc hôm nay
+          </h2>
+          <span className="text-sm text-muted-foreground tabular-nums">
+            3 việc chính: {top.filter((t) => t.status === "Xong").length}/{MAX_TOP} xong
           </span>
-        }
-      >
-        {error && (
-          <div className="px-4 pt-4">
-            <ErrorNotice message={error} onDismiss={dismissError} />
-          </div>
-        )}
-        {top.length > 0 ? (
-          <ul>
-            {top.map((t, i) => (
-              <Row key={t.id} n={i + 1} task={t} state="top" today={today} projects={projects} onToggle={toggle} onPlan={toToday} star={starOf(t)} />
-            ))}
-          </ul>
-        ) : (
-          <p className="px-4 py-3 text-sm text-pretty text-muted-foreground">
-            Chọn tối đa 3 việc giúp bạn tiến gần hơn 1% hôm nay: bấm{" "}
-            <StarIcon aria-label="ngôi sao" className="inline size-3.5 align-[-2px]" /> ở “Hôm nay làm” bên dưới, hoặc chọn từ tối
-            hôm trước ở “Ngày mai làm”.
-          </p>
-        )}
-      </Card>
+        </div>
+        <span className="hidden xl:block" />
+        <div className="mb-2 hidden min-h-8 items-baseline justify-between gap-4 xl:flex">
+          <h2 className="text-base font-bold">Tuần này</h2>
+          <Link href="/goals?level=week" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+            Mở Goal
+          </Link>
+        </div>
+      </div>
 
-      <Card title="Hôm nay làm" flush action={<span className="text-xs text-muted-foreground tabular-nums">{rows.length} dòng</span>}>
-        {rows.length > 0 ? (
-          <ul>
-            {rows.map((r, i) => (
-              <Row key={r.task.id} n={i + 1} {...r} today={today} projects={projects} onToggle={toggle} onPlan={toToday} star={starOf(r.task)} />
-            ))}
-          </ul>
-        ) : top.length > 0 ? (
-          <p className="px-4 py-3 text-sm text-muted-foreground">Không còn việc nào khác cho hôm nay.</p>
-        ) : p.suggest.length === 0 ? (
-          <EmptyPlan kind={todayEmptyKind(tasks)} />
-        ) : (
-          <>
-            <p className="px-4 pt-3 text-sm text-muted-foreground">Chưa xếp việc nào cho hôm nay. Gợi ý:</p>
+      {error && <ErrorNotice message={error} onDismiss={dismissError} />}
+      {top.length === 0 && rows.length > 0 && (
+        <p className="mb-2 text-sm text-pretty text-muted-foreground">
+          {suggesting && "Chưa xếp việc nào cho hôm nay, đây là gợi ý. "}
+          Bấm <StarIcon aria-label="ngôi sao" className="inline size-3.5 align-[-2px]" /> để chọn tối đa 3 việc chính.
+        </p>
+      )}
+
+      <div className="relative grid grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_92px_minmax(0,300px)]">
+        <div className="min-w-0">
+          {rows.length > 0 ? (
             <ul>
-              {p.suggest.map((t, i) => (
-                <Row
-                  key={t.id}
-                  n={i + 1}
-                  task={shown(t)}
-                  state="suggest"
-                  today={today}
-                  projects={projects}
+              {rows.map(({ task, state }) => (
+                <TaskRow
+                  key={task.id}
+                  threaded
+                  task={task}
+                  goal={goalOf(task)}
+                  goals={goals}
                   onToggle={toggle}
-                  onPlan={toToday}
-                  star={starOf(shown(t))}
+                  onLink={relink}
+                  onHover={(id) => setHot(id ? { kind: "task", id } : null)}
+                  meta={rowMeta(task, state, today, (t) => plan(t, today))}
+                  actions={
+                    task.status !== "Xong" && (
+                      <StarButton
+                        on={task.topOn === today}
+                        full={full}
+                        title={taskName(task)}
+                        onClick={() => star(task, task.topOn === today ? null : today)}
+                      />
+                    )
+                  }
                 />
               ))}
             </ul>
-          </>
-        )}
-        <div className="border-t border-line-soft px-4 py-3">
+          ) : (
+            <EmptyPlan kind={todayEmptyKind(tasks)} />
+          )}
           <TodayAdd today={today} />
         </div>
-        {footer}
-      </Card>
-    </>
+
+        <span className="hidden xl:block" />
+        <ul className="hidden min-w-0 xl:block" aria-label="Mục tiêu tuần này">
+          {placed.map(({ item: { goal, tasks: own }, gap }) => (
+            <GoalNode
+              key={goal.id}
+              goal={goal}
+              tasks={own}
+              gap={gap}
+              today={today}
+              dim={hot !== null && !(hot.kind === "goal" ? hot.id === goal.id : own.some((t) => t.id === hot.id))}
+              onHover={(on) => setHot(on ? { kind: "goal", id: goal.id } : null)}
+            />
+          ))}
+          {placed.length === 0 && (
+            <li className="py-3">
+              <Empty>
+                Tuần này chưa có mục tiêu.{" "}
+                <Link href="/goals?level=week" className="font-medium text-primary underline-offset-4 hover:underline">
+                  Đặt một mục tiêu
+                </Link>{" "}
+                rồi nối việc vào.
+              </Empty>
+            </li>
+          )}
+        </ul>
+        <Threads threads={threads} hot={hot} layout={[...rows.map((r) => r.task.id), ...placed.map((g) => `${g.item.goal.id}@${g.bottom}`)].join()} />
+      </div>
+    </section>
+  );
+}
+
+/** Một mục tiêu ở cột bên phải: nút thắt vòng 10px, tên, dòng phụ (cha hoặc "chưa có việc hôm nay" + thêm việc). */
+function GoalNode({
+  goal,
+  tasks,
+  gap,
+  today,
+  dim,
+  onHover,
+}: {
+  goal: RowGoal;
+  tasks: Task[];
+  gap: number;
+  today: string;
+  dim: boolean;
+  onHover: (on: boolean) => void;
+}) {
+  const [adding, setAdding] = useState(false);
+  const done = goal.done || (tasks.length > 0 && tasks.every((t) => t.status === "Xong"));
+  return (
+    <li
+      style={{ marginTop: gap }}
+      className="flex items-start gap-3"
+      onPointerEnter={() => onHover(true)}
+      onPointerLeave={() => onHover(false)}
+      onFocus={() => onHover(true)}
+      onBlur={() => onHover(false)}
+    >
+      <span className="flex h-[60px] w-2.5 shrink-0 items-center">
+        <span
+          data-knot={`goal:${goal.id}`}
+          aria-hidden="true"
+          className={`size-2.5 rounded-full border-2 transition-colors ${
+            tasks.length === 0 ? "border-track" : done ? "border-primary bg-primary" : dim ? "border-track" : "border-thread"
+          }`}
+        />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex h-[60px] min-w-0 flex-col justify-center">
+          <ItemLink to={itemRef("goal", goal.id)} title={goal.title} className={`truncate text-[15px] leading-[22px] font-medium ${goal.done ? "text-ink-3" : ""}`}>
+            {goal.title}
+          </ItemLink>
+          <p className="flex min-w-0 items-center gap-2 text-[12.5px] leading-[18px] text-muted-foreground">
+            {tasks.length === 0 ? (
+              <>
+                <span>chưa có việc hôm nay</span>
+                {!adding && !goal.done && (
+                  <button
+                    type="button"
+                    onClick={() => setAdding(true)}
+                    aria-label={`Thêm việc hôm nay cho mục tiêu: ${goal.title}`}
+                    className="relative rounded-sm font-medium text-primary underline-offset-4 after:absolute after:-inset-2 hover:underline"
+                  >
+                    + việc
+                  </button>
+                )}
+              </>
+            ) : goal.parent ? (
+              <ItemLink to={itemRef("goal", goal.parent.id)} title={goal.parent.title} className="truncate">
+                {goal.parent.title}
+              </ItemLink>
+            ) : (
+              <span>{goal.level === "week" ? `${tasks.length} việc hôm nay` : goal.period}</span>
+            )}
+          </p>
+        </div>
+        {adding && <GoalTaskAdd goal={goal} today={today} onClose={() => setAdding(false)} />}
+      </div>
+    </li>
+  );
+}
+
+/** "+ việc" ở mục tiêu: tên việc, Ngày làm = hôm nay, nối sẵn với mục tiêu. */
+function GoalTaskAdd({ goal, today, onClose }: { goal: RowGoal; today: string; onClose: () => void }) {
+  const [state, action, pending] = useActionState(async (prev: TaskFormState, form: FormData) => {
+    const next = await createTaskAction(prev, form);
+    if (next.ok) onClose();
+    return next;
+  }, {});
+  return (
+    <form action={action} className="pb-3" onKeyDown={(e) => e.key === "Escape" && onClose()}>
+      <input type="hidden" name="plannedOn" value={today} />
+      <input type="hidden" name="goal" value={goal.id} />
+      <div className="flex gap-2">
+        <Input name="title" autoFocus required aria-label={`Việc hôm nay cho: ${goal.title}`} placeholder="Việc hôm nay…" autoComplete="off" className="min-w-0 flex-1" />
+        <Button type="submit" disabled={pending}>
+          {pending ? "Đang thêm…" : "Thêm"}
+        </Button>
+      </div>
+      {state.message && !state.ok && (
+        <p role="alert" className="mt-1 text-sm text-danger">
+          {state.message}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -271,17 +371,17 @@ export function TomorrowPicker({
     <details className="group" open={open}>
       <summary className="flex cursor-pointer list-none items-center gap-1.5 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
         <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-90" />
-        Ngày mai làm{" "}
+        <span className="shrink-0">Ngày mai làm</span>
         <span className="font-normal text-muted-foreground">
-          · {dayLabel(tomorrow)} · đã chọn {list.filter((t) => t.plannedOn === tomorrow).length} · 3 việc {starred}/{MAX_TOP}
+          · {dayLabel(tomorrow)} · đã chọn {list.filter((t) => t.plannedOn === tomorrow).length} · việc chính {starred}/{MAX_TOP}
         </span>
       </summary>
-      <div className="mt-3 space-y-2">
+      <div className="mt-2 mb-2 space-y-2">
         {error && <ErrorNotice message={error} onDismiss={dismissError} />}
         {list.length === 0 ? (
-          <Empty>Không có task nào chưa xếp lịch.</Empty>
+          <Empty>Không có việc nào chưa xếp lịch.</Empty>
         ) : (
-          <ul className="grid gap-x-6 gap-y-2 md:grid-cols-2">
+          <ul className="grid gap-x-10 gap-y-1 @3xl:grid-cols-2">
             {list.map((t) => {
               const on = t.plannedOn === tomorrow;
               const top = t.topOn === tomorrow;
@@ -290,14 +390,14 @@ export function TomorrowPicker({
                   <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 py-1 text-sm">
                     <Checkbox className="mt-0.5" checked={on} onCheckedChange={() => plan(t, on ? null : tomorrow)} />
                     <span className="min-w-0 break-words">
-                      {t.title || "(Chưa đặt tên)"}
+                      {taskName(t)}
                       {t.priority && <span className="ml-2 text-xs text-muted-foreground">{t.priority}</span>}
                     </span>
                   </label>
                   <StarButton
                     on={top}
                     full={starred >= MAX_TOP}
-                    title={t.title || "(Chưa đặt tên)"}
+                    title={taskName(t)}
                     onClick={() => star(t, top ? null : tomorrow)}
                   />
                 </li>
@@ -307,7 +407,7 @@ export function TomorrowPicker({
         )}
         {list.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            Việc đã tích hiện ở “Hôm nay làm” sáng mai; gắn ☆ (tối đa 3) để nó vào “3 việc hôm nay”.
+            Việc đã tích hiện ở Today sáng mai; gắn ☆ (tối đa 3) để nó đứng đầu danh sách.
           </p>
         )}
       </div>
@@ -317,7 +417,7 @@ export function TomorrowPicker({
 
 /**
  * Thêm việc thẳng vào hôm nay (SPEC.md mục 5.1): chỉ cần tên, Ngày làm = ngày làm việc hiện tại.
- * Dự án, ưu tiên, deadline vẫn đặt ở Tasks.
+ * Dự án, ưu tiên, deadline đặt ở ngăn chi tiết hoặc Tasks. Viền chỉ hiện khi đang gõ để danh sách không bị nặng.
  */
 function TodayAdd({ today }: { today: string }) {
   const [title, setTitle] = useState("");
@@ -331,7 +431,7 @@ function TodayAdd({ today }: { today: string }) {
     return next;
   }, {});
   return (
-    <form action={action} className="flex flex-col gap-1.5">
+    <form action={action} className="flex flex-col gap-1.5 pt-2">
       <input type="hidden" name="plannedOn" value={today} />
       <div className="flex gap-2">
         <Input
@@ -340,16 +440,16 @@ function TodayAdd({ today }: { today: string }) {
           aria-label="Thêm việc cho hôm nay"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="+ Thêm việc cho hôm nay…"
+          placeholder="Thêm việc cho hôm nay…"
           autoComplete="off"
-          className="min-w-0 flex-1"
+          className="min-w-0 flex-1 max-md:h-10"
         />
-        <Button type="submit" disabled={pending || !title.trim()}>
+        <Button type="submit" variant={title.trim() ? "default" : "outline"} disabled={pending || !title.trim()} className="max-md:h-10">
           {pending ? "Đang thêm…" : "Thêm"}
         </Button>
       </div>
-      <div role="status" aria-live="polite" className="text-xs text-muted-foreground empty:hidden">
-        {state.message ? (state.ok ? state.message : <span className="text-(--danger)">{state.message}</span>) : ""}
+      <div role="status" aria-live="polite" className="text-sm text-muted-foreground empty:hidden">
+        {state.message ? state.ok ? state.message : <span className="text-danger">{state.message}</span> : ""}
       </div>
     </form>
   );

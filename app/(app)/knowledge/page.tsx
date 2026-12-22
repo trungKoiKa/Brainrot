@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { KnowledgeBoard } from "@/components/knowledge/knowledge-board";
 import { PageHeader } from "@/components/page-header";
-import { Readouts } from "@/components/readout";
 import { Skeleton } from "@/components/ui/skeleton";
 import { addDays, todayVN } from "@/lib/date";
 import { getKnowledge, getKnowledgeFields } from "@/lib/db/data";
@@ -15,13 +14,12 @@ export const metadata: Metadata = { title: "Knowledge · Brainrot" };
 export default function KnowledgePage({ searchParams }: PageProps<"/knowledge">) {
   return (
     <>
-      <PageHeader kicker="KIẾN THỨC" title="Knowledge" subtitle="Học được gì thì ghi lại một dòng; nối các ghi chú liên quan với nhau." />
+      <PageHeader title="Knowledge" subtitle="Học được gì thì ghi một dòng, rồi nối với những gì đã biết." />
       <Suspense
         fallback={
-          <div className="flex flex-col gap-6">
-            <Skeleton className="h-24 rounded-xl" />
-            <Skeleton className="h-28 rounded-xl" />
-            <Skeleton className="h-80 rounded-xl" />
+          <div className="flex flex-col gap-10">
+            <Skeleton className="h-9" />
+            <Skeleton className="h-80" />
           </div>
         }
       >
@@ -38,17 +36,13 @@ async function KnowledgeContent({ searchParams }: Pick<PageProps<"/knowledge">, 
   const weekAgo = addDays(today, -6);
   const [data, fields] = await Promise.all([getKnowledge(), getKnowledgeFields()]);
 
+  const recent = data.filter((n) => noteDay(n) >= weekAgo && noteDay(n) <= today).length;
+  const linked = data.filter((n) => n.related.length > 0).length;
+  const facts = [recent > 0 && `${recent} ghi chú trong 7 ngày qua`, linked > 0 && `${linked} ghi chú đã nối với nhau`].filter(Boolean);
+
   return (
     <>
-      <Readouts
-        className="mb-6"
-        items={[
-          { label: "Ghi chú", value: data.length, note: "tất cả" },
-          { label: "7 ngày qua", value: data.filter((n) => noteDay(n) >= weekAgo && noteDay(n) <= today).length, note: "ghi chú mới" },
-          { label: "Áp dụng được", value: data.filter((n) => n.level === "Áp dụng được").length, note: "đã dùng được" },
-          { label: "Có liên kết", value: data.filter((n) => n.related.length > 0).length, note: "nối với ghi chú khác" },
-        ]}
-      />
+      {facts.length > 0 && <p className="-mt-5 mb-8 text-sm text-ink-3 tabular-nums">{facts.join(", ")}.</p>}
       <KnowledgeBoard
         notes={data}
         fields={fields}

@@ -52,6 +52,14 @@ export type DailyLog = {
   habits: string[];
 };
 
+/** Ý tưởng ghi nhanh, nằm chờ ở hộp ý tưởng (SPEC.md mục 13.3) */
+export type Idea = {
+  id: string;
+  text: string;
+  /** ISO, lúc ghi */
+  createdTime: string;
+};
+
 /** Một dòng database Habits (SPEC.md mục 3). Tháng là ngày 1 của tháng, YYYY-MM-DD. */
 export type Habit = {
   id: string;

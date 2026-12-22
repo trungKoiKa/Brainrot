@@ -4,14 +4,14 @@ Web gom **việc, mục tiêu, thói quen và ghi chú kiến thức** về mộ
 sao, đang hướng tới mục tiêu nào, đã học được gì.
 
 - **Bản đang chạy:** <https://brainrot-blue.vercel.app> (mỗi người một tài khoản email + mật khẩu, không có trang tự đăng ký)
-- **Phiên bản:** v1.2 (19/11/2026) — thêm "3 việc hôm nay" và chia mục tiêu tháng xuống tuần trên nền v1.1 (tag `v1.1.0`)
+- **Phiên bản:** v2 "Sợi chỉ" (22/12/2026): mọi màn nối với nhau, thêm Journal và Ctrl+K, thói quen dạng chuỗi hạt
 - **Ngôn ngữ / múi giờ:** giao diện tiếng Việt, mọi phép tính ngày theo Asia/Ho_Chi_Minh
 
 > Dự án cá nhân của một sinh viên năm 4 PTIT, viết cùng AI agent. Repo private.
 
 | Today (sáng) | Goal · Tháng (tối) |
 |---|---|
-| ![Màn Today: 3 việc hôm nay, Hôm nay làm, thói quen 7 ngày, hạn 14 ngày](docs/audits/2026-11-soften/v12-today-1440-light.png) | ![Màn Goal chế độ Tháng: bảng thói quen theo ngày, tổng kết tháng](docs/audits/2026-11-soften/v12-goal-month-1440-dark.png) |
+| ![Màn Today: việc hôm nay nối với mục tiêu tuần bằng sợi chỉ, thói quen 7 ngày, hạn 14 ngày](docs/audits/2026-12-lien-ket/today-1440-light.png) | ![Màn Goal chế độ Tháng: thói quen dạng chuỗi hạt, mục tiêu tháng và các tuần](docs/audits/2026-12-lien-ket/goal-month-1440-dark.png) |
 
 _Ảnh chụp tài khoản demo (`npm run demo:seed`), 1440×900._
 
@@ -34,16 +34,20 @@ _Ảnh chụp tài khoản demo (`npm run demo:seed`), 1440×900._
 
 | Trang | Câu hỏi nó trả lời | Nội dung chính |
 |---|---|---|
-| **Today** | Hôm nay làm gì? | **3 việc hôm nay** (☆, tối đa 3, chọn từ tối hôm trước) · **Hôm nay làm** (Ngày làm hôm nay, việc trễ, hạn hôm nay) · hạn 14 ngày · thói quen 7 ngày · kiến thức mới · Ghi nhanh ý tưởng · Cuối ngày (Daily Log, chọn việc ngày mai). Ngày làm việc đổi lúc 4:00 |
-| **Tasks** | Tôi có những việc gì? | Nơi **duy nhất** tạo, sửa, xoá việc: nhóm theo dự án, lọc dự án / ưu tiên, Deadline, **Ngày làm**, gắn mục tiêu |
-| **Goal** | Tôi đang hướng tới điều gì? | Mục tiêu **Năm → Quý → Tháng → Tuần**, tự xong theo thói quen / việc; **chia mục tiêu tháng xuống tuần** (chip x/y); bảng thói quen; 7 thẻ ngày của tuần (dời việc); chuyển mục tiêu sang kỳ sau; Nhìn lại 4 câu + châm ngôn năm |
-| **Dashboard** | Tôi đang làm tốt không? | Thẻ "Tuần này" kết luận một câu · 4 KPI · việc theo dự án · mục tiêu tháng · sắp đến hạn · nhịp làm & học · nhịp hằng ngày (kèm "3 việc: N/M ngày xong hết") · thói quen. Kỳ 7 / 30 / 90 ngày, công tắc **Thật / Mẫu** |
+| **Today** | Hôm nay làm gì? | **Việc hôm nay** trong một danh sách (☆ tối đa 3 việc chính, chọn từ tối hôm trước), **sợi chỉ** nối từng việc với mục tiêu tuần · hạn 14 ngày · thói quen 7 ngày · kiến thức mới · Ghi nhanh ý tưởng · Cuối ngày (Daily Log, chọn việc ngày mai). Ngày đổi lúc 4:00 |
+| **Tasks** | Tôi có những việc gì? | Kho việc duy nhất: nhóm theo dự án, lọc dự án / ưu tiên, Deadline, **Ngày làm**, gắn mục tiêu |
+| **Goal** | Tôi đang hướng tới điều gì? | Mục tiêu **Năm → Quý → Tháng → Tuần** nối thành chuỗi, tự xong theo thói quen / việc; thói quen dạng **chuỗi hạt**; 7 ngày của tuần (dời việc); chuyển mục tiêu sang kỳ sau; Nhìn lại 4 câu + châm ngôn năm |
+| **Journal** | Mấy ngày qua ra sao? | Nhật ký từng ngày nối với việc xong, ghi chú, thói quen của ngày đó; sửa được ngày cũ; **Hộp ý tưởng** (chuyển thành việc hoặc ghi chú) |
 | **Knowledge** | Tôi đã học được gì? | Ghi chú theo **Lĩnh vực** và mức hiểu (Mới học / Hiểu / Áp dụng được), tóm tắt, link nguồn, nối ghi chú **liên quan tới** nhau; lọc và tìm không dấu |
-| **Brain** | Mọi thứ nối với nhau thế nào? | Graph 3D kiểu neuron: lĩnh vực, ghi chú, dự án, việc chưa xong và liên kết; tìm không dấu (phím `/`), bấm node mở trang |
+| **Brain** | Mọi thứ nối với nhau thế nào? | Graph 3D kiểu neuron: lĩnh vực, ghi chú, dự án, việc, mục tiêu, thói quen và liên kết; tìm không dấu (phím `/`), bấm node mở ngăn chi tiết |
+| **Dashboard** | Tôi đang làm tốt không? | Kết luận tuần này một câu kèm link sửa · việc theo dự án · mục tiêu tháng · sắp đến hạn · nhịp làm & học · từng ngày theo nhật ký · thói quen. Kỳ 7 / 30 / 90 ngày, xem thử bằng dữ liệu mẫu |
 | **Cài đặt** | | Tên, hạn đếm ngược, dự án, lĩnh vực, đổi mật khẩu, xoá tài khoản |
 
 **Mô hình nghiệp vụ:** một chuỗi **Goal → Task → Ngày**. Tasks là kho việc duy nhất; Goal gồm các Task; Task xếp vào
 ngày bằng **Ngày làm** (ngày định làm, khác **Deadline** là ngày phải xong); thói quen làm Goal tự xong.
+
+**Nối các màn:** bấm tên bất kỳ mục nào mở **ngăn chi tiết** với mọi thứ liên quan; gõ `[[Tên]]` trong ô chữ dài để nối sang
+mục khác; **Ctrl+K** tìm mọi thứ hoặc thêm việc, ý tưởng ở bất kỳ màn nào.
 
 Mọi thao tác xoá / dời / tích xong có toast **Hoàn tác** 8 giây. Theme sáng / tối theo hệ điều hành, nhớ lựa chọn.
 Chi tiết hành vi từng màn: [`SPEC.md`](SPEC.md) mục 5.
@@ -151,14 +155,15 @@ thật 1440×900 ở cả hai theme trên tài khoản demo (`SPEC.md` mục 8).
 ## Cấu trúc thư mục
 
 ```
-app/(app)/<màn>/   Trang sau đăng nhập: dashboard, today, tasks, goals, knowledge, brain, settings
+app/(app)/<màn>/   Trang sau đăng nhập: today, tasks, goals, journal, knowledge, brain, dashboard, settings
                    (page.tsx chỉ đọc dữ liệu và ghép thẻ; error.tsx báo "Không lấy được dữ liệu")
 app/login/         Đăng nhập
 app/actions/       Server Actions: kiểm tra đăng nhập → kiểm tra đầu vào → runWrite() (lib/db/actions-db.ts)
 proxy.ts           Chặn route khi chưa đăng nhập (Next 16: tên mới của middleware)
 lib/db/            Mọi truy vấn Postgres (server-only), mỗi màn một file; schema, migrations; mọi hàm lọc theo userId
 lib/               Hàm thuần có test đặt cạnh: date (giờ VN), today, period, goals, habits, focus, knowledge, text…;
-                   dashboard/ (số liệu), graph/ (dữ liệu Brain)
+                   dashboard/ (số liệu), graph/ (dữ liệu Brain), links/ (liên kết giữa các mục)
+app/api/           Hai route chỉ đọc cho ngăn chi tiết và Ctrl+K (userId lấy từ cookie)
 components/<màn>/  Giao diện riêng từng màn; file nằm thẳng trong components/ là thứ dùng chung
                    (card, pill, readout, deadline-field…); ui/ (shadcn), reui/ (ReUI)
 hooks/             Hook dùng chung
@@ -172,9 +177,9 @@ docs/              Hướng dẫn, quyết định kỹ thuật, plan, SPEC cũ,
 |---|---|
 | [`SPEC.md`](SPEC.md) | **Nguồn sự thật duy nhất** về phạm vi và hành vi sản phẩm; mục 11 là nhật ký quyết định |
 | [`docs/huong-dan.md`](docs/huong-dan.md) | Hướng dẫn sử dụng hằng ngày / tuần / tháng và luồng dữ liệu bên trong |
-| [`DESIGN.md`](DESIGN.md) · [`PRODUCT.md`](PRODUCT.md) | Hệ thống giao diện ("Nhật ký kỹ thuật") và bản ghi sản phẩm cho skill thiết kế Impeccable |
+| [`DESIGN.md`](DESIGN.md) · [`PRODUCT.md`](PRODUCT.md) | Hệ thống giao diện ("Sợi chỉ") và bản ghi sản phẩm cho skill thiết kế Impeccable |
 | [`docs/decisions/`](docs/decisions/) | Quyết định kỹ thuật lâu dài (Postgres + Drizzle + userId, đăng nhập email/mật khẩu, màu lĩnh vực…) |
-| [`docs/plans/`](docs/plans/) | Plan từng phiên bản: `active/` đang chạy, `completed/` đã xong (v0.1 → v1.2) |
+| [`docs/plans/`](docs/plans/) | Plan từng phiên bản: `active/` đang chạy, `completed/` đã xong (v0.1 → v2) |
 | [`docs/specs/archive/`](docs/specs/archive/) | SPEC các bản cũ v0.1 → v1.0, giữ nguyên văn |
 | [`docs/audits/`](docs/audits/) | Rà soát UI / UX / a11y / hiệu năng 11/2026 và ảnh chụp bằng chứng |
 | [`AGENTS.md`](AGENTS.md) | Quy tắc cho AI agent (Claude Code, Codex…); `CLAUDE.md` chỉ import file này |

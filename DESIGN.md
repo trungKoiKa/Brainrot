@@ -1,203 +1,133 @@
 ---
-name: Brainrot
-description: Nhật ký kỹ thuật hằng ngày gom việc, mục tiêu và thói quen của một sinh viên năm cuối (và nhóm bạn).
-colors:
-  graph-paper: "#f1f2ee"
-  graph-paper-dark: "#0c0e0d"
-  surface: "#ffffff"
-  surface-dark: "#141716"
-  surface-muted: "#f6f7f3"
-  surface-muted-dark: "#191c1a"
-  line: "#cfd3ca"
-  line-dark: "#2d322e"
-  input: "#848a7f"
-  input-dark: "#6f776c"
-  ink: "#121412"
-  ink-dark: "#e4e8e2"
-  ink-muted: "#50564d"
-  ink-muted-dark: "#9ea69a"
-  signal-orange: "#b03a0a"
-  signal-orange-dark: "#ff8a3d"
-  signal-wash: "#fdebe1"
-  signal-wash-dark: "#3a2112"
-  warning: "#8a5a00"
-  warning-dark: "#f2b84b"
-  danger: "#b42318"
-  danger-dark: "#ff8b80"
-  success: "#2b6f3a"
-  success-dark: "#79c98a"
-  project-1: "#2459b8"
-  project-1-dark: "#7aa7ff"
-  project-2: "#a8326a"
-  project-2-dark: "#f08bbd"
-  project-3: "#0f766e"
-  project-3-dark: "#4fd1c5"
-  project-4: "#6d4bc4"
-  project-4-dark: "#b39dff"
-  project-neutral: "#61675c"
-  project-neutral-dark: "#9ea69a"
-typography:
-  display:
-    fontFamily: "Manrope, system-ui, sans-serif"
-    fontSize: "1.875rem"
-    fontWeight: 600
-    lineHeight: 1.15
-  title:
-    fontFamily: "Manrope, system-ui, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 600
-    lineHeight: 1.43
-  body:
-    fontFamily: "Manrope, system-ui, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 400
-    lineHeight: 1.43
-  readout:
-    fontFamily: "Manrope, system-ui, sans-serif"
-    fontSize: "1.5rem"
-    fontWeight: 600
-    lineHeight: 1.25
-  label:
-    fontFamily: "Manrope, system-ui, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 500
-    lineHeight: 1.33
-rounded:
-  sm: "4px"
-  md: "8px"
-  lg: "12px"
-  full: "9999px"
-spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "16px"
-  lg: "24px"
-  xl: "32px"
+name: Brainrot (Second Brain Web)
+direction: Sợi chỉ
+updated: 2026-12-22
+source: app/globals.css
 ---
 
-# Brainrot — Nhật ký kỹ thuật
+# DESIGN.md: "Sợi chỉ"
 
-> Hướng thiết kế lại (redesign) **Trung chốt 10/11/2026**: phương án C "Kỹ thuật" trong 3 phương án Today
-> (`/preview/a|b|c`), lấy **nhãn bo tròn (pill)** của phương án A cho dự án và trạng thái. Thay hoàn toàn hướng cũ
-> (giấy kem, Lora, xanh chàm). Đầu vào: `docs/audits/2026-11-audit.md`.
->
-> **Bản mềm (Trung chốt 12/11/2026):** khung vuông, chữ mono và control mỗi cái một kiểu bo trông "quá góc cạnh, quá thô"
-> → khung bo 12px, control bo 8px cùng chiều cao, bỏ IBM Plex Mono, hàng chỉ số tách thành ô rời. Giữ giấy kẻ ô, một
-> màu cam, pill, sidebar đánh số. Ảnh: `docs/audits/2026-11-soften/`.
+Trang này là sổ tay của một người, không phải bảng điều khiển của một công ty. Thứ đáng nhìn nhất là **việc này phục vụ
+mục tiêu nào**. Vì vậy trang gần như chỉ có chữ, khoảng trắng và vạch mảnh; nét vẽ duy nhất nổi lên là sợi chỉ nối việc
+với mục tiêu và chuỗi hạt của thói quen.
 
-## Overview
+Màu và cỡ thật nằm ở `app/globals.css`. File này nói **khi nào dùng gì**; hai bên lệch nhau thì sửa cho khớp ngay.
 
-Mở ra như một trang nhật ký đo của dân kỹ thuật: nền giấy kẻ ô mảnh, khung bo góc viền 1px, số liệu đậm thẳng cột,
-một màu tín hiệu cam cho điều cần chú ý. Thông tin dày nhưng có trật tự: mỗi trang có **hàng chỉ số** ở đầu (đọc trong
-2 giây), rồi **bảng chính** trả lời câu hỏi của trang, cột phải là thông tin phụ.
+## Màu
 
-Cá tính nằm ở chi tiết chính xác (số thứ tự dòng `01`, nhãn `T-03`, `D-26`, lưới 24px), không ở trang trí. Nhãn dự án
-và trạng thái là pill bo tròn hẳn, để mắt bắt ngay "việc này thuộc đâu, có gấp không".
+| Token | Sáng | Tối | Dùng cho |
+|---|---|---|---|
+| `background` | #ffffff | #191817 | Nền trang |
+| `sidebar-bg` | #f5f4f2 | #121110 | Thanh bên |
+| `selected` | #eae8e4 | #2c2a27 | Mục đang chọn, dòng đang mở |
+| `raised` | #ffffff | #211f1e | Lớp nổi: popover, menu, hộp thoại, toast |
+| `surface-muted` | #f3f2ef | #22211f | Rê chuột, khung chờ tải |
+| `foreground` | #1d1b19 | #ecebe8 | Chữ chính |
+| `muted-foreground` | #5c5852 | #b0aca5 | Chữ phụ |
+| `ink-3` | #6f6a63 | #969189 | Chữ nhỏ bên phải dòng, việc đã xong |
+| `line` | #ebe9e5 | #2a2826 | Vạch ngăn dòng, mép thanh bên |
+| `track` | #dedad4 | #38352f | Rãnh chuỗi hạt, nền thanh tiến độ, viền nút phụ |
+| `thread` | #8a847b | #7d776f | Sợi chỉ và nút của nó khi chưa xong |
+| `input-border` | #8a847b | #7d776f | Viền ô nhập, ô tích (≥ 3:1) |
+| `primary` | #b8430f | #ff9152 | Màu nhấn duy nhất |
+| `danger` | #a81e44 | #ff8fa3 | Quá hạn, hạn hôm nay, lỗi, xoá |
+| `warning` | #855600 | #e8b35a | Trễ so với ngày đã xếp |
 
-## Colors
+**Màu nhấn chỉ có năm chỗ:** đã xong, hôm nay, focus, nút chính (kèm link hành động), icon của mục đang chọn ở thanh bên.
+Chỗ khác cần nổi thì dùng độ đậm chữ. `field-1..4` chỉ dùng trong đồ thị Brain, nơi màu là cách phân nhóm.
 
-- **Giấy kẻ ô** (`background`): nền trang, có lưới 24px rất mờ (`--grid`). Chỉ ở nền trang, không trong khung.
-- **Surface**: nền khung (trắng / gần đen). `surface-muted` cho hàng tiêu đề bảng, vùng chọn.
-- **Line** (`--line`): viền khung. Chỉ trang trí, **không** dùng làm viền control.
-- **Line soft** (`--line-soft`): kẻ giữa các dòng trong khung và kẻ dưới hàng tiêu đề khung; nhạt hơn viền khung để khung
-  vẫn là đường mạnh nhất.
-- **Input** (`--input`): viền ô nhập, ô tích, select (≥ 3:1 trên surface, WCAG 1.4.11).
-- **Tín hiệu cam** (`--primary`): nút chính, mục đang chọn, đếm ngược, focus ring. Màu nhấn duy nhất.
-- **Trạng thái** (chữ ≥ 4,5:1 trên surface ở cả hai theme):
-  - `warning` vàng đất: trễ lịch, thói quen chưa đạt.
-  - `danger` đỏ: quá hạn, hạn hôm nay, xoá.
-  - `success` xanh lá: xong, đạt.
-- **Dự án** (`--field-1..4`, `--field-neutral`): xanh dương, hồng sẫm, xanh mòng két, tím; dự án thứ 5 trở đi xám.
-  Khác hẳn màu trạng thái để "Đồ án" không bị đọc nhầm là "trễ". Màu gán theo **thứ tự dự án của từng người** (Cài đặt),
-  không theo tên cứng.
+Chữ phải đạt AA (4.5:1) ở cả hai theme. Trạng thái luôn có chữ đi kèm, không chỉ có màu.
 
-**The One Status Map Rule.** Mỗi trạng thái chỉ có một cách vẽ ở mọi trang (bảng ở mục Components → Pill).
+## Chữ
 
-## Typography
+Một font: Manrope (400, 500, 600, 700). Số trong cột hoặc bảng dùng `tabular-nums`.
 
-- **Manrope** (400, 500, 600) cho mọi chữ đọc; tiêu đề trang 30px 600, tiêu đề khung 14px 600. Trung chọn ngày
-  12/11/2026 sau khi so 6 font trên màn Today (`docs/audits/2026-11-options/fonts.png`); thay Plus Jakarta Sans (chọn
-  11/11, sau đó thấy không ổn). Trước nữa: Plex Sans rồi Be Vietnam Pro đều trông cứng.
-- **Không dùng chữ mono** (bỏ IBM Plex Mono 12/11/2026: đứng cạnh font chữ đọc tròn trông cứng). Số và ngày dùng cùng
-  font với `tabular-nums` để thẳng cột: giá trị hàng chỉ số 24px 600, số thứ tự dòng `01`, `T-03`, `D-25`, ngày `13/11`.
-  Nhãn ngắn IN HOA (`VIỆC HÔM NAY`, nhãn đầu trang) 12px 500, giãn chữ nhẹ. Class `font-mono` cũ trong code trỏ về font
-  chữ đọc (`app/globals.css`), không thêm chỗ dùng mới.
-- Không chữ nào dưới 12px. Không dùng serif.
+| Vai trò | Cỡ / dòng | Độ đậm |
+|---|---|---|
+| Tiêu đề trang, câu kết luận Dashboard | 28 / 36 | 700 |
+| Khối chính của trang | 20 / 28 | 700 |
+| Tiêu đề khối | 16 / 24 | 700 |
+| Tên việc, tên mục tiêu | 15 / 22 | 500 |
+| Chữ thường, ô nhập, nút | 14 / 22 | 400 đến 600 |
+| Nhãn phải, chú thích | 12.5 đến 13 / 18 | 400 |
 
-## Layout
+Viết hoa kiểu câu. Đoạn văn dài tối đa 68 ký tự một dòng.
 
-- App shell đặt **một** bề rộng nội dung (`max-w-7xl`) và lề 16px (mobile) / 32px (desktop) cho mọi trang.
-- Bố cục trang: tiêu đề + dòng phụ → hàng chỉ số (2 cột mobile, 4 cột desktop, ô rời cách 12px) → lưới
-  `minmax(0,1fr) 360px` (bảng chính | cột phụ) từ `xl`, một cột dưới đó.
-- Sidebar: mỗi mục là một dòng bo 8px có số `01…07`, **không kẻ dòng**; rê chuột có nền `surface-muted`; mục đang chọn
-  chữ đậm, nền cam nhạt (`accent-soft`), số cam và chấm tròn cam (Trung chốt 12/11/2026). Mobile thu thành thanh trên +
-  ngăn kéo.
-- Khoảng cách theo bội 4px; giữa các khung 24px.
+## Khoảng cách và khung
 
-## Elevation & Depth
+- Khối cách khối 40px trở lên (`gap-10`, `space-y-12`); khoảng trắng là thứ chia khối, không phải viền.
+- Dòng danh sách 48px, ngăn bằng `row-sep`. Dòng phụ ở cột hẹp 44px. Mobile: vùng chạm ≥ 40px.
+- Bo góc: 4 ô tích và nhãn, 6 control, 10 lớp nổi. Không có mức khác ngoài hình tròn.
+- Bóng đổ chỉ cho lớp nổi.
+- Thanh bên 232px, icon lucide 16px, thứ tự Today, Tasks, Goal, Journal, Knowledge, Brain, Dashboard; Cài đặt, ngày,
+  tên, đổi theme và đăng xuất ở chân. `Ctrl K` mở tìm và thêm nhanh, `Ctrl B` thu gọn.
+- Desktop không có thanh trên. Mobile có thanh 48px: menu, tên trang, tìm.
+- Không cuộn ngang từ 320px.
 
-Phẳng. Tách lớp bằng nền (giấy kẻ ô → surface) và viền 1px. Bóng chỉ cho lớp nổi (popover, menu, ngăn kéo, toast).
+## Sợi chỉ
 
-## Shapes
+**Một sợi được vẽ ra luôn là một liên kết có thật trong database.** Không vẽ chỉ để trang trí, để dẫn mắt hay để đoán.
 
-Ba mức bo, không trộn mức khác (Trung chốt 12/11/2026):
+Today từ 1280px: máng 92px giữa cột việc và cột mục tiêu tuần.
 
-- **12px** (`rounded-xl`): khung (`Card`), ô chỉ số, nhóm việc, khung Brain, hộp đăng nhập, `Skeleton` của khung.
-- **8px** (`rounded-lg`, `--radius: 0.5rem`): mọi control — ô nhập, ô chọn, ô ngày, nút, thanh chọn kỳ. Control đứng cùng
-  hàng cao bằng nhau (36px; cảm ứng 40px).
-- **4px**: ô nhỏ bấm được (ô tích, ô thói quen), có khe 4px giữa các ô.
-- Pill (nhãn dự án, trạng thái, nút "Làm hôm nay") bo tròn hẳn.
-- Ô chọn gốc của trình duyệt dùng class `select-chevron` (mũi tên riêng theo theme), không để mũi tên mặc định.
-- Không ghép nhiều ô thành một khối chung viền; các ô ngang hàng là ô rời có khe.
+- Nút việc: chấm đặc 8px. Nút mục tiêu: vòng 10px, nét 2px. Giữa là đường cong bezier.
+- Chưa xong: 1.5px màu `thread`. Xong: 2px màu `primary`, chuyển trong 200ms; người dùng tắt chuyển động thì đổi ngay.
+- Việc chưa nối: chấm rỗng 6.5px, bấm vào để chọn mục tiêu.
+- Quá 8 sợi: chỉ vẽ sợi của dòng đang rê chuột hoặc đang focus.
+- Dưới 1280px và ở màn khác: dòng việc cao 64px, dòng thứ hai ghi tên mục tiêu với một móc ngắn phía trước.
+- Khối "Liên kết" trong bảng chi tiết dùng cùng cái móc đó. Không kẻ đường chấm dọc suốt danh sách.
 
-## Components
+Tên của một việc, mục tiêu, ghi chú, thói quen, dự án ở bất kỳ đâu đều là `ItemLink`: bấm là mở bảng chi tiết.
 
-### Pill (`components/pill.tsx`)
-Chữ 12px 500, đệm 2px × 10px, nền là chính màu chữ trộn 13% với trong suốt; nhãn dự án có chấm 6px phía trước.
+## Chuỗi hạt thói quen
 
-| Trạng thái | Pill |
+Mỗi thói quen là một rãnh 1px (`track`), ngày làm là một hạt `primary`; các ngày liền nhau dính thành một thanh.
+
+| Chế độ | Bước / hạt / cao dòng (px) | Mobile |
+|---|---|---|
+| Today, 7 ngày | 14 / 8 / 36 | như desktop |
+| Tuần | 44 / 20 / 40 | 49 / 24 |
+| Tháng | 15 / 11 / 40 | 11.4 / 9, chỉ xem |
+| Quý | 8.5 / 8 / 30 | chỉ xem |
+| Năm | 2.4 / 10 / 30 | chỉ xem |
+
+- Ngày bỏ lỡ chỉ hiện chấm 4px ở chế độ tuần; chỗ khác để trống. Ngày tương lai chỉ có rãnh.
+- Cột phải ghi số lần ("8 lần"), không ghi %. Tích được ở tuần và tháng.
+
+## Dòng việc
+
+- Một nhãn bên phải, ưu tiên theo thứ tự: quá hạn, hạn hôm nay, tên dự án.
+- Xong: tên chuyển `ink-3`, ô tích màu nhấn. Không gạch ngang.
+- Nhãn có nền chỉ dành cho quá hạn, hạn hôm nay và trễ lịch (`StatusPill`). Dự án, lĩnh vực, ưu tiên là chữ thường (`Pill`).
+
+## Thành phần dùng chung
+
+| Cần | Dùng |
 |---|---|
-| Dự án | chấm + tên, màu dự án |
-| Trễ lịch | vàng "trễ N ngày" |
-| Hạn hôm nay | đỏ "hạn hôm nay" |
-| Quá hạn | đỏ "quá N ngày" |
-| Xong | xanh lá "xong" |
-| Đang làm | cam "đang làm" |
+| Một khối của trang | `Card`: tiêu đề + nội dung, không khung (`focal` cho khối chính) |
+| Đầu trang | `PageHeader` |
+| Vài con số đầu trang | `Readouts`: một dòng chữ |
+| Lọc, đổi kỳ | `FilterRow`, `TextTabs`: tab chữ, mục đang chọn đậm và gạch chân |
+| Nút, ô nhập, menu, hộp thoại | `components/ui/*`, không tự viết lại |
 
-Nút pill (ví dụ "Làm hôm nay"): viền `--input`, nền surface, chữ 12px 500.
+Mỗi khối tối đa một nút màu nhấn; nút "Thêm" cạnh ô nhập ở Cài đặt dùng `outline`.
 
-### Bảng việc (signature)
-Dòng: số thứ tự `01` · ô tích · tên việc · cột nhãn căn phải (pill + ngày).
-Giữa các dòng là kẻ mảnh `--line-soft` **thụt 16px hai đầu** (class `row-sep`), không chạy sát viền khung; rê chuột thì
-dòng có nền `surface-muted`; dòng đang sửa giữ nền đó (Trung chốt 12/11/2026: kẻ đậm sát viền trông thô). Dưới `md`: nhãn xuống dòng
-dưới tên, không bao giờ bóp tên thành cột hẹp. Việc vừa tích **ở lại** gạch ngang, pill "xong", tới hết ngày.
+Focus luôn thấy được: vòng `ring` 3px. Chuyển động chỉ cho phản hồi (150 đến 200ms), tôn trọng `prefers-reduced-motion`.
 
-### Hàng chỉ số
-Mỗi chỉ số một ô rời bo 12px, cách nhau 12px (`components/readout.tsx`): nhãn 12px 500 viết hoa màu mực nhạt, giá trị
-24px 600, chú thích 12px. Chỉ ô đếm ngược dùng màu cam.
+## Số liệu và biểu đồ
 
-### Controls
-Dùng component thư viện (`components/ui`, `components/reui`), không tự viết: `Button`, `Input`, `Textarea`,
-`Checkbox`, `Collapsible`, `ToggleGroup`, `AlertDialog`, `Popover`, `DropdownMenu`, `Skeleton`, toast `sonner`
-(có nút Hoàn tác, xếp chồng).
-- Focus ring: 2px đặc màu `--ring` (cam), cách 2px, ≥ 3:1 ở cả hai theme.
-- Vùng bấm ≥ 24px desktop, ≥ 40px cảm ứng.
+- Mở đầu bằng một câu kết luận và link để sửa, rồi mới tới số, rồi tới biểu đồ.
+- Mẫu nhỏ thì ghi số đếm ("8/30 ngày"). Chỉ ghi % khi chính mục tiêu đặt ngưỡng theo %.
+- Biểu đồ: không khung, không lưới, một trục; cam là đã xong hoặc đang làm, còn lại trung tính. Số ghi thẳng lên cột cao
+  nhất và cột cuối, chi tiết ở tooltip. Hai đại lượng khác nhau là hai biểu đồ.
+- Trục tối thiểu tới 4 để một việc không trông như đỉnh điểm. Ngày không ghi nhật ký là chấm nhỏ, khác với số 0.
+- Thiếu dữ liệu thì nói thiếu gì và chỉ chỗ thêm; không lấp bằng dữ liệu mẫu.
 
-### Trạng thái trống / tải / lỗi
-Trống: một dòng 14px mực nhạt nói vì sao trống và chỗ để làm tiếp. Tải: `Skeleton` đúng bố cục thật. Lỗi: `Alert`
-destructive có nút Thử lại.
+## Không dùng
 
-## Motion
-Chỉ `transition-colors` cho hover; mở lớp nổi theo component thư viện. Tôn trọng `prefers-reduced-motion`.
-
-## Do's and Don'ts
-
-- **Do** lấy màu từ token trong `app/globals.css`; kiểm cả hai theme (1440×900) và 375px.
-- **Do** đi kèm nhãn chữ với mọi màu dự án/trạng thái.
-- **Do** dùng `tabular-nums` cho số và ngày.
-- **Don't** viết mã màu cứng trong component.
-- **Don't** thêm màu nhấn thứ hai cạnh cam tín hiệu.
-- **Don't** để khung hay control vuông góc, và đừng thêm mức bo ngoài 12 / 8 / 4px; bo tròn hẳn chỉ dành cho pill.
-- **Don't** dùng chữ mono.
-- **Don't** lồng Card trong Frame hay Frame trong Card; mỗi màn một họ khung.
-- **Don't** dùng `opacity` cho chữ phụ; dùng `--muted-foreground`.
+- Khung, hộp, thẻ bọc nội dung; ô số liệu (stat tile).
+- Font mono, nhãn VIẾT HOA nhỏ, đánh số 01 / 02, nền giấy kẻ ô.
+- Lưới ô vuông kiểu GitHub cho thói quen.
+- Nhãn dự án có màu, chấm màu trước tên dự án.
+- Sợi chỉ hoặc chấm nối không ứng với liên kết thật.
+- Màu nhấn thứ hai, mã màu viết thẳng trong component, gradient.

@@ -2,6 +2,7 @@
 
 import { and, asc, count, eq, sql } from "drizzle-orm";
 import type { Db } from "./client";
+import { followRename } from "./mentions";
 import { projects, tasks } from "./schema";
 
 export async function listProjectNames(db: Db, userId: string): Promise<string[]> {
@@ -42,12 +43,11 @@ export async function createProject(db: Db, userId: string, name: string): Promi
 /** Đổi tên: việc gắn dự án theo id nên tự theo tên mới. */
 export async function renameProject(db: Db, userId: string, id: string, name: string): Promise<void> {
   if (await nameTaken(db, userId, name, id)) throw new Error("Đã có dự án tên này");
-  const res = await db
-    .update(projects)
-    .set({ name })
-    .where(and(eq(projects.id, id), eq(projects.userId, userId)))
-    .returning({ id: projects.id });
-  if (!res.length) throw new Error("Không tìm thấy dự án");
+  const own = and(eq(projects.id, id), eq(projects.userId, userId));
+  const [old] = await db.select({ name: projects.name }).from(projects).where(own);
+  if (!old) throw new Error("Không tìm thấy dự án");
+  await db.update(projects).set({ name }).where(own);
+  await followRename(db, userId, old.name, name);
 }
 
 /** Chỉ xoá khi không còn việc nào gắn (tránh âm thầm đẩy việc về "Không có dự án"). */

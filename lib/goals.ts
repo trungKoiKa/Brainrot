@@ -1,7 +1,7 @@
 // Mục tiêu xếp tầng (SPEC.md mục 5.3). Hàm thuần.
 import { habitPeriodPct } from "./habits";
 import type { Habit } from "./types";
-import type { Level, Period } from "./period";
+import { monthOf, monthsOfWeek, periodOf, type Level, type Period } from "./period";
 
 export type GoalType = "Ưu tiên" | "Thường";
 export const GOAL_TYPES: GoalType[] = ["Ưu tiên", "Thường"];
@@ -88,3 +88,33 @@ export function groupGoals(goals: Goal[]) {
 
 /** Câu 4 Nhìn lại đổi chữ theo cấp (SPEC.md mục 5.3) — dùng ở bước 5. */
 export const NEXT_LABEL: Record<Level, string> = { year: "năm", quarter: "quý", month: "tháng", week: "tuần" };
+
+// ---------- Chuỗi tuần → tháng → quý → năm (SPEC.md mục 13.2) ----------
+
+/** Cấp của cha: tuần thuộc tháng, tháng thuộc quý, quý thuộc năm. */
+export const PARENT_LEVEL: Record<Level, Level | null> = { week: "month", month: "quarter", quarter: "year", year: null };
+export const CHILD_LEVEL: Record<Level, Level | null> = { year: "quarter", quarter: "month", month: "week", week: null };
+
+type Slot = Pick<Goal, "level" | "start">;
+
+/** Cha đúng một cấp trên và kỳ của cha chứa kỳ của con (tuần: tháng mà tuần chạm tới). */
+export function canParent(child: Slot, parent: Slot): boolean {
+  if (PARENT_LEVEL[child.level] !== parent.level) return false;
+  if (child.level === "week") return monthsOfWeek(child.start).includes(monthOf(parent.start));
+  return periodOf(parent.level, child.start).start === parent.start;
+}
+
+/** Các mục tiêu làm cha được cho một mục tiêu ở `child`. */
+export const parentOptions = (goals: Goal[], child: Slot) => goals.filter((g) => g.title.trim() && canParent(child, g));
+
+/** Chuỗi cha của mục tiêu, gần nhất trước; dừng ở mục tiêu đã xoá hoặc không có. */
+export function goalChain(goals: readonly Goal[], id: string): Goal[] {
+  const byId = new Map(goals.map((g) => [g.id, g]));
+  const chain: Goal[] = [];
+  for (let p = byId.get(id)?.parentId; p && chain.length < 3; p = byId.get(p)?.parentId) {
+    const g = byId.get(p);
+    if (!g) break;
+    chain.push(g);
+  }
+  return chain;
+}

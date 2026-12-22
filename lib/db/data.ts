@@ -2,9 +2,10 @@ import "server-only";
 import { cache } from "react";
 import { getDb } from "./client";
 import { getProfileRow } from "./account";
-import { listDailyLogsBetween, listRecentDailyLogs } from "./daily-logs";
+import { listAllDailyLogs, listDailyLogsBetween, listRecentDailyLogs } from "./daily-logs";
 import { listGoals, listReflections } from "./goals";
 import { listHabits } from "./habits";
+import { listIdeas } from "./ideas";
 import { listProjectNames, listProjectsWithCounts } from "./projects";
 import { listTasks } from "./tasks";
 import { listFieldNames, listFieldsWithCounts, listKnowledge } from "./knowledge";
@@ -12,7 +13,7 @@ import { requireUserId } from "@/lib/session";
 import { DEFAULT_USER_ID } from "./schema";
 import type { Goal } from "@/lib/goals";
 import type { Reflection } from "@/lib/reflections";
-import type { DailyLog, Habit, Knowledge, Task } from "@/lib/types";
+import type { DailyLog, Habit, Idea, Knowledge, Task } from "@/lib/types";
 
 // Lớp đọc mà trang dùng — cùng tên hàm như thời Notion (lib/notion/data.ts) nhưng đọc Postgres, theo người đang đăng nhập.
 // Không cache dùng chung giữa người dùng (SPEC.md mục 2). Lỗi database thì ném lỗi, app/(app)/error.tsx hiện.
@@ -52,6 +53,18 @@ export const getRecentDailyLogs = cache(async (): Promise<DailyLog[]> => {
 export const getDailyLogsBetween = cache(async (start: string, end: string): Promise<DailyLog[]> => {
   const { db, userId } = await scope();
   return await listDailyLogsBetween(db, userId, start, end);
+});
+
+/** Mọi ngày có Daily Log, mới nhất trước (Journal). */
+export const getAllDailyLogs = cache(async (): Promise<DailyLog[]> => {
+  const { db, userId } = await scope();
+  return await listAllDailyLogs(db, userId);
+});
+
+/** Hộp ý tưởng, mới nhất trước (SPEC.md mục 13.3). */
+export const getIdeas = cache(async (): Promise<Idea[]> => {
+  const { db, userId } = await scope();
+  return await listIdeas(db, userId);
 });
 
 /** 90 bản ghi gần nhất cho Dashboard (SPEC.md mục 3). */

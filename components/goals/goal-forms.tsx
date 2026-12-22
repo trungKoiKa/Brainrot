@@ -10,19 +10,19 @@ import { MAX_GOAL_TITLE, type Goal, type GoalType } from "@/lib/goals";
 import type { Level } from "@/lib/period";
 import { undoToast } from "@/components/undo-toast";
 import { NativeSelect } from "@/components/native-select";
-import { ParentSelect, type ParentOption } from "./goal-split";
+import { ParentSelect, type SplitUp } from "./goal-split";
 
 export function AddGoal({
   level,
   periodKey,
-  parents,
+  up,
   onAdded,
   onError,
 }: {
   level: Level;
   periodKey: string;
-  /** Tuần: mục tiêu tháng chọn làm cha được (SPEC.md mục 12.2); rỗng thì không hiện ô chọn */
-  parents: ParentOption[];
+  /** Mục tiêu cấp trên chọn làm cha được (SPEC.md mục 13.2); không có thì không hiện ô chọn */
+  up: SplitUp | null;
   onAdded: (goal: Goal) => void;
   onError: (message: string) => void;
 }) {
@@ -56,7 +56,7 @@ export function AddGoal({
         className="min-w-48 flex-1 max-md:h-10"
       />
       <NativeSelect label="Loại" value={type} options={["Thường", "Ưu tiên"]} onChange={(v) => setType(v as GoalType)} className="max-md:h-10" />
-      {parents.length > 0 && <ParentSelect parents={parents} value={parent} onChange={setParent} />}
+      {up && up.options.length > 0 && <ParentSelect up={up} value={parent} onChange={setParent} />}
       <Button type="submit" disabled={pending || !title.trim()} className="max-md:h-10">
         {pending ? "Đang thêm…" : "Thêm"}
       </Button>

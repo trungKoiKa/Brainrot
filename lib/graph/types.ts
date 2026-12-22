@@ -1,13 +1,14 @@
-// Dữ liệu graph Brain (SPEC.md mục 5.7) — dùng chung server (dựng) và client (vẽ).
+// Dữ liệu graph Brain (SPEC.md mục 5.7, 13.1) — dùng chung server (dựng) và client (vẽ).
+import type { ItemRef } from "@/lib/links/types";
 
-export type GraphNodeKind = "field" | "project" | "note" | "task";
+export type GraphNodeKind = "field" | "project" | "goal" | "habit" | "note" | "task";
 
 export type GraphNode = {
   id: string;
   kind: GraphNodeKind;
   label: string;
-  /** Trang trong app mở khi bấm node (ghi chú → /knowledge, việc → /tasks); cụm không có */
-  url?: string;
+  /** Bấm node mở ngăn chi tiết của đúng mục này */
+  ref: ItemRef;
   /** Lĩnh vực — quyết định màu của node field/note */
   field?: string | null;
   /** Dự án — quyết định màu của node project/task */
@@ -17,7 +18,10 @@ export type GraphNode = {
 export type GraphLink = {
   source: string;
   target: string;
-  /** belongs: ghi chú → lĩnh vực, việc → dự án; mention: hai ghi chú "liên quan tới" nhau */
+  /**
+   * belongs: ghi chú → lĩnh vực, việc → dự án, việc → mục tiêu, mục tiêu → mục tiêu lớn hơn, mục tiêu → thói quen;
+   * mention: hai mục "liên quan tới" nhau hoặc nhắc nhau bằng `[[Tên]]`
+   */
   kind: "belongs" | "mention";
 };
 

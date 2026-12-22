@@ -47,7 +47,7 @@ export async function createGoalAction(
 
 const PARENT_ERRORS = { [BAD_PARENT]: BAD_PARENT };
 
-/** Gắn / bỏ mục tiêu tháng cho mục tiêu tuần (SPEC.md mục 12.2). */
+/** Gắn / bỏ mục tiêu cha, đúng một cấp trên (SPEC.md mục 13.2). */
 export async function setGoalParentAction(id: string, parentId: string | null): Promise<GoalResult> {
   if (!(await isSignedIn())) return EXPIRED;
   if (!isId(id) || (parentId !== null && !isId(parentId))) return INVALID;

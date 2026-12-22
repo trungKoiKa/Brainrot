@@ -1,77 +1,62 @@
 "use client";
 
+import Link from "next/link";
 import { Card } from "@/components/card";
 import { ErrorNotice } from "@/components/error-notice";
-import { Progress } from "@/components/ui/progress";
-import { habitTone as tone, monthStats } from "@/lib/habits";
-import { monthLabel } from "@/lib/period";
+import { isHabitActive, monthStats } from "@/lib/habits";
+import { goalsHref, monthOf, periodOf } from "@/lib/period";
 import type { Habit } from "@/lib/types";
-import { HabitManager } from "./habit-manager";
-import { HabitTable } from "./habit-table";
+import { BEADS, HabitBeads } from "./habit-beads";
+import { ManageHabits } from "./habit-manager";
+import { HabitHead, HabitLine } from "./habit-row";
 import { useHabitDays } from "./use-habit-days";
 
-/** Bảng thói quen × ngày của một tháng (SPEC.md mục 5.3). */
-export function HabitMonth({
-  month,
-  today,
-  habits,
-  doneByDay,
-}: {
-  month: string;
-  today: string;
-  habits: Habit[];
-  doneByDay: Record<string, string[]>;
-}) {
+/** Thói quen × ngày của một tháng, tích được trên máy tính (SPEC.md mục 5.3). Điện thoại: chỉ xem, tích ở Tuần. */
+export function HabitMonth({ month, today, habits, doneByDay }: { month: string; today: string; habits: Habit[]; doneByDay: Record<string, string[]> }) {
   const { days: done, toggle, error, dismissError } = useHabitDays(doneByDay);
-  const stats = monthStats(habits, done, month, today);
+  const { rows, days } = monthStats(habits, done, month, today);
+  const width = days.length * BEADS.month.pitch;
 
   return (
-    <div className="space-y-5">
-      <Card title={`Thói quen · ${monthLabel(month).toLowerCase()}`} action={<span className="text-sm text-muted-foreground">{stats.elapsed} ngày đã qua</span>}>
-        {error && <ErrorNotice message={error} onDismiss={dismissError} />}
-        {stats.rows.length === 0 ? (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">Chưa có thói quen nào trong tháng này.</p>
-            <HabitManager month={month} habits={[]} />
-          </div>
-        ) : (
-          <HabitTable stats={stats} today={today} toggle={toggle} />
-        )}
-      </Card>
-
-      {stats.rows.length > 0 && (
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card title="Tổng kết tháng">
-          {stats.rows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Chưa có dữ liệu.</p>
-          ) : (
-            <ul className="space-y-4">
-              {[...stats.rows]
-                .sort((a, b) => b.pct - a.pct)
-                .map((r) => (
-                  <li key={r.habit.id}>
-                    <div className="flex items-baseline gap-2 text-sm">
-                      <span className="min-w-0 flex-1 truncate font-medium">{r.habit.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {r.count}/{r.tracked} ngày · chuỗi {r.streak} · dài nhất {r.best}
-                      </span>
-                    </div>
-                    <Progress
-                      value={r.pct}
-                      aria-label={`${r.habit.name}: ${r.pct}%`}
-                      className="mt-2 [&_[data-slot=progress-indicator]]:bg-(--lane) [&_[data-slot=progress-track]]:h-1.5"
-                      style={{ "--lane": tone(r.pct) } as React.CSSProperties}
-                    />
-                  </li>
-                ))}
-            </ul>
-          )}
-        </Card>
-        <Card title="Quản lý thói quen">
-          <HabitManager month={month} habits={stats.rows.map((r) => r.habit)} />
-        </Card>
-      </div>
+    <Card title="Thói quen">
+      {error && <ErrorNotice message={error} onDismiss={dismissError} />}
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Chưa có thói quen nào trong tháng này.</p>
+      ) : (
+        <>
+          <HabitHead width={width}>
+            <div className="grid w-full tabular-nums" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
+              {days.map((d, i) => (
+                <span key={d} className="flex justify-center overflow-visible whitespace-nowrap">
+                  {d === today ? <b className="font-semibold text-primary">{i + 1}</b> : i % 7 === 0 && Math.abs(days.indexOf(today) - i) !== 1 ? i + 1 : ""}
+                </span>
+              ))}
+            </div>
+          </HabitHead>
+          <ul>
+            {rows.map((r) => (
+              <HabitLine key={r.habit.id} habit={r.habit} count={r.count} best={r.best} width={width}>
+                <HabitBeads
+                  name={r.habit.name}
+                  days={days}
+                  done={r.done}
+                  today={today}
+                  size="month"
+                  tracked={(d) => isHabitActive(r.habit, monthOf(d))}
+                  onToggle={(d, on) => toggle(d, r.habit, on)}
+                  mobileReadOnly
+                />
+              </HabitLine>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm text-muted-foreground md:hidden">
+            <Link href={goalsHref(periodOf("week", today))} className="inline-flex min-h-10 items-center underline underline-offset-4">
+              Tích ở tuần này
+            </Link>
+          </p>
+        </>
       )}
-    </div>
+      <ManageHabits month={month} habits={rows.map((r) => r.habit)} open={rows.length === 0} />
+    </Card>
   );
 }

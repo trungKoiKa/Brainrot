@@ -1,21 +1,25 @@
 "use client";
 
-// Form thêm / sửa ghi chú và ô chọn "Liên quan tới" (SPEC.md mục 5.6).
+// Form thêm / sửa ghi chú và ô chọn "Liên quan tới" (SPEC.md mục 5.6, 13.1).
 
 import { useActionState, useRef, useState } from "react";
+import Link from "next/link";
 import { XIcon } from "lucide-react";
 import { createNoteAction, updateNoteAction, type NoteFormState } from "@/app/actions/knowledge";
 import { fieldClass } from "@/components/form-bits";
 import { DeadlineField } from "@/components/deadline-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { MentionTextarea } from "@/components/links/mention-textarea";
 import { fold } from "@/lib/text";
 import { KNOWLEDGE_LEVELS, MAX_NOTE_TITLE, MAX_RELATED } from "@/lib/knowledge";
 import type { Knowledge } from "@/lib/types";
 import { NativeSelect } from "@/components/native-select";
 
 const compactField = fieldClass.replace("w-full", "w-auto");
+
+/** Ghi chú khác để nối: chỉ cần tên, nên ngăn chi tiết dùng lại form này mà không phải tải cả danh sách ghi chú. */
+export type NoteOption = Pick<Knowledge, "id" | "title">;
 
 /** Thêm nhanh: Tên + Lĩnh vực + Mức hiểu. Thêm xong giữ lĩnh vực / mức hiểu vừa chọn, con trỏ về ô tên. */
 export function NewNoteForm({ fields, defaultField }: { fields: string[]; defaultField: string }) {
@@ -43,7 +47,7 @@ export function NewNoteForm({ fields, defaultField }: { fields: string[]; defaul
           placeholder="Hôm nay học được gì…"
           maxLength={MAX_NOTE_TITLE}
           autoComplete="off"
-          className="min-w-56 flex-1"
+          className="min-w-56 flex-1 max-md:h-10 max-md:basis-full"
         />
         {fields.length > 0 && <NativeSelect name="field" label="Lĩnh vực" value={values.field} options={fields} empty="Lĩnh vực" onChange={set("field")} />}
         <NativeSelect name="level" label="Mức hiểu" value={values.level} options={KNOWLEDGE_LEVELS} onChange={set("level")} />
@@ -54,9 +58,9 @@ export function NewNoteForm({ fields, defaultField }: { fields: string[]; defaul
       {fields.length === 0 && (
         <p className="text-xs text-muted-foreground">
           Muốn nhóm ghi chú theo lĩnh vực? Thêm lĩnh vực ở{" "}
-          <a href="/settings" className="font-medium text-primary underline-offset-4 hover:underline">
+          <Link href="/settings" className="font-medium text-primary underline-offset-4 hover:underline">
             Cài đặt
-          </a>
+          </Link>
           .
         </p>
       )}
@@ -70,7 +74,7 @@ export function NewNoteForm({ fields, defaultField }: { fields: string[]; defaul
 }
 
 /** Sửa tại chỗ: đủ trường + "Liên quan tới". Lỗi thì nội dung đã gõ vẫn còn. */
-export function EditNoteForm({ note, fields, others, onClose }: { note: Knowledge; fields: string[]; others: Knowledge[]; onClose: () => void }) {
+export function EditNoteForm({ note, fields, others, onClose }: { note: Knowledge; fields: string[]; others: NoteOption[]; onClose: () => void }) {
   const [values, setValues] = useState({
     title: note.title,
     field: note.field ?? "",
@@ -117,7 +121,7 @@ export function EditNoteForm({ note, fields, others, onClose }: { note: Knowledg
       </div>
       <label className={`block ${label}`}>
         <span className="text-muted-foreground">Tóm tắt</span>
-        <Textarea
+        <MentionTextarea
           name="summary"
           value={values.summary}
           onChange={(e) => set("summary")(e.target.value)}
@@ -149,7 +153,7 @@ export function EditNoteForm({ note, fields, others, onClose }: { note: Knowledg
 }
 
 /** "Liên quan tới" (Trung chốt 11/11/2026: chọn tay): chip các ghi chú đã chọn + ô tìm không dấu để thêm. */
-function RelatedPicker({ noteTitle, others, value, onChange }: { noteTitle: string; others: Knowledge[]; value: string[]; onChange: (ids: string[]) => void }) {
+function RelatedPicker({ noteTitle, others, value, onChange }: { noteTitle: string; others: NoteOption[]; value: string[]; onChange: (ids: string[]) => void }) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const q = fold(query);
@@ -165,7 +169,7 @@ function RelatedPicker({ noteTitle, others, value, onChange }: { noteTitle: stri
       {value.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label={`Ghi chú liên quan tới: ${noteTitle}`}>
           {value.map((id) => (
-            <li key={id} className="inline-flex items-center gap-1 rounded-md border border-line py-0.5 pr-0.5 pl-2 text-xs">
+            <li key={id} className="inline-flex items-center gap-1 rounded-md bg-selected py-0.5 pr-0.5 pl-2 text-xs">
               <span className="max-w-56 truncate">{titleOf.get(id)}</span>
               <button
                 type="button"
@@ -210,7 +214,7 @@ function RelatedPicker({ noteTitle, others, value, onChange }: { noteTitle: stri
             (matches.length === 0 ? (
               <p className="text-xs text-muted-foreground">Không có ghi chú nào khớp “{query.trim()}”.</p>
             ) : (
-              <ul className="max-w-sm overflow-clip rounded-lg border border-line" aria-label="Ghi chú tìm thấy">
+              <ul className="max-w-sm overflow-clip rounded-lg bg-raised shadow-md ring-1 ring-line" aria-label="Ghi chú tìm thấy">
                 {matches.map((o) => (
                   <li key={o.id}>
                     <button

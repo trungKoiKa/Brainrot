@@ -1,40 +1,21 @@
-// Nhãn bo tròn (pill) — một cách vẽ duy nhất cho dự án và trạng thái ở mọi trang (DESIGN.md → Pill, The One Status Map Rule).
+// Nhãn của một dòng (DESIGN.md → Nhãn). Chỉ quá hạn, trễ và hạn hôm nay có nền màu; dự án, ưu tiên, trạng thái khác là chữ thường.
 import type { ReactNode } from "react";
-import { colorVarByOrder } from "@/lib/topic-colors";
 
 type Tone = "warning" | "danger" | "success" | "primary" | "muted";
 
-const TONE_VAR: Record<Tone, string> = {
-  warning: "var(--warning)",
-  danger: "var(--danger)",
-  success: "var(--good)",
-  primary: "var(--primary)",
-  muted: "var(--muted-foreground)",
-};
-
-export function Pill({ color, dot = false, children, className = "" }: { color: string; dot?: boolean; children: ReactNode; className?: string }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${className}`}
-      style={{ color, background: `color-mix(in srgb, ${color} 13%, transparent)` }}
-    >
-      {dot && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: color }} />}
-      {children}
-    </span>
-  );
+/** Nhãn chữ thường: dự án, lĩnh vực, mức hiểu, ưu tiên. */
+export function Pill({ children, className = "" }: { /** Bỏ (thời nhãn có màu riêng) */ color?: string; dot?: boolean; children: ReactNode; className?: string }) {
+  return <span className={`text-[0.8125rem] whitespace-nowrap text-ink-3 ${className}`}>{children}</span>;
 }
 
-/** Pill trạng thái: trễ lịch, hạn hôm nay, quá hạn, xong, đang làm… */
+/** Trạng thái: `danger` quá hạn hoặc hạn hôm nay, `warning` trễ lịch; các mức còn lại chỉ là chữ. */
 export function StatusPill({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return <Pill color={TONE_VAR[tone]}>{children}</Pill>;
+  if (tone !== "danger" && tone !== "warning") return <Pill>{children}</Pill>;
+  const color = tone === "danger" ? "text-danger bg-danger-soft" : "text-warning bg-warning/10";
+  return <span className={`rounded-sm px-1.5 py-0.5 text-[0.8125rem] font-medium whitespace-nowrap tabular-nums ${color}`}>{children}</span>;
 }
 
-/** Pill dự án: màu theo thứ tự dự án của người dùng; không có dự án thì không vẽ gì. */
-export function ProjectPill({ project, projects }: { project: string | null; projects: readonly string[] }) {
-  if (!project) return null;
-  return (
-    <Pill color={`var(${colorVarByOrder(project, projects)})`} dot>
-      {project}
-    </Pill>
-  );
+/** Tên dự án; không có dự án thì không vẽ gì. */
+export function ProjectPill({ project }: { project: string | null; projects?: readonly string[] }) {
+  return project ? <Pill>{project}</Pill> : null;
 }

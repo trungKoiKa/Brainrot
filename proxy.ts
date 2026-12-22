@@ -11,6 +11,10 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!loggedIn) {
+    // Route dữ liệu: trả lỗi JSON thay vì trang đăng nhập (fetch sẽ nhận HTML và không hiểu)
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Phiên đăng nhập đã hết, hãy đăng nhập lại." }, { status: 401, headers: { "Cache-Control": "private, no-store" } });
+    }
     // Giữ trang định mở để đăng nhập xong quay lại (rà soát A2 lỗi 4); login/actions.ts kiểm tra lại bằng safeNextPath
     const url = new URL("/login", request.url);
     const target = pathname + request.nextUrl.search;

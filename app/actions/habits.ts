@@ -1,10 +1,10 @@
 "use server";
 
 import { todayVN } from "@/lib/date";
-import { habitsForMonth, MAX_HABIT_NAME } from "@/lib/habits";
+import { habitsForMonth, isHabitActive, MAX_HABIT_NAME } from "@/lib/habits";
 import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-db";
 import { getHabits } from "@/lib/db/data";
-import { setDayHabits } from "@/lib/db/daily-logs";
+import { setHabitDay } from "@/lib/db/daily-logs";
 import { createHabit, deleteHabit, restoreHabit, setHabitEnd, setHabitOrder, type HabitSnapshot } from "@/lib/db/habits";
 import { isDay, isId } from "@/lib/ids";
 import { isMonthKey, monthOf } from "@/lib/period";
@@ -16,15 +16,15 @@ const EXPIRED = { ok: false, error: SESSION_EXPIRED } as const;
 const INVALID = { ok: false, error: BAD_REQUEST } as const;
 const NOT_FOUND = "Không tìm thấy thói quen.";
 
-/** Ghi các thói quen đã làm của `day`. Chỉ hôm nay và ngày đã qua; chỉ thói quen đang theo dõi trong tháng đó. */
-export async function setDayHabitsAction(day: string, names: string[]): Promise<HabitResult> {
+/** Tích / bỏ tích một thói quen của `day`. Chỉ hôm nay và ngày đã qua; chỉ thói quen đang theo dõi trong tháng đó. */
+export async function toggleHabitDayAction(day: string, habitId: string, on: boolean): Promise<HabitResult> {
   if (!(await isSignedIn())) return EXPIRED;
   if (!isDay(day) || day > todayVN()) return { ok: false, error: "Ngày không hợp lệ." };
-  if (!Array.isArray(names)) return { ok: false, error: "Danh sách thói quen không hợp lệ." };
-
-  const allowed = new Set(habitsForMonth(await getHabits(), monthOf(day)).map((h) => h.name));
-  const clean = [...new Set(names)].filter((n) => typeof n === "string" && allowed.has(n));
-  return okOnly(await runWrite("setDayHabits", (db, userId) => setDayHabits(db, userId, day, clean)));
+  if (!isId(habitId) || typeof on !== "boolean") return INVALID;
+  const habit = (await getHabits()).find((h) => h.id === habitId);
+  if (!habit) return { ok: false, error: NOT_FOUND };
+  if (!isHabitActive(habit, monthOf(day))) return { ok: false, error: "Tháng đó chưa theo dõi thói quen này." };
+  return okOnly(await runWrite("toggleHabitDay", (db, userId) => setHabitDay(db, userId, day, habitId, on)));
 }
 
 export async function addHabitAction(month: string, rawName: string): Promise<HabitResult> {

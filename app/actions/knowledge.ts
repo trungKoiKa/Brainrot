@@ -42,6 +42,15 @@ export async function createNoteAction(_prev: NoteFormState, form: FormData): Pr
   return r.ok ? { ok: true, at: Date.now() } : r;
 }
 
+/** Tạo ghi chú nhanh từ một dòng "Học được" hoặc từ tên chưa có mục nào (SPEC.md mục 13). */
+export async function quickNoteAction(input: { title: string; summary?: string; learnedOn?: string | null }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  if (!(await isSignedIn())) return EXPIRED;
+  const parsed = parseNote({ title: input?.title, field: "", level: "", summary: input?.summary, source: "", learnedOn: input?.learnedOn, related: "" });
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  const r = await runWrite("quickNote", (db, userId) => createNote(db, userId, parsed.data));
+  return r.ok ? { ok: true, id: r.value } : r;
+}
+
 export async function updateNoteAction(_prev: NoteFormState, form: FormData): Promise<NoteFormState> {
   if (!(await isSignedIn())) return EXPIRED;
   const id = form.get("id");

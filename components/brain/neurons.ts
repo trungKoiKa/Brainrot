@@ -57,6 +57,24 @@ export const REL_SIZE = 5.5; // bán kính = REL_SIZE × căn bậc ba của "kh
 
 const SPHERE = new THREE.SphereGeometry(1, 32, 24); // dùng chung, mỗi node chỉ đổi scale
 
+const BEAD = new THREE.CapsuleGeometry(0.62, 1.3, 8, 20).rotateZ(Math.PI / 2); // thói quen: hạt dài, như hạt trên trang Goal
+
+let ringMap: THREE.Texture | null = null;
+
+/** Vòng tròn mảnh (trắng, tô màu bằng material.color): nút của mục tiêu và viền của mục chưa nối. */
+function ringTexture(): THREE.Texture {
+  if (ringMap) return ringMap;
+  const size = 256;
+  const ctx = document.createElement("canvas").getContext("2d")!;
+  ctx.canvas.width = ctx.canvas.height = size;
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 16;
+  ctx.arc(size / 2, size / 2, size / 2 - 12, 0, Math.PI * 2);
+  ctx.stroke();
+  ringMap = new THREE.CanvasTexture(ctx.canvas);
+  return ringMap;
+}
+
 const SHELL = new THREE.IcosahedronGeometry(1, 1); // khung lưới của nhân Dự án
 
 /** Ảnh quầng sáng tròn mờ dần (trắng, tô màu bằng material.color) — tạo một lần, mọi node dùng chung. */
@@ -76,15 +94,19 @@ function glowTexture(): THREE.Texture {
   return glowMap;
 }
 
+export type NeuronShape = "ball" | "shell" | "ring" | "bead";
+
 /**
- * Một neuron. `shell`: nhân Dự án vẽ rỗng (cầu trong + khung lưới) để phân biệt với Lĩnh vực (cầu đặc) khi trùng màu.
+ * Một neuron. `ring`: mục tiêu, nhân nhỏ trong một vòng; `bead`: thói quen. `loose`: chưa nối với gì, vẽ vòng rỗng mờ.
+ * `shell`: nhân Dự án vẽ rỗng (cầu trong + khung lưới) để phân biệt với Lĩnh vực (cầu đặc) khi trùng màu.
  * `glow`: độ mạnh quầng sáng (0 = không vẽ, dùng cho node đang bị làm mờ).
  */
-export function makeNeuron(color: string, radius: number, { dark, glow, shell }: { dark: boolean; glow: number; shell: boolean }): THREE.Group {
+export function makeNeuron(color: string, radius: number, { dark, glow, shape, loose = false }: { dark: boolean; glow: number; shape: NeuronShape; loose?: boolean }): THREE.Group {
   const group = new THREE.Group();
   const c = new THREE.Color(color);
+  const shell = shape === "shell";
   const core = new THREE.Mesh(
-    SPHERE,
+    shape === "bead" ? BEAD : SPHERE,
     new THREE.MeshStandardMaterial({
       color: c,
       emissive: c,
@@ -96,8 +118,13 @@ export function makeNeuron(color: string, radius: number, { dark, glow, shell }:
       depthWrite: !shell,
     }),
   );
-  core.scale.setScalar(radius);
+  core.scale.setScalar(shape === "ring" || loose ? radius * 0.6 : radius);
   group.add(core);
+  if (shape === "ring" || loose) {
+    const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTexture(), color: c, transparent: true, opacity: loose ? 0.55 : 1, depthWrite: false }));
+    ring.scale.setScalar(radius * 2.6); // sprite luôn quay mặt về camera nên vòng không bị dẹt; nhận chuột cùng nhân
+    group.add(ring);
+  }
   if (shell) {
     const wire = new THREE.LineSegments(new THREE.WireframeGeometry(SHELL), new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.9 }));
     wire.scale.setScalar(radius * 1.02);

@@ -2,7 +2,7 @@
 
 import { and, asc, desc, eq, gte, lte, inArray } from "drizzle-orm";
 import type { Db } from "./client";
-import { dailyLogs, habitDays, habits, ideas } from "./schema";
+import { dailyLogs, habitDays, habits } from "./schema";
 import type { DailyLog } from "@/lib/types";
 import { LEGACY_EXERCISE } from "@/lib/habits";
 import type { DailyLogInput } from "@/lib/quick-capture";
@@ -38,6 +38,12 @@ export async function listRecentDailyLogs(db: Db, userId: string, limit = 7): Pr
   return withHabits(db, userId, rows);
 }
 
+/** Mọi ngày có Daily Log, mới nhất trước (Journal, "Được nhắc trong"). */
+export async function listAllDailyLogs(db: Db, userId: string): Promise<DailyLog[]> {
+  const rows = await db.select().from(dailyLogs).where(eq(dailyLogs.userId, userId)).orderBy(desc(dailyLogs.day));
+  return withHabits(db, userId, rows);
+}
+
 /** Từ `start` đến `end`, gồm cả hai đầu. */
 export async function listDailyLogsBetween(db: Db, userId: string, start: string, end: string): Promise<DailyLog[]> {
   const rows = await db
@@ -68,20 +74,19 @@ export async function saveDailyLog(db: Db, userId: string, day: string, input: D
   });
 }
 
-/** Ghi **toàn bộ** thói quen đã làm của `day` (không bật/tắt lẻ → hai lần bấm nhanh không ghi đè nhau sai). */
-export async function setDayHabits(db: Db, userId: string, day: string, names: string[]): Promise<void> {
-  await upsertDay(db, userId, day, {}); // ngày có thói quen cũng là một ngày có Daily Log
-  const mine = await db.select({ id: habits.id, name: habits.name }).from(habits).where(eq(habits.userId, userId));
-  const mineIds = mine.map((h) => h.id);
-  if (mineIds.length) await db.delete(habitDays).where(and(eq(habitDays.day, day), inArray(habitDays.habitId, mineIds)));
-  const chosen = mine.filter((h) => names.includes(h.name));
-  if (chosen.length) await db.insert(habitDays).values(chosen.map((h) => ({ habitId: h.id, day })));
-  // Checkbox "Tập thể dục" cũ không còn nguồn thứ hai: thói quen cùng tên là sự thật duy nhất
-  if (mine.some((h) => h.name === LEGACY_EXERCISE)) await db.update(dailyLogs).set({ exercised: false }).where(and(eq(dailyLogs.userId, userId), eq(dailyLogs.day, day)));
+/**
+ * Tích / bỏ tích **một** thói quen của một ngày. Chỉ ghi đúng thay đổi vừa bấm, nên màn đang mở bản cũ không xoá mất các
+ * lần tích ở màn khác. Thói quen không phải của `userId` → lỗi.
+ */
+export async function setHabitDay(db: Db, userId: string, day: string, habitId: string, on: boolean): Promise<void> {
+  const [h] = await db.select({ name: habits.name }).from(habits).where(and(eq(habits.id, habitId), eq(habits.userId, userId)));
+  if (!h) throw new Error("Không tìm thấy thói quen");
+  if (on) {
+    await db.insert(dailyLogs).values({ userId, day }).onConflictDoNothing(); // ngày có thói quen cũng là một ngày có Daily Log
+    await db.insert(habitDays).values({ habitId, day }).onConflictDoNothing();
+  } else {
+    await db.delete(habitDays).where(and(eq(habitDays.habitId, habitId), eq(habitDays.day, day)));
+  }
+  // Checkbox "Tập thể dục" cũ không còn là nguồn thứ hai: đã bấm thói quen cùng tên thì chỉ tin thói quen đó
+  if (h.name === LEGACY_EXERCISE) await db.update(dailyLogs).set({ exercised: false }).where(and(eq(dailyLogs.userId, userId), eq(dailyLogs.day, day)));
 }
-
-export async function createIdea(db: Db, userId: string, idea: string): Promise<void> {
-  await db.insert(ideas).values({ userId, text: idea });
-}
-
-// ---------- Goals ----------

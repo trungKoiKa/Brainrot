@@ -3,9 +3,10 @@
 import { and, asc, eq, isNull, inArray, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import { goals, goalTasks, habits, reflections, tasks } from "./schema";
-import type { Goal, GoalType } from "@/lib/goals";
+import { canParent, type Goal, type GoalType } from "@/lib/goals";
 import type { Reflection, ReflectionFields } from "@/lib/reflections";
-import { monthOf, monthsOfWeek, type Level } from "@/lib/period";
+import type { Level } from "@/lib/period";
+import { followRename } from "./mentions";
 import { ownTask } from "./tasks";
 
 export async function listGoals(db: Db, userId: string): Promise<Goal[]> {
@@ -33,26 +34,25 @@ export async function listGoals(db: Db, userId: string): Promise<Goal[]> {
   }));
 }
 
-export const BAD_PARENT = "Mục tiêu tháng không hợp lệ cho tuần này.";
+export const BAD_PARENT = "Mục tiêu lớn hơn phải ở đúng một cấp trên và kỳ của nó phải chứa kỳ này.";
 
-
-/** Mục tiêu tháng làm cha được cho tuần `monday` (SPEC.md mục 12.2): của đúng user, chưa xoá, tháng chạm tuần. */
-async function checkParent(db: Db, userId: string, monday: string, parentId: string): Promise<void> {
+/** Cha hợp lệ (SPEC.md mục 13.2): của đúng user, chưa xoá, đúng một cấp trên và kỳ chứa kỳ của con. */
+async function checkParent(db: Db, userId: string, child: { level: Level; start: string }, parentId: string): Promise<void> {
   const [p] = await db
     .select({ level: goals.level, start: goals.start })
     .from(goals)
     .where(and(eq(goals.id, parentId), eq(goals.userId, userId), isNull(goals.deletedAt)));
-  if (!p || p.level !== "month" || !monthsOfWeek(monday).includes(monthOf(p.start))) throw new Error(BAD_PARENT);
+  if (!p || !canParent(child, p)) throw new Error(BAD_PARENT);
 }
 
-/** Gắn / bỏ mục tiêu tháng cho một mục tiêu tuần (SPEC.md mục 12.2). `parentId` null = bỏ. */
+/** Gắn / bỏ mục tiêu cha (tuần → tháng → quý → năm). `parentId` null = bỏ. */
 export async function setGoalParent(db: Db, userId: string, id: string, parentId: string | null): Promise<void> {
   const [g] = await db
     .select({ level: goals.level, start: goals.start })
     .from(goals)
     .where(and(eq(goals.id, id), eq(goals.userId, userId), isNull(goals.deletedAt)));
-  if (!g || g.level !== "week") throw new Error("Không tìm thấy mục tiêu");
-  if (parentId) await checkParent(db, userId, g.start, parentId);
+  if (!g) throw new Error("Không tìm thấy mục tiêu");
+  if (parentId) await checkParent(db, userId, g, parentId);
   await db.update(goals).set({ parentId }).where(and(eq(goals.id, id), eq(goals.userId, userId)));
 }
 
@@ -70,7 +70,7 @@ export async function listReflections(db: Db, userId: string): Promise<Reflectio
   }));
 }
 
-/** Thêm mục tiêu; `parentId` (chỉ cấp tuần) = mục tiêu tháng nó thuộc về (SPEC.md mục 12.2). */
+/** Thêm mục tiêu; `parentId` = mục tiêu một cấp trên mà nó thuộc về (SPEC.md mục 13.2). */
 export async function createGoal(
   db: Db,
   userId: string,
@@ -80,10 +80,7 @@ export async function createGoal(
   type: GoalType,
   parentId: string | null = null,
 ): Promise<string> {
-  if (parentId) {
-    if (level !== "week") throw new Error(BAD_PARENT);
-    await checkParent(db, userId, start, parentId);
-  }
+  if (parentId) await checkParent(db, userId, { level, start }, parentId);
   const [row] = await db.insert(goals).values({ userId, level, start, title, type, parentId }).returning({ id: goals.id });
   return row.id;
 }
@@ -95,6 +92,8 @@ export async function updateGoal(db: Db, userId: string, id: string, patch: Goal
     const [h] = await db.select({ id: habits.id }).from(habits).where(and(eq(habits.id, patch.habitId), eq(habits.userId, userId)));
     if (!h) throw new Error("Thói quen không hợp lệ");
   }
+  const live = and(eq(goals.id, id), eq(goals.userId, userId), isNull(goals.deletedAt));
+  const [old] = patch.title !== undefined ? await db.select({ title: goals.title }).from(goals).where(live) : [];
   const res = await db
     .update(goals)
     .set({
@@ -104,9 +103,10 @@ export async function updateGoal(db: Db, userId: string, id: string, patch: Goal
       ...(patch.habitId !== undefined && { habitId: patch.habitId }),
       ...(patch.threshold !== undefined && { threshold: patch.threshold }),
     })
-    .where(and(eq(goals.id, id), eq(goals.userId, userId), isNull(goals.deletedAt)))
+    .where(live)
     .returning({ id: goals.id });
   if (!res.length) throw new Error("Không tìm thấy mục tiêu");
+  if (old && patch.title !== undefined) await followRename(db, userId, old.title, patch.title);
 }
 
 /** Xóa mềm; `trashed: false` để hoàn tác. */
@@ -149,16 +149,15 @@ export async function carryOverGoals(db: Db, userId: string, level: Level, from:
     (g) => g.start === from && !g.done && g.title.trim() && !existing.has(g.title.trim().toLowerCase()) && (!onlyIds || onlyIds.includes(g.id)),
   );
   if (!todo.length) return [];
-  // Tuần: giữ mục tiêu tháng cha nếu tuần sau vẫn chạm tháng của cha, không thì bỏ (SPEC.md mục 12.2)
+  // Giữ cha nếu kỳ sau vẫn nằm trong kỳ của cha, không thì bỏ (SPEC.md mục 13.2)
   const parentIds = [...new Set(todo.flatMap((g) => (g.parentId ? [g.parentId] : [])))];
   const parents = parentIds.length
     ? await db
-        .select({ id: goals.id, start: goals.start })
+        .select({ id: goals.id, level: goals.level, start: goals.start })
         .from(goals)
         .where(and(eq(goals.userId, userId), isNull(goals.deletedAt), inArray(goals.id, parentIds)))
     : [];
-  const months = level === "week" ? monthsOfWeek(to) : [];
-  const keep = new Set(parents.filter((p) => months.includes(monthOf(p.start))).map((p) => p.id));
+  const keep = new Set(parents.filter((p) => canParent({ level, start: to }, p)).map((p) => p.id));
   const created = await db
     .insert(goals)
     .values(

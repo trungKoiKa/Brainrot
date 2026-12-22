@@ -4,20 +4,21 @@
 
 import { useRef, useState } from "react";
 import { ArrowDownUpIcon, ArrowUpIcon, EllipsisIcon, ListPlusIcon, XIcon, CheckIcon, Link2Icon, PencilIcon, Trash2Icon } from "lucide-react";
-import Link from "next/link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatDay } from "@/lib/date";
 import { fold } from "@/lib/text";
+import { ItemLink } from "@/components/links/item-link";
+import { itemRef } from "@/lib/links/types";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/reui/badge";
 import { DEFAULT_THRESHOLD, isGoalDone, MAX_GOAL_TITLE, type AutoInfo, type Goal, type GoalType } from "@/lib/goals";
 import { undoToast } from "@/components/undo-toast";
 import { NativeSelect } from "@/components/native-select";
 import type { LinkedTask } from "./goal-panel";
-import { ParentLine, WeekChildren, type Split } from "./goal-split";
+import { ChildGoals, ParentLine, type Split } from "./goal-split";
 
 /** Lý do tự xong / tiến độ liên kết, hiện nhỏ dưới tên mục tiêu. */
 function AutoChips({ auto }: { auto: AutoInfo[] }) {
@@ -30,7 +31,7 @@ function AutoChips({ auto }: { auto: AutoInfo[] }) {
           </Badge>
         ) : (
           <Badge key="tasks" variant={a.done === a.total ? "success-light" : "outline"}>
-            {a.done}/{a.total} task
+            {a.done}/{a.total} việc
           </Badge>
         ),
       )}
@@ -60,8 +61,7 @@ export function GoalRow({
   onLinkTask: (taskId: string, goalId: string | null) => Promise<boolean>;
   onToggleTask: (task: LinkedTask) => void;
   onRemove: () => void;
-  /** Chia mục tiêu tháng xuống tuần (SPEC.md mục 12.2); không có ở Năm / Quý */
-  split?: Split;
+  split: Split;
   onError: (message: string) => void;
 }) {
   const [reparenting, setReparenting] = useState(false);
@@ -84,8 +84,8 @@ export function GoalRow({
   }
 
   return (
-    <li id={`goal-${goal.id}`} className="scroll-mt-20 py-1.5">
-      <div className="group flex items-center gap-2">
+    <li id={`goal-${goal.id}`} className="row-sep scroll-mt-20 py-2">
+      <div className="flex min-h-8 items-center gap-2">
         <button
           type="button"
           role="checkbox"
@@ -121,8 +121,10 @@ export function GoalRow({
             className="h-8 flex-1"
           />
         ) : (
-          <div className="flex min-w-0 flex-1 items-baseline gap-2 text-sm">
-            <span className={`truncate ${isGoalDone(goal) ? "text-muted-foreground line-through" : ""}`}>{goal.title}</span>
+          <div className="flex min-w-0 flex-1 items-baseline gap-2">
+            <ItemLink to={itemRef("goal", goal.id)} className={`break-words text-[0.9375rem] ${isGoalDone(goal) ? "text-ink-3" : "font-medium"}`}>
+              {goal.title}
+            </ItemLink>
             {goal.autoDone && !goal.done && <Badge variant="success-light" className="shrink-0">tự xong</Badge>}
           </div>
         )}
@@ -142,9 +144,9 @@ export function GoalRow({
                 <DropdownMenuItem onClick={() => setLinking(true)}>
                   <Link2Icon aria-hidden="true" /> Gắn thói quen
                 </DropdownMenuItem>
-                {split?.kind === "week" && (
+                {split.up && split.up.options.length > 0 && (
                   <DropdownMenuItem onClick={() => setReparenting(true)}>
-                    <ArrowUpIcon aria-hidden="true" /> Đổi mục tiêu tháng
+                    <ArrowUpIcon aria-hidden="true" /> {goal.parentId ? "Đổi" : "Nối"} mục tiêu {split.up.word}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={() => onPatch({ type: other })}>
@@ -158,8 +160,11 @@ export function GoalRow({
           </span>
         )}
       </div>
-      {split?.kind === "week" && (
-        <ParentLine goal={goal} parents={split.parents} editing={reparenting} onDone={() => setReparenting(false)} onError={onError} />
+      <div className="relative">
+        {/* Sợi chỉ từ ô tích của mục tiêu xuống các mục tiêu con (nối tiếp trong ChildGoals) */}
+        {split.down?.children[goal.id]?.length ? <span aria-hidden="true" className="absolute inset-y-0 left-2.5 border-l-[1.5px] border-thread" /> : null}
+      {split.up && (
+        <ParentLine goal={goal} up={split.up} editing={reparenting} onDone={() => setReparenting(false)} onError={onError} />
       )}
       {goal.auto && goal.auto.length > 0 && (
         <div className="mt-0.5 pl-7">
@@ -178,11 +183,12 @@ export function GoalRow({
                     aria-label={t.done ? `Bỏ đánh dấu xong: ${t.title}` : `Đánh dấu xong: ${t.title}`}
                   />
                 </span>
-                {/* Tên việc mở trang Tasks (SPEC.md mục 5.3) */}
-                <Link href="/tasks" className={`min-w-0 flex-1 break-words outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring ${t.done ? "text-muted-foreground line-through" : ""}`}>
-                  {t.title || "(Chưa đặt tên)"}
-                </Link>
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                <span className="min-w-0 flex-1">
+                  <ItemLink to={itemRef("task", t.id)} className={`break-words ${t.done ? "text-ink-3" : ""}`}>
+                    {t.title || "(Chưa đặt tên)"}
+                  </ItemLink>
+                </span>
+                <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
                   {t.done ? "xong" : t.plannedOn ? formatDay(t.plannedOn, true) : "chưa xếp ngày"}
                 </span>
                 <button
@@ -205,11 +211,12 @@ export function GoalRow({
           openTasks={openTasks}
           onPick={(id) => onLinkTask(id, goal.id)}
           trigger={
-            <span className="text-xs">+ Gắn việc</span>
+            <span className="text-sm">+ Gắn việc</span>
           }
         />
       </div>
-      {split?.kind === "month" && <WeekChildren goal={goal} split={split} onError={onError} />}
+      </div>
+      {split.down && <ChildGoals goal={goal} split={split.down} onError={onError} />}
       {linking && (
         <LinkHabit
           goal={goal}
@@ -325,7 +332,7 @@ function TaskPicker({
           <button
             type="button"
             aria-label={`Gắn việc vào mục tiêu: ${goalTitle}`}
-            className="mt-0.5 inline-flex min-h-10 items-center rounded-md text-left text-muted-foreground underline-offset-4 md:min-h-0 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+            className="mt-0.5 inline-flex min-h-10 items-center rounded-md text-left text-ink-3 underline-offset-4 md:min-h-7 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring"
           />
         }
       >

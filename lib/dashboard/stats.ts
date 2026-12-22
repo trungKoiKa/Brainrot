@@ -9,6 +9,8 @@ export type Period = 7 | 30 | 90;
 export const PERIODS: Period[] = [7, 30, 90];
 
 export type DashTask = {
+  /** Để mở đúng việc; dữ liệu mẫu không có */
+  id?: string;
   title: string;
   project: string | null;
   status: TaskStatus | null;

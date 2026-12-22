@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PlusIcon } from "lucide-react";
 import { createGoalAction } from "@/app/actions/goals";
+import { MentionText } from "@/components/links/mention-text";
 import { MAX_GOAL_TITLE } from "@/lib/goals";
 import type { Level } from "@/lib/period";
 
@@ -30,21 +31,23 @@ export function PrevFocus({ text, level, periodKey, existing }: { text: string; 
   }
 
   return (
-    <div className="mb-4 rounded-lg bg-surface-muted px-3 py-2.5 text-sm">
+    <div className="mb-5 max-w-2xl text-sm">
       <p className="font-medium">Kỳ trước bạn định tập trung:</p>
-      <ul className="mt-1.5 space-y-1">
+      <ul className="mt-1">
         {lines.map((l) => (
           <li key={l} className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 break-words">{l}</span>
+            <span className="min-w-0 flex-1 break-words">
+              <MentionText text={l} />
+            </span>
             {has(l) ? (
-              <span className="shrink-0 text-xs text-muted-foreground">Đã có</span>
+              <span className="shrink-0 text-sm text-ink-3">Đã có</span>
             ) : (
               <button
                 type="button"
                 disabled={busy !== null}
                 onClick={() => add(l)}
                 aria-label={`Thêm làm mục tiêu: ${l}`}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-primary outline-none hover:bg-accent-soft focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-50"
+                className="inline-flex shrink-0 items-center min-h-10 gap-1 rounded-md px-1.5 text-sm text-muted-foreground hover:bg-surface-muted hover:text-foreground md:min-h-7 disabled:opacity-50"
               >
                 <PlusIcon aria-hidden="true" className="size-3" />
                 {busy === l ? "Đang thêm…" : "Thêm làm mục tiêu"}
@@ -53,7 +56,7 @@ export function PrevFocus({ text, level, periodKey, existing }: { text: string; 
           </li>
         ))}
       </ul>
-      {error && <p role="alert" className="mt-1.5 text-xs text-(--danger)">{error}</p>}
+      {error && <p role="alert" className="mt-1.5 text-sm text-danger">{error}</p>}
     </div>
   );
 }

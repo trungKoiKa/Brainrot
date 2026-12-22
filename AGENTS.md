@@ -41,9 +41,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Đọc `SPEC.md` trước khi làm bất cứ việc gì. SPEC là nguồn sự thật **duy nhất** về phạm vi; không tự thêm tính năng ngoài SPEC.
 
-> **Trạng thái (12/11/2026):** **v1.1 đang chạy production, project đã chốt** (https://brainrot-blue.vercel.app; tag
-> `v1.1.0`): Today, Tasks, Goal, Dashboard, Knowledge, Brain, Cài đặt; Postgres, email + mật khẩu, nhiều người dùng.
-> Không có plan đang chạy. Plan v1.1 và việc còn để ngỏ (mục Follow-ups) ở `docs/plans/completed/v1.1.md`.
+> **Trạng thái (22/12/2026):** **v2 "Sợi chỉ" chạy production** (https://brainrot-blue.vercel.app): Today, Tasks, Goal, Journal,
+> Knowledge, Brain, Dashboard, Cài đặt, ngăn chi tiết và Ctrl+K; Postgres, email + mật khẩu, nhiều người dùng.
+> Không có plan đang chạy. Plan gần nhất: `docs/plans/completed/v2.md`.
 > SPEC cũ (v0.1 → v1.0) là lịch sử ở `docs/specs/archive/`.
 > Yêu cầu mới → viết vào `SPEC.md` và mở plan mới trong `docs/plans/active/`, Trung duyệt trước khi code.
 
@@ -105,7 +105,7 @@ Vitest · Vercel. Biểu đồ Dashboard tự vẽ bằng SVG (`components/dashb
 - Không cache dữ liệu dùng chung; sau khi ghi thì `refreshData()` (`lib/db/revalidate.ts`).
 - Graph 3D: dynamic import, `ssr: false`.
 - Màu dùng CSS variables cho cả theme sáng và tối; không hard-code màu trong component.
-- Giao diện theo `DESIGN.md` (hướng "Nhật ký kỹ thuật", redesign 11/2026): dùng component thư viện trong `components/ui/`,
+- Giao diện theo `DESIGN.md` (hướng "Sợi chỉ", 12/2026): dùng component thư viện trong `components/ui/`,
   `components/reui/` (Button, Input, Checkbox, Select, Collapsible, ToggleGroup, AlertDialog, Skeleton, toast `sonner`…),
   khung `components/card.tsx`, nhãn `components/pill.tsx`; không tự viết lại nút/ô nhập/dải hoàn tác.
 - Ngày giờ tính theo múi giờ Asia/Ho_Chi_Minh.

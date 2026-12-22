@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { saveReflectionAction } from "@/app/actions/reflections";
 import { Status, type FormStatus } from "@/components/form-bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { MentionText } from "@/components/links/mention-text";
+import { MentionTextarea } from "@/components/links/mention-textarea";
 import type { Level } from "@/lib/period";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { MAX_MOTTO, reflectionQuestions, type ReflectionFields } from "@/lib/reflections";
@@ -46,6 +47,7 @@ export function ReflectionForm({ level, periodKey, initial }: { level: Level; pe
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const formId = useId();
   const [status, setStatus] = useState<FormStatus>({});
   const [pending, start] = useTransition();
   const set = (key: keyof ReflectionFields) => (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) =>
@@ -69,7 +71,7 @@ export function ReflectionForm({ level, periodKey, initial }: { level: Level; pe
           {questions.map((q) => (
             <div key={q.key} className="min-w-0">
               <dt className="text-sm text-muted-foreground">{q.label}</dt>
-              <dd className="mt-1 text-sm break-words whitespace-pre-line">{values[q.key].trim() || "—"}</dd>
+              <dd className="mt-1 text-sm break-words whitespace-pre-line">{values[q.key].trim() ? <MentionText text={values[q.key].trim()} /> : <span className="text-ink-3">chưa viết</span>}</dd>
             </div>
           ))}
         </dl>
@@ -108,15 +110,18 @@ export function ReflectionForm({ level, periodKey, initial }: { level: Level; pe
     >
       {level === "year" && (
         <label className="flex flex-col gap-2 text-sm md:col-span-2">
-          <span className="font-medium">Châm ngôn năm — hiện ở đầu trang Mục tiêu và Dashboard</span>
+          <span className="font-medium">Châm ngôn năm (hiện ở đầu Goal và Dashboard)</span>
           <Input value={values.motto} onChange={set("motto")} maxLength={MAX_MOTTO} placeholder="Vd: Sống kỷ luật, chăm lo chuyện của mình" className="max-md:h-10" />
         </label>
       )}
       {questions.map((q) => (
-        <label key={q.key} className="flex flex-col gap-2 text-sm">
-          <span className="font-medium">{q.label}</span>
-          <Textarea value={values[q.key]} onChange={set(q.key)} maxLength={MAX_TEXT} className="min-h-24 resize-none px-3 py-2.5 leading-relaxed" />
-        </label>
+        // Không bọc bằng <label>: ô chữ có thêm nút "Nối với…"
+        <div key={q.key} className="flex min-w-0 flex-col gap-2 text-sm">
+          <label htmlFor={`${formId}-${q.key}`} className="font-medium">
+            {q.label}
+          </label>
+          <MentionTextarea id={`${formId}-${q.key}`} value={values[q.key]} onChange={set(q.key)} maxLength={MAX_TEXT} className="min-h-24 resize-none px-3 py-2.5 leading-relaxed" />
+        </div>
       ))}
       <div className="flex flex-wrap items-center gap-3 md:col-span-2">
         {restored && !status.message && <p role="status" className="text-sm text-muted-foreground">Đã khôi phục bản nháp chưa lưu.</p>}

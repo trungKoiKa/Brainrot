@@ -1,16 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRightIcon } from "lucide-react";
-import { Card, Empty } from "@/components/card";
+import { ChevronRightIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { Empty } from "@/components/card";
+import { ItemLink } from "@/components/links/item-link";
+import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { FilterRow } from "@/components/filter-row";
-import { colorVarByOrder } from "@/lib/topic-colors";
+import { formatDay, weekdayShort } from "@/lib/date";
+import { itemRef } from "@/lib/links/types";
 import { compareTasks } from "@/lib/today";
 import type { Priority, Task } from "@/lib/types";
 import { PRIORITIES } from "@/lib/task-form";
 import { EditTaskForm, NewTaskForm, type GoalOption } from "./task-forms";
-import { TaskRow } from "./task-row";
+import type { RowGoal } from "./row-goal";
+import { deadlineText, RowLabel, TaskRow, taskName } from "./task-row";
 import { ErrorNotice } from "@/components/error-notice";
 import { useTaskCompletion } from "./use-task-completion";
 import { undoToast } from "@/components/undo-toast";
@@ -25,6 +29,7 @@ export function TaskBoard({
   initialProject = null,
   initialPriority = null,
   goals = null,
+  rowGoals,
 }: {
   tasks: Task[];
   projects: string[];
@@ -32,8 +37,9 @@ export function TaskBoard({
   initialProject?: string | null;
   initialPriority?: Priority | null;
   goals?: GoalOption[] | null;
+  rowGoals: RowGoal[];
 }) {
-  const { tasks, complete, reopen, remove, restore, error, dismissError } = useTaskCompletion(initial);
+  const { tasks, complete, reopen, link, remove, restore, error, dismissError } = useTaskCompletion(initial);
   const [editing, setEditing] = useState<string | null>(null);
   const [project, setProjectState] = useState<string | null>(initialProject);
   const [priority, setPriorityState] = useState<Priority | null>(initialPriority);
@@ -101,97 +107,144 @@ export function TaskBoard({
     focusUndo();
   }
 
+  const goalOf = (t: Task) => rowGoals.find((g) => t.goalIds.includes(g.id)) ?? null;
+  function relink(t: Task, goalId: string | null) {
+    const before = t.goalIds[0] ?? null;
+    link(t, goalId);
+    const to = rowGoals.find((g) => g.id === goalId);
+    undoToast(to ? `Đã nối “${taskName(t)}” với “${to.title}”` : `Đã bỏ nối “${taskName(t)}”`, () => link(t, before));
+  }
+
   function closeEdit(id: string) {
     setEditing(null);
     focusSoon(`[data-task-id="${id}"] button[aria-label^="Sửa"]`);
   }
 
+  // Màn hẹp: bỏ nút bút để tên việc đủ chỗ; bấm tên mở ngăn chi tiết, trong đó có form sửa
+  const row = (t: Task, done = false) => (
+    <TaskRow
+      key={t.id}
+      task={t}
+      goal={goalOf(t)}
+      goals={rowGoals}
+      showNote
+      onToggle={done ? reopen : onComplete}
+      onLink={relink}
+      meta={<TaskMeta task={t} today={today} />}
+      actions={
+        <span className="flex items-center opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100">
+          {!done && (
+            <Button variant="ghost" size="icon" className="max-md:hidden" onClick={() => setEditing(t.id)} aria-label={`Sửa: ${taskName(t)}`} title="Sửa">
+              <PencilIcon aria-hidden="true" />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="max-md:size-10 hover:text-danger"
+            onClick={() => onDelete(t)}
+            aria-label={`Xóa: ${taskName(t)}`}
+            title="Xóa"
+          >
+            <Trash2Icon aria-hidden="true" />
+          </Button>
+        </span>
+      }
+    />
+  );
+
   return (
-    <div className="flex flex-col gap-6">
-      {error && <ErrorNotice message={error} onDismiss={dismissError} />}
-
-      <Card title="Thêm việc">
+    <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-5">
+        {error && <ErrorNotice message={error} onDismiss={dismissError} />}
         <NewTaskForm projects={allProjects} defaultProject={project && project !== NO_PROJECT ? project : ""} />
-      </Card>
-
-      {open.length > 0 && (
-        <div className="flex flex-col gap-3">
-          {/* Chỉ một lựa chọn thì bộ lọc dự án không giúp gì → ẩn (trừ khi đang lọc) */}
-          {(projects.length > 1 || project) && <FilterRow label="Dự án" value={project} options={projects} onChange={setProject} />}
-          <FilterRow label="Ưu tiên" value={priority} options={PRIORITIES} onChange={setPriority} />
-        </div>
-      )}
+        {open.length > 0 && (
+          <div className="flex flex-wrap gap-x-8 gap-y-3">
+            {/* Chỉ một lựa chọn thì bộ lọc dự án không giúp gì → ẩn (trừ khi đang lọc) */}
+            {(projects.length > 1 || project) && <FilterRow label="Dự án" value={project} options={projects} onChange={setProject} />}
+            <FilterRow label="Ưu tiên" value={priority} options={PRIORITIES} onChange={setPriority} />
+          </div>
+        )}
+      </div>
 
       {groups.length === 0 ? (
-        <Card>
-          <Empty>
-            {open.length === 0 ? "Không còn việc nào chưa xong. Thêm việc mới ở ô phía trên." : "Không có việc nào khớp bộ lọc."}{" "}
-            {filtering && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Bỏ lọc
-              </button>
-            )}
-          </Empty>
-        </Card>
+        <Empty>
+          {open.length === 0 ? "Không còn việc nào chưa xong. Thêm việc mới ở ô phía trên." : "Không có việc nào khớp bộ lọc."}{" "}
+          {filtering && (
+            <button type="button" onClick={clearFilters} className="font-medium text-primary underline-offset-4 hover:underline">
+              Bỏ lọc
+            </button>
+          )}
+        </Empty>
       ) : (
-        // Một cột: bỏ lưới 2 cột so le để hết khoảng trống (rà soát A1 Tasks)
-        <div className="flex flex-col gap-6">
-          {groups.map((g) => (
-            <Card
-              key={g.name}
-              flush
-              title={
-                <span className="flex items-center gap-2">
-                  <span aria-hidden="true" className="size-2.5 shrink-0" style={{ background: `var(${colorVarByOrder(g.name, allProjects)})` }} />
-                  {g.name}
-                </span>
-              }
-              action={<span className="text-xs text-muted-foreground tabular-nums">{g.tasks.length} việc</span>}
-            >
-              <ul>
-                {g.tasks.map((t) =>
-                  editing === t.id ? (
-                    <li key={t.id} className="row-sep bg-surface-muted p-4">
-                      <EditTaskForm task={t} projects={allProjects} goals={goals} onClose={() => closeEdit(t.id)} />
-                    </li>
-                  ) : (
-                    <TaskRow
-                      key={t.id}
-                      task={t}
-                      today={today}
-                      onComplete={onComplete}
-                      onEdit={() => setEditing(t.id)}
-                      onDelete={onDelete}
-                    />
-                  ),
-                )}
-              </ul>
-            </Card>
-          ))}
-        </div>
+        groups.map((g) => (
+          <section key={g.name}>
+            <h2 className="mb-1 flex items-baseline gap-2 text-base font-bold">
+              {g.name === NO_PROJECT ? g.name : <ItemLink to={itemRef("project", g.name)}>{g.name}</ItemLink>}
+              <span className="text-sm font-normal text-ink-3 tabular-nums">{g.tasks.length} việc</span>
+            </h2>
+            <ul>
+              {g.tasks.map((t) =>
+                editing === t.id ? (
+                  <li key={t.id} className="row-sep py-4">
+                    <EditTaskForm task={t} projects={allProjects} goals={goals} onClose={() => closeEdit(t.id)} />
+                  </li>
+                ) : (
+                  row(t)
+                ),
+              )}
+            </ul>
+          </section>
+        ))
       )}
 
       {done.length > 0 && (
-        <Collapsible className="overflow-clip rounded-xl border border-line bg-surface">
-          <CollapsibleTrigger className="group/done flex min-h-11 w-full items-center gap-2 px-4 py-2.5 text-left">
+        <Collapsible>
+          <CollapsibleTrigger className="group/done flex min-h-10 items-center gap-2 text-left">
             <ChevronRightIcon aria-hidden="true" className="size-4 text-muted-foreground transition-transform group-data-[panel-open]/done:rotate-90" />
-            <h2 className="text-sm font-semibold">
-              Đã xong <span className="font-mono text-xs font-normal text-muted-foreground">({done.length})</span>
+            <h2 className="flex items-baseline gap-2 text-base font-bold">
+              Đã xong <span className="text-sm font-normal text-ink-3 tabular-nums">{done.length} việc</span>
             </h2>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <ul className="border-t border-line-soft">
-              {done.map((t) => (
-                <TaskRow key={t.id} task={t} today={today} projects={allProjects} onReopen={reopen} onDelete={onDelete} />
-              ))}
-            </ul>
+            <ul>{done.map((t) => row(t, true))}</ul>
           </CollapsibleContent>
         </Collapsible>
       )}
     </div>
+  );
+}
+
+/** Chữ bên phải tên việc: đang làm / ưu tiên cao, hạn, Ngày làm; việc đã xong thì dự án và ngày xong. */
+function TaskMeta({ task, today }: { task: Task; today: string }) {
+  if (task.status === "Xong") {
+    return (
+      <>
+        {task.project && (
+          <ItemLink to={itemRef("project", task.project)} className="whitespace-nowrap text-ink-3">
+            {task.project}
+          </ItemLink>
+        )}
+        {task.doneOn && (
+          <ItemLink to={itemRef("day", task.doneOn)} className="whitespace-nowrap text-ink-3 tabular-nums">
+            xong {formatDay(task.doneOn, true)}
+          </ItemLink>
+        )}
+      </>
+    );
+  }
+  const due = deadlineText(task, today);
+  const late = task.plannedOn !== null && task.plannedOn < today;
+  return (
+    <>
+      {task.status === "Đang làm" && <RowLabel>đang làm</RowLabel>}
+      {task.priority === "Cao" && <RowLabel>ưu tiên cao</RowLabel>}
+      {task.plannedOn && (
+        <RowLabel tone={late ? "warning" : "muted"}>
+          {task.plannedOn === today ? "làm hôm nay" : `làm ${weekdayShort(task.plannedOn)} ${formatDay(task.plannedOn, true)}`}
+        </RowLabel>
+      )}
+      {due && <RowLabel tone={due.urgent ? "danger" : "muted"}>{due.text}</RowLabel>}
+    </>
   );
 }
