@@ -1,5 +1,6 @@
 // Tạo / làm mới tài khoản DEMO có dữ liệu mẫu, để rà soát giao diện ở trạng thái đầy đủ (kế hoạch redesign 11/2026).
 //   npm run demo:seed
+// `-- --empty`: để trống như người mới, xem trạng thái lần đầu dùng.
 // - Chỉ ghi cho đúng user có email DEMO_EMAIL; chưa có thì tạo (KHÔNG có mật khẩu → không đăng nhập được bằng form;
 //   muốn đăng nhập tay thì chạy `npm run user:password -- demo@example.com`).
 // - Chạy lại được: xoá sạch dữ liệu cũ của user demo rồi ghi lại theo ngày hôm nay (giờ Việt Nam).
@@ -61,6 +62,14 @@ await sql`delete from projects where user_id = ${uid}`;
 await sql`delete from knowledge where user_id = ${uid}`; // knowledge_links đi theo nhờ ON DELETE CASCADE
 await sql`delete from fields where user_id = ${uid}`;
 await sql`delete from login_attempts where email = ${DEMO_EMAIL}`;
+
+// Tài khoản trống như người mới: chỉ có dự án "Chung" (giống scripts/set-password.mjs)
+if (process.argv.includes("--empty")) {
+  await sql`update users set target_date = null, target_label = '' where id = ${uid}`;
+  await sql`insert into projects (user_id, name, sort) values (${uid}, ${"Chung"}, 0)`;
+  console.log("Tài khoản demo giờ trống như người mới.");
+  process.exit(0);
+}
 await sql`update users set name = ${"Bạn Demo"}, target_date = ${addDays(today, 26)}, target_label = ${"hạn nộp đồ án"} where id = ${uid}`;
 
 // ---------- dự án ----------
@@ -129,6 +138,7 @@ const tops = [
 for (const [title, d] of tops) await sql`update tasks set top_on = ${addDays(today, d)} where id = ${taskId[title]}`;
 
 // ---------- thói quen + ngày đã làm (3 tuần gần nhất, tỉ lệ khác nhau) ----------
+const yearStart = `${today.slice(0, 4)}-01-01`;
 const habitDefs = [
   ["Ngủ trước 0h", 0.8],
   ["Đọc sách 20 phút", 0.6],
@@ -139,9 +149,12 @@ const habitId = {};
 let seed = 7;
 const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
 for (const [i, [name, rate]] of habitDefs.entries()) {
-  const [h] = await sql`insert into habits (user_id, name, from_month, sort) values (${uid}, ${name}, ${prevMonthStart(today)}, ${i}) returning id`;
+  const [h] = await sql`insert into habits (user_id, name, from_month, sort) values (${uid}, ${name}, ${yearStart}, ${i}) returning id`;
   habitId[name] = h.id;
-  for (let d = 20; d >= 1; d--) if (rand() < rate) await sql`insert into habit_days (habit_id, day) values (${h.id}, ${addDays(today, -d)})`;
+  // Từ đầu năm tới hôm qua, lên xuống theo mùa, để Quý và Năm có gì mà xem
+  const done = [];
+  for (let day = yearStart, d = 0; day < today; day = addDays(day, 1), d++) if (rand() < rate * (0.75 + 0.35 * Math.sin(d / 40 + i))) done.push(day);
+  await sql`insert into habit_days (habit_id, day) select ${h.id}, unnest(${done}::date[])`;
 }
 
 // ---------- Daily Log (10 ngày gần nhất, chừa vài ngày trống) ----------
@@ -251,5 +264,8 @@ for (const n of noteRows) {
     await sql`insert into knowledge_links (from_id, to_id) values (${a}, ${b}) on conflict do nothing`;
   }
 }
+
+// Tích thói quen trong app luôn tạo Daily Log của ngày đó (setHabitDay) → dữ liệu nạp thẳng cũng phải có
+await sql`insert into daily_logs (user_id, day) select distinct ${uid}::uuid, d.day from habit_days d join habits h on h.id = d.habit_id where h.user_id = ${uid} on conflict do nothing`;
 
 console.log(`Đã ghi dữ liệu demo cho ${DEMO_EMAIL}: ${taskRows.length} việc, ${projectNames.length} dự án, ${habitDefs.length} thói quen, ${logs.length} Daily Log, 12 mục tiêu, ${noteRows.length} ghi chú kiến thức.`);

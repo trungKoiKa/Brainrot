@@ -52,7 +52,7 @@ async function TodayContent() {
   );
 
   const plan = planToday(today, tasks);
-  const habits = habitsForMonth(allHabits, monthOf(today)).map((h) => ({ id: h.id, name: h.name }));
+  const habits = habitsForMonth(allHabits, monthOf(today));
   // Bỏ việc đã nằm trong danh sách hôm nay để không lặp (rà soát A1 P1)
   const inPlan = new Set([...topOf(today, tasks), ...plan.planned, ...plan.late, ...plan.due].map((t) => t.id));
   const deadlines = upcomingDeadlines(today, tasks).filter((t) => !inPlan.has(t.id));

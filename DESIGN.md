@@ -85,14 +85,15 @@ Mỗi thói quen là một rãnh 1px (`track`), ngày làm là một hạt `prim
 
 | Chế độ | Bước / hạt / cao dòng (px) | Mobile |
 |---|---|---|
-| Today, 7 ngày | 14 / 8 / 36 | như desktop |
+| Today, 7 ngày | 34 / 18 / 36 | cả bề ngang / 28 |
 | Tuần | 44 / 20 / 40 | 49 / 24 |
 | Tháng | 15 / 11 / 40 | 11.4 / 9, chỉ xem |
 | Quý | 8.5 / 8 / 30 | chỉ xem |
 | Năm | 2.4 / 10 / 30 | chỉ xem |
 
-- Ngày bỏ lỡ chỉ hiện chấm 4px ở chế độ tuần; chỗ khác để trống. Ngày tương lai chỉ có rãnh.
-- Cột phải ghi số lần ("8 lần"), không ghi %. Tích được ở tuần và tháng.
+- Chỗ nào tích được thì ngày chưa làm là vòng rỗng viền `thread`, hôm nay viền `primary`: nhìn là biết bấm vào đâu. Chỗ chỉ xem
+  (Quý, Năm) để trống. Ngày tương lai chỉ có rãnh.
+- Cột phải ghi "36% · 8/22 ngày" và chuỗi dài nhất; Quý và Năm ghi thêm % dưới từng tháng. Tích được ở Today, Tuần, Tháng.
 
 ## Dòng việc
 

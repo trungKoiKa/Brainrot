@@ -190,15 +190,17 @@ export function HabitManager({ month, habits }: { month: string; habits: Habit[]
 }
 
 /** Quản lý thói quen, thu gọn dưới danh sách; chưa có thói quen nào thì mở sẵn. */
-export function ManageHabits({ open, ...props }: { month: string; habits: Habit[]; open: boolean }) {
+export function ManageHabits(props: { month: string; habits: Habit[]; open: boolean }) {
+  // Giữ nguyên lúc mở trang: thêm xong thói quen đầu tiên thì ô thêm vẫn mở để gõ tiếp
+  const [open] = useState(props.open);
   return (
     <details open={open} className="group mt-3 max-w-xl">
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground md:min-h-8 [&::-webkit-details-marker]:hidden">
         <ChevronRightIcon aria-hidden="true" className="size-4 transition-transform group-open:rotate-90" />
-        Quản lý thói quen
+        {props.habits.length === 0 ? "Thêm thói quen" : "Thêm, sửa thói quen"}
       </summary>
       <div className="mt-2">
-        <HabitManager {...props} />
+        <HabitManager month={props.month} habits={props.habits} />
       </div>
     </details>
   );
