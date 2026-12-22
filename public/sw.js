@@ -1,5 +1,5 @@
 // Chạy nền (SPEC.md mục 5.5). Có mạng: luôn lấy trang mới. Mất mạng: mở bản đã lưu của trang đó, chưa có thì trang báo mất mạng.
-// Bản lưu nằm trong máy người dùng, do lib/offline.ts ghi và xoá khi đăng xuất; file này chỉ đọc.
+// Bản lưu nằm trong máy người dùng, do lib/offline.ts ghi và xoá khi đăng xuất; file này chỉ đọc. Cuối file: hiện thông báo nhắc mỗi ngày.
 const SHELL = "brainrot-offline-2";
 const PAGES = "brainrot-pages"; // trùng lib/offline.ts
 const FILES = "brainrot-files"; // CSS, JS, chữ: tên file đổi theo nội dung nên lưu được mãi
@@ -58,4 +58,33 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   if (e.request.mode === "navigate") e.respondWith(page(e));
   else if (url.pathname.startsWith("/_next/static/")) e.respondWith(file(e.request));
+});
+
+// ---------- Nhắc mỗi ngày: tín hiệu tới là rỗng, nội dung hỏi thẳng app ----------
+self.addEventListener("push", (e) => {
+  e.waitUntil(
+    (async () => {
+      let note = { title: "Brainrot", body: "Xem hôm nay còn gì nhé." };
+      try {
+        const res = await fetch("/api/remind", { cache: "no-store", signal: AbortSignal.timeout(8000) });
+        if (res.ok) note = await res.json();
+      } catch {
+        // không hỏi được thì hiện câu chung; trình duyệt bắt buộc mỗi tín hiệu phải có một thông báo
+      }
+      await self.registration.showNotification(note.title, { body: note.body, tag: "nhac", icon: "/icon-192.png", lang: "vi" });
+    })(),
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({ type: "window" });
+      const tab = open.find((c) => new URL(c.url).pathname === "/today") ?? open[0];
+      if (!tab) return self.clients.openWindow("/today");
+      await tab.focus();
+      if (new URL(tab.url).pathname !== "/today") await tab.navigate("/today").catch(() => self.clients.openWindow("/today"));
+    })(),
+  );
 });

@@ -14,6 +14,9 @@ export async function proxy(request: NextRequest) {
     return loggedIn ? NextResponse.redirect(new URL("/today", request.url)) : NextResponse.next();
   }
 
+  // Vercel gọi mỗi giờ, không có cookie; route tự lo để gọi thừa cũng không sao
+  if (pathname === "/api/remind/send") return NextResponse.next();
+
   // Route này tự kiểm phiên rồi về /login; chặn ở đây thì /login?next=/session-ended
   if (pathname === "/session-ended") return NextResponse.next();
 

@@ -1,6 +1,11 @@
-// Nhắc mỗi ngày bằng chính ứng dụng Lịch của người dùng (SPEC.md mục 5.5): một sự kiện lặp hằng ngày kèm chuông, dạng file .ics.
-// Không cần xin quyền thông báo, không gửi gì cho dịch vụ nào.
+// Nhắc mỗi ngày. Bằng thông báo: giờ được chọn ở đây, gửi ở lib/push.ts. Bằng chính ứng dụng Lịch của người dùng (SPEC.md mục 5.5): một sự kiện lặp hằng ngày kèm chuông, dạng file .ics.
+// Cách dùng Lịch không cần xin quyền, không gửi gì cho dịch vụ nào.
 import { TIME_ZONE } from "./date";
+
+/** Giờ nhắc bằng thông báo, trùng lịch chạy trong vercel.json */
+export const FIRST_HOUR = 5;
+export const LAST_HOUR = 23;
+export const isHour = (h: unknown): h is number => Number.isInteger(h) && (h as number) >= FIRST_HOUR && (h as number) <= LAST_HOUR;
 
 export const isTime = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 

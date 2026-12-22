@@ -121,7 +121,8 @@ sau chỉ tính lúc hiển thị, không ghi vào database.
 
 - **Cài đặt** nằm trong menu tên bạn ở góc phải trên: tên hiển thị, sáng / tối, ngày cần đếm ngược, **dự án** và **lĩnh vực** của riêng bạn
   (thêm, đổi tên, xoá khi không còn dùng), đổi mật khẩu, xoá tài khoản (xoá **toàn bộ** dữ liệu, không hoàn tác).
-- **Nhắc mỗi ngày**: chọn giờ, bấm Thêm vào Lịch rồi mở file vừa tải; ứng dụng Lịch của máy sẽ báo chuông.
+- **Nhắc mỗi ngày**: chọn giờ, bấm **Bật thông báo** rồi cho phép khi trình duyệt hỏi. Mỗi máy bật riêng. iPhone phải thêm Brainrot vào màn hình chính trước.
+  Không thích thông báo thì bấm **Thêm vào Lịch**, ứng dụng Lịch của máy sẽ báo chuông.
 - **Cài lên máy này**: Brainrot nằm trên màn hình chính như một ứng dụng.
 - **Tải dữ liệu về**: một file mở bằng trình duyệt để đọc, in; hoặc JSON để mang sang app khác.
 - **Đăng xuất**: cùng menu đó.

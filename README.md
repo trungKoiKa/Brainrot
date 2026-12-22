@@ -60,7 +60,7 @@ Chi tiết hành vi từng màn: [`SPEC.md`](SPEC.md) mục 5.
 | Dữ liệu | Drizzle ORM · Neon Postgres |
 | Đăng nhập | Tự viết: mật khẩu băm scrypt, cookie phiên ký HMAC (`lib/auth.ts`, `lib/session.ts`), không dùng auth library |
 | Kiểm thử | Vitest; truy vấn database chạy trên PGlite (Postgres trong bộ nhớ) |
-| Hosting | Vercel, máy chủ ở Singapore cạnh database (`vercel.json`); tự deploy khi push lên `main` |
+| Hosting | Vercel, máy chủ ở Singapore cạnh database (`vercel.json`); tự deploy khi push lên `main`; Vercel Schedules gọi `/api/remind/send` mỗi giờ để gửi nhắc |
 
 ```
 Trình duyệt ──► Next.js trên Vercel (Server Components + Server Actions)

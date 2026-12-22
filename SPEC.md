@@ -79,6 +79,7 @@ Mọi bảng có `user_id` → `users.id` **ON DELETE CASCADE**. Ngày lưu ki�
 | `knowledge` | title (≤ 200 ký tự), field_id? (xoá lĩnh vực → trống), level (Mới học / Hiểu / Áp dụng được), summary, source_url? (chỉ http / https), learned_on?, created_at |
 | `knowledge_links` | from_id, to_id: hai ghi chú "liên quan tới" nhau (mỗi cặp một dòng, hai chiều) |
 | `login_attempts` | email, thời điểm (chống dò mật khẩu) |
+| `push_devices` | máy đã bật nhắc: endpoint (địa chỉ do trình duyệt cấp, không trùng, không đưa ra ngoài), hour (5–23), sent_on (ngày nhắc gần nhất) |
 
 Mỗi ô văn bản ≤ 2000 ký tự.
 
@@ -180,7 +181,10 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
 
 ### 5.5 Cài đặt
 
-- **Nhắc mỗi ngày:** chọn giờ, tải một sự kiện lặp hằng ngày có chuông vào ứng dụng Lịch của máy. Không xin quyền thông báo, không gửi gì ra ngoài.
+- **Nhắc mỗi ngày:** chọn giờ, bật **thông báo** trên máy này: còn việc gì hôm nay, thói quen nào chưa tích; bấm vào thì mở Hôm nay. Mỗi máy một giờ
+  riêng, mỗi ngày tối đa một lần, tới trong khoảng 15 phút đầu của giờ đó. Vercel Schedules gọi `/api/remind/send` mỗi giờ (`vercel.json`); app chỉ gửi
+  một tín hiệu **rỗng** qua dịch vụ thông báo của trình duyệt (Google, Apple, Mozilla, Microsoft), máy tự hỏi app nội dung (`/api/remind`). Đăng xuất
+  thì thôi nhắc. iPhone, iPad phải thêm vào màn hình chính trước. Vẫn có cách cũ: thêm sự kiện có chuông vào ứng dụng Lịch.
 - **Cài lên máy này:** chỉ hiện khi trình duyệt cài được (iPhone thì chỉ cách bấm).
 - **Mất mạng vẫn xem được** năm mục và Ghi chú (bản tuần, danh sách đang mở): app tự lưu bản mới nhất vào máy (`lib/offline.ts`, `public/sw.js`), hiện dải
   báo kèm giờ của bản lưu, có mạng lại thì tự lấy bản mới. Chỉ xem: thêm hay tích lúc này báo lỗi và giữ nguyên chữ. Về trang đăng nhập là bản lưu bị xoá.
@@ -227,7 +231,7 @@ Ba chữ lớn trên cùng, mỗi chữ một trang:
 
 ## 9. Ngoài phạm vi
 
-Chia sẻ / việc nhóm giữa các tài khoản · thông báo đẩy (nhắc bằng ứng dụng Lịch, mục 5.5) · app trên App Store, Google Play · thu phí · đa ngôn ngữ · nhập dữ liệu
+Chia sẻ / việc nhóm giữa các tài khoản · app trên App Store, Google Play · thu phí · đa ngôn ngữ · nhập dữ liệu
 từ Notion · thư xác minh email (cần dịch vụ gửi thư) · thêm, sửa khi mất mạng · đăng nhập Google · kéo thả việc giữa các ngày, khối giờ trong ngày ·
 kéo thả sắp xếp mục tiêu, mục tiêu dạng số đo · bảng thống kê riêng · đồ thị 3D · LLM (chờ ngân sách) ·
 Google Calendar và thẻ Next up trên Today (Trung bỏ 12/11/2026; code đọc lịch cũ đã xoá khỏi repo cùng ngày, còn trong
@@ -293,6 +297,7 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 22/12/2026 | Đổi mật khẩu hoặc xoá tài khoản thì đăng xuất các máy khác, bằng dấu mật khẩu trong cookie; không đổi schema, không bắt ai đăng nhập lại | mục 4 |
 | 22/12/2026 | Việc lặp lại; thói quen 1–6 ngày mỗi tuần (trước đó chỉ có mỗi ngày) | mục 5.2, 5.3 |
 | 22/12/2026 | Tự lấy lại mật khẩu bằng mã (không cần dịch vụ thư, không đổi schema); mất mạng vẫn xem được các trang chính | mục 4, 5.0, 5.5 |
+| 23/12/2026 | Nhắc mỗi ngày bằng thông báo của máy, tín hiệu rỗng nên không dịch vụ nào thấy tên việc; thêm bảng `push_devices` | mục 3, 5.5 |
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 

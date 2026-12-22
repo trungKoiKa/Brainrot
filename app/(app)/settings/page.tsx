@@ -7,6 +7,7 @@ import { ExportRow, InstallRow, ReminderRow } from "@/components/settings/device
 import { CountdownForm, DeleteAccountForm, FieldManager, PasswordForm, ProfileForm, ProjectManager, RecoveryForm, SettingRow, ThemeChoice } from "@/components/settings/settings-forms";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDay } from "@/lib/date";
+import { pushPublicKey } from "@/lib/push";
 import { getFieldsWithCounts, getProfile, getProjectsWithCounts } from "@/lib/db/data";
 
 export const metadata: Metadata = { title: "Cài đặt" };
@@ -45,7 +46,7 @@ async function SettingsContent() {
           Nền
           <ThemeChoice />
         </div>
-        <ReminderRow />
+        <ReminderRow publicKey={pushPublicKey()} />
         <InstallRow />
       </div>
 
