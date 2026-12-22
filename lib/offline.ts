@@ -1,5 +1,5 @@
 // Xem được khi mất mạng (SPEC.md mục 5.5): lưu bản mới nhất của các trang chính vào kho của trình duyệt, public/sw.js đọc ra
-// khi không có mạng. Chỉ để xem. Đăng xuất hay xoá tài khoản thì xoá hết (components/offline.tsx).
+// khi không có mạng. Thêm và tích lúc đó nằm ở lib/outbox.ts. Đăng xuất hay xoá tài khoản thì xoá hết (components/offline.tsx).
 import { NAV } from "@/lib/nav";
 
 // Trùng public/sw.js

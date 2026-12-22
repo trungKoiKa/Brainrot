@@ -186,8 +186,11 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
   một tín hiệu **rỗng** qua dịch vụ thông báo của trình duyệt (Google, Apple, Mozilla, Microsoft), máy tự hỏi app nội dung (`/api/remind`). Đăng xuất
   thì thôi nhắc. iPhone, iPad phải thêm vào màn hình chính trước. Vẫn có cách cũ: thêm sự kiện có chuông vào ứng dụng Lịch.
 - **Cài lên máy này:** chỉ hiện khi trình duyệt cài được (iPhone thì chỉ cách bấm).
-- **Mất mạng vẫn xem được** năm mục và Ghi chú (bản tuần, danh sách đang mở): app tự lưu bản mới nhất vào máy (`lib/offline.ts`, `public/sw.js`), hiện dải
-  báo kèm giờ của bản lưu, có mạng lại thì tự lấy bản mới. Chỉ xem: thêm hay tích lúc này báo lỗi và giữ nguyên chữ. Về trang đăng nhập là bản lưu bị xoá.
+- **Mất mạng vẫn dùng được:** xem năm mục và Ghi chú (bản tuần, danh sách đang mở): app tự lưu bản mới nhất vào máy (`lib/offline.ts`, `public/sw.js`), hiện dải
+  báo kèm giờ của bản lưu, có mạng lại thì tự lấy bản mới. Về trang đăng nhập là bản lưu bị xoá.
+  **Thêm việc, tích việc, tích thói quen** lúc đó nằm trong máy (`lib/outbox.ts`), dòng việc ghi "chờ có mạng để gửi", mở lại Brainrot khi có mạng thì tự
+  gửi theo đúng thứ tự qua `/api/sync`; gửi lại không ra hai việc vì id do máy đặt sẵn. Ngày xong là ngày bấm. Việc đã xoá ở máy khác thì báo. Hết
+  phiên thì giữ tới khi đúng người đó đăng nhập lại. Mọi thao tác khác (sửa, dời ngày, xoá, nhật ký, mục tiêu, ghi chú) vẫn cần mạng.
 - **Tải dữ liệu về:** một trang HTML đọc và in được, hoặc JSON.
 
 Còn lại: tên · sáng / tối · đếm ngược tới một ngày · Dự án và Lĩnh vực (thu gọn; xoá khi không còn dùng) · đổi mật khẩu · mã lấy lại mật khẩu · đăng xuất ·
@@ -232,7 +235,7 @@ Ba chữ lớn trên cùng, mỗi chữ một trang:
 ## 9. Ngoài phạm vi
 
 Chia sẻ / việc nhóm giữa các tài khoản · app trên App Store, Google Play · thu phí · đa ngôn ngữ · nhập dữ liệu
-từ Notion · thư xác minh email (cần dịch vụ gửi thư) · thêm, sửa khi mất mạng · đăng nhập Google · kéo thả việc giữa các ngày, khối giờ trong ngày ·
+từ Notion · thư xác minh email (cần dịch vụ gửi thư) · sửa, dời ngày, viết nhật ký khi mất mạng · đăng nhập Google · kéo thả việc giữa các ngày, khối giờ trong ngày ·
 kéo thả sắp xếp mục tiêu, mục tiêu dạng số đo · bảng thống kê riêng · đồ thị 3D · LLM (chờ ngân sách) ·
 Google Calendar và thẻ Next up trên Today (Trung bỏ 12/11/2026; code đọc lịch cũ đã xoá khỏi repo cùng ngày, còn trong
 lịch sử git: `lib/calendar/google.ts`, `lib/next-up.ts`).
@@ -298,6 +301,7 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 22/12/2026 | Việc lặp lại; thói quen 1–6 ngày mỗi tuần (trước đó chỉ có mỗi ngày) | mục 5.2, 5.3 |
 | 22/12/2026 | Tự lấy lại mật khẩu bằng mã (không cần dịch vụ thư, không đổi schema); mất mạng vẫn xem được các trang chính | mục 4, 5.0, 5.5 |
 | 23/12/2026 | Nhắc mỗi ngày bằng thông báo của máy, tín hiệu rỗng nên không dịch vụ nào thấy tên việc; thêm bảng `push_devices` | mục 3, 5.5 |
+| 23/12/2026 | Mất mạng vẫn thêm việc, tích việc và thói quen; giữ trong máy rồi tự gửi, không đổi schema | mục 5.5 |
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 

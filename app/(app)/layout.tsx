@@ -8,6 +8,7 @@ import { DataStamp } from "@/components/links/data-stamp";
 import { ItemDrawer } from "@/components/links/item-drawer";
 import { AccountMenu } from "@/components/account-menu";
 import { getProfile } from "@/lib/db/data";
+import { getUserId } from "@/lib/session";
 
 // Layout cho các trang sau đăng nhập (route group "(app)" không đổi URL). Menu ở góc đọc tên của từng người
 // → nằm trong Suspense riêng để phần còn lại của khung vẫn prerender được.
@@ -48,5 +49,6 @@ const now = () => Date.now();
 /** Đổi mỗi lần server vẽ lại layout (sau refreshData) → ngăn chi tiết và Ctrl+K biết phải đọc lại. */
 async function Stamp() {
   await connection();
-  return <DataStamp value={now()} />;
+  const user = await getUserId();
+  return user && <DataStamp value={now()} user={user} />;
 }

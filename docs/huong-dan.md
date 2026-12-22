@@ -127,7 +127,7 @@ sau chỉ tính lúc hiển thị, không ghi vào database.
 - **Tải dữ liệu về**: một file mở bằng trình duyệt để đọc, in; hoặc JSON để mang sang app khác.
 - **Đăng xuất**: cùng menu đó.
 - Quên mật khẩu: bấm **Quên mật khẩu?** ở trang đăng nhập, nhập email và mã đã lưu. Xem lại mã ở Cài đặt. Đổi mật khẩu thì có mã mới.
-- Mất mạng vẫn xem được các trang chính, có dải báo ở trên cùng; thêm hay sửa thì đợi có mạng.
+- Mất mạng vẫn xem các trang chính, thêm việc, tích việc và thói quen được. Có mạng lại, mở Brainrot là tự gửi lên. Sửa, dời ngày, viết nhật ký thì đợi có mạng.
 - Sai mật khẩu **5 lần** trong 15 phút thì email đó bị khóa tạm 15 phút.
 
 ### Dành cho Trung: khi có người quên mật khẩu và mất cả mã

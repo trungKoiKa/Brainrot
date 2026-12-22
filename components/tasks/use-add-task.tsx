@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { createTaskAction, deleteTaskAction } from "@/app/actions/tasks";
 import { undoToast } from "@/components/undo-toast";
 import { useAddLine } from "@/components/use-add-line";
 import { readQuickDate, type QuickDate } from "@/lib/quick-date";
 import { reach } from "@/lib/reach";
 import { newTask, sayWhen } from "./new-task";
+import { addTask, undoAddTask } from "./write-task";
 
 /** Dòng thêm việc hiểu ngày viết trong câu (SPEC.md mục 5.2). `day`: ngày làm khi câu không nhắc ngày nào, "" = để sau. */
 export function useAddTask({ today, day, project = "" }: { today: string; day: string; project?: string }) {
@@ -21,17 +21,14 @@ export function useAddTask({ today, day, project = "" }: { today: string; day: s
     add(
       async (sent) => {
         const { form, title, plannedOn, read: hit } = newTask(sent, { today, day, project, asIs: kept });
-        const res = await reach(() => createTaskAction({}, form));
-        if (!res.ok) return res.message ?? "Chưa thêm được việc.";
-        const id = "id" in res ? res.id : undefined;
+        const res = await reach(() => addTask(form));
+        if (!res.ok) return res.error;
         undoToast(
           `Đã thêm “${title}”, ${sayWhen(plannedOn, hit, today, "để sau")}`,
-          id
-            ? async () => {
-                const undo = await reach(() => deleteTaskAction(id));
-                if (!undo.ok) toast.error(`Chưa hoàn tác được. ${undo.error}`);
-              }
-            : undefined,
+          async () => {
+            const undo = await reach(() => undoAddTask(res.id));
+            if (!undo.ok) toast.error(`Chưa hoàn tác được. ${undo.error}`);
+          },
         );
         return null;
       },

@@ -54,7 +54,7 @@ export function TaskRow({
             </>
           )}
         </span>
-        {note && <span className="mt-0.5 block text-[0.9375rem] text-muted-foreground">{note}</span>}
+        {(note || task.unsent) && <span className="mt-0.5 block text-[0.9375rem] text-muted-foreground">{[note, task.unsent && "chờ có mạng để gửi"].filter(Boolean).join(", ")}</span>}
       </ItemLink>
       {right ?? <DueText task={task} today={today} />}
     </li>

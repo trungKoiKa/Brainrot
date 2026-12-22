@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 vi.mock("server-only", () => ({}));
-const user = vi.hoisted(() => ({ id: null as string | null, load: vi.fn() }));
+const user = vi.hoisted(() => ({ id: null as string | null, load: vi.fn(), apply: vi.fn() }));
+vi.mock("@/lib/db/sync", () => ({ applyOp: user.apply }));
+vi.mock("@/lib/db/actions-db", () => ({ BAD_REQUEST: "không hợp lệ" }));
 vi.mock("@/lib/session", () => ({ getUserId: async () => user.id, SESSION_EXPIRED: "hết phiên" }));
 vi.mock("@/lib/db/client", () => ({ getDb: () => ({}) }));
 vi.mock("@/lib/db/links", () => ({ loadLinkData: user.load, loadIndex: user.load }));
@@ -10,6 +12,7 @@ vi.mock("@/lib/db/links", () => ({ loadLinkData: user.load, loadIndex: user.load
 import { proxy } from "@/proxy";
 import { GET as getIndex } from "./index/route";
 import { GET as getItem } from "./item/route";
+import { POST as sync } from "./sync/route";
 
 const item = (ref: string) => getItem(new Request(`http://localhost/api/item?${new URLSearchParams({ ref })}`));
 const empty = { tasks: [], goals: [], notes: [], habits: [], projects: ["Đồ án"], fields: [], logs: [], reflections: [], today: "2026-12-22" };
@@ -50,6 +53,31 @@ describe("/api/item và /api/index", () => {
     const res = await getIndex();
     expect(res.status).toBe(500);
     expect(await res.text()).not.toContain("abc");
+    log.mockRestore();
+  });
+});
+
+describe("/api/sync", () => {
+  const uuid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+  const op = (n: number) => ({ k: "drop", n: uuid(n), id: uuid(n) });
+  const post = (body: unknown, type = "application/json") => sync(new Request("http://localhost/api/sync", { method: "POST", headers: { "Content-Type": type }, body: JSON.stringify(body) }));
+  beforeEach(() => user.apply.mockReset().mockResolvedValue(null));
+
+  it("chỉ nhận JSON của đúng người đang đăng nhập", async () => {
+    expect((await post({ owner: "me", ops: [op(1)] }, "text/plain")).status).toBe(415);
+    expect((await post({ owner: "người khác", ops: [op(1)] })).status).toBe(409);
+    expect((await post({ owner: "me", ops: Array(51).fill(op(1)) })).status).toBe(400);
+    expect((await post(null)).status).toBe(400);
+    user.id = null;
+    expect((await post({ owner: "me", ops: [op(1)] })).status).toBe(401);
+    expect(user.apply).not.toHaveBeenCalled();
+  });
+
+  it("lỗi database thì dừng để gửi lại từ đó; mục không còn hay sai dạng thì báo và đi tiếp", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    user.apply.mockResolvedValueOnce("đã xoá").mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("mất kết nối"));
+    const res = await post({ owner: "me", ops: [op(1), { k: "lạ", n: uuid(2) }, op(3), op(4), op(5)] });
+    expect((await res.json()).results).toEqual([{ n: uuid(1), error: "đã xoá" }, { n: uuid(2), error: expect.any(String) }, { n: uuid(3) }]);
     log.mockRestore();
   });
 });

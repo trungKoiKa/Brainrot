@@ -3,12 +3,12 @@
 // Nội dung ngăn chi tiết theo loại mục (SPEC.md mục 13.1). Một cách trình bày cho mọi loại: tên, vài dòng thông tin, chữ,
 // rồi các mục nối trực tiếp. Việc, mục tiêu, thói quen, ghi chú có màn riêng (…-view.tsx) vì sửa được tại chỗ.
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useMemo, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { XIcon } from "lucide-react";
 import { linkTaskAction, trashGoalAction } from "@/app/actions/goals";
 import { deleteNoteAction, quickNoteAction, relateNoteAction, restoreNoteAction } from "@/app/actions/knowledge";
-import { completeTask, reopenTaskAction } from "@/app/actions/tasks";
+import { tickTask, untickTask } from "@/components/tasks/write-task";
 import { ErrorNotice } from "@/components/error-notice";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -20,6 +20,7 @@ import type { KnowledgeLevel } from "@/lib/knowledge";
 import type { ItemDetail } from "@/lib/links/item";
 import { closeItem } from "@/lib/links/open";
 import { itemRef, parseRef, type LinkRow, type RealKind } from "@/lib/links/types";
+import { useOutbox } from "@/lib/outbox";
 import { reach } from "@/lib/reach";
 import type { Knowledge } from "@/lib/types";
 import { HabitView } from "./habit-view";
@@ -57,7 +58,9 @@ export function ItemView({
   const [pending, start] = useTransition();
   const saved = useSaved();
   /** Trạng thái xong đang chờ server, theo địa chỉ mục */
-  const [checked, setChecked] = useOptimistic<Record<string, boolean>, [string, boolean]>({}, (s, [ref, on]) => ({ ...s, [ref]: on }));
+  const ops = useOutbox();
+  const kept = useMemo(() => Object.fromEntries(ops.flatMap((o) => (o.k === "tick" ? [[itemRef("task", o.id), o.on]] : []))), [ops]);
+  const [checked, setChecked] = useOptimistic<Record<string, boolean>, [string, boolean]>(kept, (s, [ref, on]) => ({ ...s, [ref]: on }));
 
   // Transition chờ cả lần đọc lại → dấu tích lạc quan không nháy về trạng thái cũ
   const run = (call: () => Promise<Result>, after?: () => void, optimistic?: [string, boolean]) =>
@@ -74,8 +77,9 @@ export function ItemView({
   const { task, goal, note, day, learned } = detail;
 
   function toggleTask(row: LinkRow, id: string, on: boolean) {
-    if (!on) return run(() => reopenTaskAction(id), undefined, [row.ref, false]);
-    run(() => completeTask(id), () => undoable(`Đã xong “${row.title}”`, () => reopenTaskAction(id)), [row.ref, true]);
+    const t = { id, title: row.title };
+    if (!on) return run(() => untickTask(t), undefined, [row.ref, false]);
+    run(() => tickTask(t), () => undoable(`Đã xong “${row.title}”`, () => untickTask(t)), [row.ref, true]);
   }
 
   const linkTask = (taskId: string, goalId: string | null, before: string | null, message: string) =>
