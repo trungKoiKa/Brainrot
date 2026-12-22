@@ -7,7 +7,7 @@ import { createIdea } from "./ideas";
 import { carryOverGoals, createGoal, saveReflection, setTaskGoal, trashGoal, updateGoal } from "./goals";
 import { createHabit, deleteHabit, restoreHabit, setHabitEnd } from "./habits";
 import { createProject, deleteProject, renameProject } from "./projects";
-import { createTask, deleteTask, markTaskDone, reopenTask, restoreTask, setTaskPlannedOn, updateTask } from "./tasks";
+import { createTask, deleteTask, markTaskDone, patchTask, reopenTask, restoreTask, setTaskPlannedOn } from "./tasks";
 import { getProfileRow } from "./account";
 import { listAllDailyLogs, listDailyLogsBetween, listRecentDailyLogs } from "./daily-logs";
 import { listGoals, listReflections } from "./goals";
@@ -24,7 +24,6 @@ let other: string; // người dùng thứ hai, để thử cách ly
 
 const ME = DEFAULT_USER_ID;
 const input = (title: string, extra: Partial<Parameters<typeof createTask>[2]> = {}) => ({ title, project: null, priority: null, deadline: null, plannedOn: null, ...extra });
-const update = (title: string, extra = {}) => ({ ...input(title), status: "Đang làm" as const, note: "", ...extra });
 
 beforeAll(async () => {
   ({ db, close } = await createTestDb());
@@ -45,8 +44,8 @@ describe("tasks", () => {
     const [t] = (await listTasks(db, ME)).filter((x) => x.title === "Viết chương 3");
     expect(t).toMatchObject({ project: "Đồ án", priority: "Cao", status: "Chưa làm", deadline: "2026-11-08", plannedOn: "2026-10-28", doneOn: null, goalIds: [] });
 
-    await updateTask(db, ME, t.id, update("Viết chương 3 (sửa)", { project: null, note: "ghi chú", plannedOn: null }));
-    expect((await listTasks(db, ME)).find((x) => x.id === t.id)).toMatchObject({ title: "Viết chương 3 (sửa)", project: null, status: "Đang làm", note: "ghi chú", plannedOn: null });
+    await patchTask(db, ME, t.id, { title: "Viết chương 3 (sửa)", project: null, note: "ghi chú" });
+    expect((await listTasks(db, ME)).find((x) => x.id === t.id)).toMatchObject({ title: "Viết chương 3 (sửa)", project: null, status: "Chưa làm", note: "ghi chú", plannedOn: "2026-10-28" });
 
     await setTaskPlannedOn(db, ME, t.id, "2026-10-30");
     await markTaskDone(db, ME, t.id);
@@ -62,7 +61,7 @@ describe("tasks", () => {
     expect((await listTasks(db, ME)).find((x) => x.id === t.id)?.status).toBe("Đang làm");
     await markTaskDone(db, ME, t.id);
 
-    await updateTask(db, ME, t.id, update("Mở lại")); // mở lại → bỏ Ngày xong
+    await reopenTask(db, ME, t.id); // mở lại → bỏ Ngày xong
     expect((await listTasks(db, ME)).find((x) => x.id === t.id)?.doneOn).toBeNull();
   });
 
@@ -72,17 +71,17 @@ describe("tasks", () => {
     const g = await createGoal(db, ME, "week", "2026-10-26", "Mục tiêu tuần", "Ưu tiên");
     const foreign = await createGoal(db, other, "week", "2026-10-26", "Của bạn", "Thường");
 
-    await updateTask(db, ME, t.id, update("Gắn mục tiêu", { goalId: g }));
+    await setTaskGoal(db, ME, t.id, g);
     expect((await listTasks(db, ME)).find((x) => x.id === t.id)?.goalIds).toEqual([g]);
     expect((await listGoals(db, ME)).find((x) => x.id === g)?.taskIds).toEqual([t.id]);
 
-    await updateTask(db, ME, t.id, update("Gắn mục tiêu", { goalId: foreign }));
-    expect((await listTasks(db, ME)).find((x) => x.id === t.id)?.goalIds).toEqual([]); // bị bỏ, không gắn vào goal của người khác
+    await expect(setTaskGoal(db, ME, t.id, foreign)).rejects.toThrow();
+    expect((await listTasks(db, ME)).find((x) => x.id === t.id)?.goalIds).toEqual([g]); // vẫn là mục tiêu của mình
 
-    await updateTask(db, ME, t.id, update("Gắn mục tiêu", { goalId: g }));
-    await updateTask(db, ME, t.id, update("Gắn mục tiêu")); // goalId undefined → không đụng
+    await setTaskGoal(db, ME, t.id, g);
+    await patchTask(db, ME, t.id, { note: "a" }); // sửa ô khác thì không đụng tới mục tiêu
     expect((await listTasks(db, ME)).find((x) => x.id === t.id)?.goalIds).toEqual([g]);
-    await updateTask(db, ME, t.id, update("Gắn mục tiêu", { goalId: null }));
+    await setTaskGoal(db, ME, t.id, null);
     expect((await listTasks(db, ME)).find((x) => x.id === t.id)?.goalIds).toEqual([]);
   });
 });
@@ -93,7 +92,7 @@ describe("xóa task", () => {
     await createTask(db, ME, input("Giữ lại"));
     const target = (await listTasks(db, ME)).find((t) => t.title === "Sẽ xóa")!;
     const goalId = await createGoal(db, ME, "month", "2026-11-01", "Mục tiêu có task", "Thường");
-    await updateTask(db, ME, target.id, update("Sẽ xóa", { goalId }));
+    await setTaskGoal(db, ME, target.id, goalId);
 
     await deleteTask(db, ME, target.id);
     const titles = (await listTasks(db, ME)).map((t) => t.title);
@@ -122,7 +121,7 @@ describe("cách ly giữa người dùng", () => {
     await createTask(db, ME, input("Sắp xoá", { priority: "Cao", deadline: "2027-05-01", plannedOn: "2027-04-30" }));
     const t = (await listTasks(db, ME)).find((x) => x.title === "Sắp xoá")!;
     const g = await createGoal(db, ME, "week", "2027-04-26", "Mục tiêu giữ", "Thường");
-    await updateTask(db, ME, t.id, update("Sắp xoá", { goalId: g, priority: "Cao", deadline: "2027-05-01", plannedOn: "2027-04-30" }));
+    await setTaskGoal(db, ME, t.id, g);
     const snap = (await listTasks(db, ME)).find((x) => x.id === t.id)!;
 
     await deleteTask(db, ME, t.id);
@@ -193,7 +192,7 @@ describe("cách ly giữa người dùng", () => {
     await expect(markTaskDone(db, ME, theirs.id)).rejects.toThrow();
     await expect(reopenTask(db, ME, theirs.id)).rejects.toThrow();
     await expect(setTaskPlannedOn(db, ME, theirs.id, "2026-11-01")).rejects.toThrow();
-    await expect(updateTask(db, ME, theirs.id, update("Chiếm đoạt"))).rejects.toThrow();
+    await expect(patchTask(db, ME, theirs.id, { title: "Chiếm đoạt" })).rejects.toThrow();
     await expect(deleteTask(db, ME, theirs.id)).rejects.toThrow();
     expect((await listTasks(db, other))[0]).toMatchObject({ title: "Việc riêng của bạn", status: "Chưa làm", plannedOn: null });
 

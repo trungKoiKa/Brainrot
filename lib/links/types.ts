@@ -49,4 +49,4 @@ export type LinkRow = IndexItem & {
 export type ItemSection = { title: string; rows: LinkRow[] };
 /** Chữ dài của mục (ghi chú việc, nội dung, nhật ký…), hiện bằng <MentionText>. */
 export type ItemText = { label: string; text: string };
-export type ItemFact = { label: string; value: string; ref?: ItemRef; tone?: "danger" };
+export type ItemFact = { label: string; value: string; ref?: ItemRef };

@@ -1,12 +1,12 @@
 "use server";
 
-import { getGoals, getTaskProjects } from "@/lib/db/data";
+import { getTaskProjects } from "@/lib/db/data";
 import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-db";
-import { createTask, deleteTask, GOAL_GONE, markTaskDone, reopenTask, restoreTask, setTaskPlannedOn, setTaskTop, TOP_FULL, updateDoneTask, updateTask, type TaskSnapshot } from "@/lib/db/tasks";
+import { createTask, deleteTask, GOAL_GONE, markTaskDone, patchTask, PROJECT_GONE, reopenTask, restoreTask, setTaskPlannedOn, setTaskTop, TOP_FULL, type TaskPatch, type TaskSnapshot } from "@/lib/db/tasks";
 import { isDay, isId } from "@/lib/ids";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
-import { parseTaskInput, parseTaskUpdate } from "@/lib/task-form";
+import { parseTaskInput, parseTaskPatch } from "@/lib/task-form";
 
 export type CompleteTaskResult = OkResult;
 export type TaskFormState = { ok?: boolean; message?: string; at?: number; /** Việc vừa thêm */ id?: string };
@@ -40,28 +40,13 @@ export async function createTaskAction(_prev: TaskFormState, form: FormData): Pr
   return { ok: true, message: `Đã thêm “${parsed.data.title}”.`, at: Date.now(), id: r.value };
 }
 
-export async function updateTaskAction(_prev: TaskFormState, form: FormData): Promise<TaskFormState> {
-  if (!(await isSignedIn())) return { ok: false, message: SESSION_EXPIRED };
-  const id = form.get("id");
-  if (!isId(id)) return { ok: false, message: BAD_ID };
-  const parsed = parseTaskUpdate(form, await getTaskProjects(), (await getGoals()).map((g) => g.id));
-  if (!parsed.ok) return { ok: false, message: parsed.error };
-  const r = await runWrite("updateTask", (db, userId) => updateTask(db, userId, id, parsed.data));
-  if (!r.ok) return { ok: false, message: r.error };
-  return { ok: true, message: "Đã lưu.", at: Date.now() };
-}
-
-/** Sửa tên + ghi chú của việc đã xong, giữ Ngày xong (form sửa thường sẽ mở lại việc). */
-export async function updateDoneTaskAction(id: string, input: { title: string; note: string }): Promise<CompleteTaskResult> {
+/** Ngăn chi tiết tự lưu từng ô (SPEC.md mục 13.1): chỉ ghi ô có trong `patch`, không đụng tới các ô khác. */
+export async function patchTaskAction(id: string, patch: TaskPatch): Promise<CompleteTaskResult> {
   if (!(await isSignedIn())) return { ok: false, error: SESSION_EXPIRED };
   if (!isId(id)) return { ok: false, error: BAD_ID };
-  if (typeof input?.title !== "string" || typeof input.note !== "string") return { ok: false, error: BAD_REQUEST };
-  const title = input.title.replace(/\s*\n\s*/g, " ").trim();
-  const note = input.note.replace(/\r\n/g, "\n").trim();
-  if (!title) return { ok: false, error: "Tên việc đang trống." };
-  if (title.length > MAX_TEXT) return { ok: false, error: `Tên việc dài quá ${MAX_TEXT} ký tự.` };
-  if (note.length > MAX_TEXT) return { ok: false, error: `Ghi chú dài quá ${MAX_TEXT} ký tự.` };
-  return okOnly(await runWrite("updateDoneTask", (db, userId) => updateDoneTask(db, userId, id, { title, note })));
+  const parsed = parseTaskPatch(patch);
+  if (!parsed.ok) return parsed;
+  return okOnly(await runWrite("patchTask", (db, userId) => patchTask(db, userId, id, parsed.data), { [PROJECT_GONE]: PROJECT_GONE }));
 }
 
 /** Xoá hẳn task (SPEC.md mục 5.2); giao diện có Hoàn tác bằng restoreTaskAction. */

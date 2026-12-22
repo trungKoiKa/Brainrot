@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
-        <h1 className="text-2xl leading-8 font-semibold tracking-tight md:text-[1.75rem] md:leading-9">Không tìm thấy trang này</h1>
-        <p className="mt-3 text-[0.9375rem] text-pretty text-muted-foreground">Đường link có thể bị gõ sai, hoặc trang đã được dời đi. Dữ liệu của bạn vẫn còn nguyên.</p>
+      <div className="w-full max-w-xl">
+        <h1 className="display text-[2.375rem] md:text-[3.25rem]">Không tìm thấy trang này</h1>
+        <p className="mt-3 text-pretty text-muted-foreground">Đường link có thể bị gõ sai, hoặc trang đã được dời đi.</p>
         <Button className="mt-6" nativeButton={false} render={<Link href="/today" />}>
           Về Hôm nay
         </Button>

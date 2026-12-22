@@ -6,7 +6,7 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const loggedIn = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/signup") {
     return loggedIn ? NextResponse.redirect(new URL("/today", request.url)) : NextResponse.next();
   }
 

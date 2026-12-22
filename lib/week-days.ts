@@ -1,25 +1,57 @@
-// Xếp việc theo ngày cho trang Việc: nhóm Trễ / Hôm nay / Sắp tới / Để sau và 7 thẻ của tuần. Hàm thuần.
+// Xếp việc theo ngày cho màn Việc (SPEC.md mục 5.2): Trễ, từng ngày, Để sau. Hàm thuần.
 import { addDays, daysBetween, formatDay, weekdayShort } from "./date";
 import { compareTasks } from "./today";
 import type { Task } from "./types";
 
-export type TaskGroup = "late" | "today" | "soon" | "later";
+const WEEKDAY = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+const weekdayIndex = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
 
-const daysOf = (t: Task) => [t.plannedOn, t.deadline].filter((d) => d !== null).sort();
+export const isSunday = (day: string) => weekdayIndex(day) === 0;
 
-/** Nhóm của một việc chưa xong, theo ngày sớm nhất trong Ngày làm và Hạn chót. */
+/** "late", "later", hoặc ngày YYYY-MM-DD */
+export type TaskGroup = string;
+
+/** Nhóm của một việc chưa xong: quá ngày làm hay quá hạn là trễ; làm hoặc hạn hôm nay là hôm nay; còn lại theo ngày làm. */
 export function taskGroup(t: Task, today: string): TaskGroup {
-  const [first] = daysOf(t);
-  if (!first) return "later";
-  return first < today ? "late" : first === today ? "today" : "soon";
+  const past = (d: string | null) => d !== null && d < today;
+  if (past(t.plannedOn) || past(t.deadline)) return "late";
+  if (t.plannedOn === today || t.deadline === today) return today;
+  return t.plannedOn ?? "later";
 }
 
-/** Các nhóm có việc, theo thứ tự cần làm trước; trong nhóm: ngày sớm trước, rồi mức ưu tiên cũ. */
+const firstDay = (t: Task) => [t.plannedOn, t.deadline].filter((d) => d !== null).sort()[0] ?? "";
+
+/**
+ * Các nhóm có việc: trễ, rồi từng ngày, rồi để sau. Trong nhóm: trễ lâu nhất trước; hôm nay thì việc quan trọng trước;
+ * để sau thì hạn gần trước; bằng nhau thì theo mức ưu tiên cũ.
+ */
 export function groupTasks(open: Task[], today: string): { group: TaskGroup; tasks: Task[] }[] {
-  const byDay = (a: Task, b: Task) => (daysOf(a)[0] ?? "").localeCompare(daysOf(b)[0] ?? "") || compareTasks(a, b);
-  return (["late", "today", "soon", "later"] as const)
-    .map((group) => ({ group, tasks: open.filter((t) => taskGroup(t, today) === group).sort(byDay) }))
-    .filter((g) => g.tasks.length > 0);
+  const by = new Map<TaskGroup, Task[]>();
+  for (const t of open) {
+    const g = taskGroup(t, today);
+    by.set(g, [...(by.get(g) ?? []), t]);
+  }
+  const top = (t: Task) => (t.topOn === today ? 0 : 1);
+  const order = (group: TaskGroup) => (a: Task, b: Task) =>
+    (group === "late" ? firstDay(a).localeCompare(firstDay(b)) : group === "later" ? (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999") : top(a) - top(b)) || compareTasks(a, b);
+  const days = [...by.keys()].filter((g) => g !== "late" && g !== "later").sort();
+  return ["late", ...days, "later"].flatMap((group) => {
+    const tasks = by.get(group);
+    return tasks ? [{ group, tasks: tasks.sort(order(group)) }] : [];
+  });
+}
+
+/** Lề của một ngày: con số, dòng nhỏ dưới số, và tên đủ nghĩa cho trình đọc màn hình. */
+export function dayHeading(day: string, today: string): { mark: string; note: string; label: string } {
+  const left = daysBetween(today, day);
+  const weekday = WEEKDAY[weekdayIndex(day)];
+  const near = left === 0 ? "Hôm nay" : left === 1 ? "Ngày mai" : null;
+  return {
+    mark: String(Number(day.slice(8))),
+    // Từ một tuần trở đi thì thứ không đủ để biết là ngày nào
+    note: near ?? (left < 7 ? weekday : `${weekday}, tháng ${Number(day.slice(5, 7))}`),
+    label: `${near ? `${near}, ` : ""}${weekday} ${formatDay(day)}`,
+  };
 }
 
 export type DayNote = { text: string; urgent: boolean };
@@ -27,47 +59,6 @@ export type DayNote = { text: string; urgent: boolean };
 /** Ngày làm: "từ hôm qua", "từ 20/12" khi trễ; "hôm nay", "ngày mai", "T6 25/12". */
 export function plannedNote(day: string, today: string): DayNote {
   const left = daysBetween(today, day);
-  if (left < 0) return { text: left === -1 ? "từ hôm qua" : `từ ${formatDay(day, true)}`, urgent: true };
+  if (left < 0) return { text: day === addDays(today, -1) ? "từ hôm qua" : `từ ${formatDay(day, true)}`, urgent: true };
   return { text: left === 0 ? "hôm nay" : left === 1 ? "ngày mai" : `${weekdayShort(day)} ${formatDay(day, true)}`, urgent: false };
-}
-
-/** Một nhãn ngày cho dòng việc: hạn chót đã tới trước, rồi trễ lịch, rồi ngày làm, rồi hạn chót còn xa. */
-export function taskNote(t: Task, today: string): DayNote | null {
-  if (t.deadline && t.deadline <= today) {
-    const over = daysBetween(t.deadline, today);
-    return { text: over ? `quá hạn chót ${over} ngày` : "hạn chót hôm nay", urgent: true };
-  }
-  if (t.plannedOn && t.plannedOn !== today) return plannedNote(t.plannedOn, today);
-  return t.deadline ? { text: `hạn chót ${formatDay(t.deadline, true)}`, urgent: false } : null;
-}
-
-export type DayTask = Task & { /** chỉ có mặt vì Hạn rơi vào ngày này */ dueOnly: boolean };
-export type DayCardData = {
-  date: string;
-  tasks: DayTask[];
-  doneCount: number;
-  total: number;
-};
-
-/**
- * Task thuộc một ngày (mỗi task tối đa một lần): Ngày làm là ngày đó; hoặc đã xong đúng ngày đó;
- * hoặc Hạn là ngày đó mà chưa xếp Ngày làm ngày khác (nhãn "hạn").
- */
-export function tasksOnDay(tasks: Task[], date: string): DayTask[] {
-  const out: DayTask[] = [];
-  for (const t of tasks) {
-    const done = t.status === "Xong";
-    if (t.plannedOn === date || (done && t.doneOn === date)) out.push({ ...t, dueOnly: false });
-    else if (t.deadline === date && !done && !t.plannedOn) out.push({ ...t, dueOnly: true });
-  }
-  return out;
-}
-
-/** 7 thẻ Thứ Hai → Chủ nhật. */
-export function weekDayCards(weekStart: string, tasks: Task[]): DayCardData[] {
-  return Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(weekStart, i);
-    const dayTasks = tasksOnDay(tasks, date);
-    return { date, tasks: dayTasks, doneCount: dayTasks.filter((t) => t.status === "Xong").length, total: dayTasks.length };
-  });
 }

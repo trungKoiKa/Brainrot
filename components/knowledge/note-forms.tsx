@@ -3,8 +3,9 @@
 // Form thêm / sửa ghi chú và ô chọn ghi chú liên quan (SPEC.md mục 5.6, 13.1).
 
 import { useActionState, useId, useRef, useState, useTransition } from "react";
-import { PlusIcon, XIcon } from "lucide-react";
+import { XIcon } from "lucide-react";
 import { createNoteAction, deleteNoteAction, updateNoteAction, type NoteFormState } from "@/app/actions/knowledge";
+import { AddLine } from "@/components/add-line";
 import { DeadlineField } from "@/components/deadline-field";
 import { fieldClass } from "@/components/form-bits";
 import { MentionTextarea } from "@/components/links/mention-textarea";
@@ -14,93 +15,53 @@ import { Input } from "@/components/ui/input";
 import { undoToast } from "@/components/undo-toast";
 import { MAX_NOTE_TITLE, MAX_RELATED } from "@/lib/knowledge";
 import { MAX_TEXT } from "@/lib/quick-capture";
+import { reach } from "@/lib/reach";
 import { fold } from "@/lib/text";
 import type { Knowledge } from "@/lib/types";
 
-const labelText = "block font-medium";
-/** Ô chọn và ô ngày cao bằng ô nhập */
-const tall = "min-h-10 max-md:min-h-11 max-md:text-base";
+const labelText = "block font-semibold";
 
 /** Ghi chú khác để nối: chỉ cần tên, nên ngăn chi tiết dùng lại form này mà không phải tải cả danh sách ghi chú. */
 export type NoteOption = Pick<Knowledge, "id" | "title">;
 
-/** Thêm nhanh: chỉ cần một dòng; "Viết thêm" mở ô nội dung. Các trường còn lại nằm ở form sửa. */
+/** Dòng "Thêm ghi chú": chỉ cần một dòng; gõ rồi thì hiện thêm chỗ viết nội dung. Các trường còn lại nằm ở form sửa. */
 export function NewNoteForm({ field, onError }: { /** Lĩnh vực đang lọc, "" nếu không lọc */ field: string; /** Lỗi của Hoàn tác, xảy ra sau khi form đã xong */ onError: (message: string | null) => void }) {
-  const id = useId();
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
-  const [more, setMore] = useState(false);
-  const [, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const [, startUndo] = useTransition();
   const titleRef = useRef<HTMLInputElement>(null);
-  const [state, action, pending] = useActionState(async (prev: NoteFormState, form: FormData) => {
-    const next = await createNoteAction(prev, form);
-    if (next.ok) {
-      const added = next.id;
+
+  const add = () =>
+    start(async () => {
+      setError(null);
+      const form = new FormData();
+      for (const [key, value] of Object.entries({ title, summary, field, source: "", learnedOn: "", related: "" })) form.set(key, value);
+      const res = await reach(() => createNoteAction({}, form));
+      if (!res.ok) return setError(res.error ?? "Chưa thêm được.");
+      const added = res.id;
       setTitle("");
       setSummary("");
-      setMore(false);
-      requestAnimationFrame(() => titleRef.current?.focus());
+      titleRef.current?.focus();
       undoToast(
-        `Đã thêm “${String(form.get("title")).trim()}”.`,
+        `Đã thêm “${title.trim()}”.`,
         added
           ? () =>
-              start(async () => {
-                const res = await deleteNoteAction(added);
-                onError(res.ok ? null : `Chưa hoàn tác được. ${res.error}`);
+              startUndo(async () => {
+                const undone = await reach(() => deleteNoteAction(added));
+                onError(undone.ok ? null : `Chưa hoàn tác được. ${undone.error}`);
               })
           : undefined,
       );
-    }
-    return next;
-  }, {});
+    });
 
   return (
-    <form
-      action={action}
-      onSubmit={(e) => {
-        if (title.trim()) return;
-        e.preventDefault();
-        titleRef.current?.focus();
-      }}
-      className="space-y-2 text-[0.9375rem]"
-    >
-      <input type="hidden" name="field" value={field} />
-      <div className="flex gap-2">
-        <Input
-          ref={titleRef}
-          name="title"
-          aria-label="Ghi chú mới"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Ví dụ: cách nấu phở cho nước trong"
-          maxLength={MAX_NOTE_TITLE}
-          autoComplete="off"
-          className="flex-1"
-        />
-        <Button type="submit" disabled={pending}>
-          <PlusIcon aria-hidden="true" />
-          Thêm
-        </Button>
+    <AddLine label="Thêm ghi chú" value={title} onChange={setTitle} onSubmit={add} pending={pending} error={error} maxLength={MAX_NOTE_TITLE} inputRef={titleRef}>
+      <div className="min-w-0 flex-1 md:pl-3">
+        <MentionTextarea aria-label="Nội dung" placeholder="Nội dung" value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} maxLength={MAX_TEXT} />
       </div>
-      {more ? (
-        <div className="space-y-1.5">
-          <label htmlFor={`${id}-summary`} className={labelText}>
-            Nội dung
-          </label>
-          <MentionTextarea id={`${id}-summary`} name="summary" autoFocus value={summary} onChange={(e) => setSummary(e.target.value)} rows={4} maxLength={MAX_TEXT} placeholder="Viết lại theo cách của bạn…" />
-        </div>
-      ) : (
-        <Button type="button" variant="ghost" className="-ml-3 px-3 text-primary" onClick={() => setMore(true)}>
-          <PlusIcon aria-hidden="true" />
-          Viết thêm
-        </Button>
-      )}
-      {state.error && (
-        <p role="alert" className="text-danger">
-          {state.error}
-        </p>
-      )}
-    </form>
+    </AddLine>
   );
 }
 
@@ -115,15 +76,15 @@ export function EditNoteForm({ note, fields, others, onClose }: { note: Knowledg
     learnedOn: note.learnedOn ?? "",
   });
   const [related, setRelated] = useState<string[]>(note.related.filter((r) => others.some((o) => o.id === r)));
-  const [state, action, pending] = useActionState(async (prev: NoteFormState, form: FormData) => {
-    const next = await updateNoteAction(prev, form);
+  const [state, action, pending] = useActionState(async (prev: NoteFormState, form: FormData): Promise<NoteFormState> => {
+    const next = await reach(() => updateNoteAction(prev, form));
     if (next.ok) onClose();
     return next;
   }, {});
   const set = (key: keyof typeof values) => (v: string) => setValues((s) => ({ ...s, [key]: v }));
 
   return (
-    <form action={action} className="space-y-4 text-[0.9375rem]" aria-label={`Sửa ghi chú: ${note.title}`}>
+    <form action={action} className="space-y-4" aria-label={`Sửa ghi chú: ${note.title}`}>
       <input type="hidden" name="id" value={note.id} />
       <input type="hidden" name="related" value={related.join(",")} />
       <div className="space-y-1.5">
@@ -136,7 +97,7 @@ export function EditNoteForm({ note, fields, others, onClose }: { note: Knowledg
         <label htmlFor={`${id}-summary`} className={labelText}>
           Nội dung
         </label>
-        <MentionTextarea id={`${id}-summary`} name="summary" value={values.summary} onChange={(e) => set("summary")(e.target.value)} rows={4} maxLength={MAX_TEXT} placeholder="Viết lại theo cách của bạn…" />
+        <MentionTextarea id={`${id}-summary`} name="summary" value={values.summary} onChange={(e) => set("summary")(e.target.value)} rows={4} maxLength={MAX_TEXT} />
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-4">
         {/* Chưa tạo lĩnh vực nào thì chưa có gì để chọn. Lĩnh vực đang gắn luôn có mặt, kể cả khi vừa bị xoá ở Cài đặt. */}
@@ -150,14 +111,13 @@ export function EditNoteForm({ note, fields, others, onClose }: { note: Knowledg
               options={values.field && !fields.includes(values.field) ? [...fields, values.field] : fields}
               empty="Không chọn"
               onChange={set("field")}
-              className={tall}
             />
           </div>
         ) : null}
         <div className="space-y-1.5">
           <span className={labelText}>Ngày học</span>
           <div>
-            <DeadlineField name="learnedOn" label="Ngày học" valueLabel="" value={values.learnedOn} onChange={set("learnedOn")} triggerClass={`${fieldClass.replace("w-full", "w-auto")} ${tall}`} />
+            <DeadlineField name="learnedOn" label="Ngày học" valueLabel="" value={values.learnedOn} onChange={set("learnedOn")} triggerClass={fieldClass.replace("w-full", "w-auto")} />
           </div>
         </div>
       </div>
@@ -185,7 +145,7 @@ export function EditNoteForm({ note, fields, others, onClose }: { note: Knowledg
   );
 }
 
-/** Ghi chú liên quan, chọn tay: chip các ghi chú đã chọn + ô tìm không dấu để thêm. */
+/** Ghi chú liên quan, chọn tay: danh sách các ghi chú đã chọn + ô tìm không dấu để thêm. */
 function RelatedPicker({ noteTitle, others, value, onChange }: { noteTitle: string; others: NoteOption[]; value: string[]; onChange: (ids: string[]) => void }) {
   const searchId = useId();
   const [query, setQuery] = useState("");
@@ -201,10 +161,10 @@ function RelatedPicker({ noteTitle, others, value, onChange }: { noteTitle: stri
         Ghi chú liên quan
       </label>
       {value.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label={`Ghi chú liên quan tới: ${noteTitle}`}>
+        <ul aria-label={`Ghi chú liên quan tới: ${noteTitle}`}>
           {value.map((id) => (
-            <li key={id} className="inline-flex items-center gap-1 rounded-md bg-selected py-0.5 pr-0.5 pl-2.5 text-[0.8125rem]">
-              <span className="max-w-56 truncate">{titleOf.get(id)}</span>
+            <li key={id} className="flex items-center gap-1 border-b border-line">
+              <span className="min-w-0 flex-1 py-2 break-words">{titleOf.get(id)}</span>
               <button
                 type="button"
                 aria-label={`Bỏ ghi chú liên quan: ${titleOf.get(id)}`}
@@ -212,16 +172,16 @@ function RelatedPicker({ noteTitle, others, value, onChange }: { noteTitle: stri
                   onChange(value.filter((v) => v !== id));
                   inputRef.current?.focus();
                 }}
-                className="inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring max-md:size-11"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent-soft hover:text-foreground"
               >
-                <XIcon aria-hidden="true" className="size-3.5" />
+                <XIcon aria-hidden="true" className="size-5" />
               </button>
             </li>
           ))}
         </ul>
       )}
       {others.length === 0 ? (
-        <p className="text-[0.8125rem] text-muted-foreground">Chưa có ghi chú nào khác để chọn.</p>
+        <p className="text-[0.9375rem] text-muted-foreground">Chưa có ghi chú nào khác để chọn.</p>
       ) : (
         <>
           <Input
@@ -240,15 +200,14 @@ function RelatedPicker({ noteTitle, others, value, onChange }: { noteTitle: stri
                 setQuery("");
               }
             }}
-            placeholder={full ? `Đã đủ ${MAX_RELATED} ghi chú liên quan` : "Gõ tên ghi chú khác…"}
+            placeholder={full ? `Đã đủ ${MAX_RELATED} ghi chú liên quan` : "Tìm ghi chú"}
             autoComplete="off"
-            className="max-w-sm"
           />
           {q !== "" &&
             (matches.length === 0 ? (
-              <p className="text-[0.8125rem] text-muted-foreground">Không có ghi chú nào khớp “{query.trim()}”.</p>
+              <p className="text-[0.9375rem] text-muted-foreground">Không có ghi chú nào khớp “{query.trim()}”.</p>
             ) : (
-              <ul className="max-w-sm overflow-clip rounded-lg bg-raised shadow-md ring-1 ring-line" aria-label="Ghi chú tìm thấy">
+              <ul className="rounded-sm border border-input" aria-label="Ghi chú tìm thấy">
                 {matches.map((o) => (
                   <li key={o.id}>
                     <button
@@ -258,7 +217,7 @@ function RelatedPicker({ noteTitle, others, value, onChange }: { noteTitle: stri
                         setQuery("");
                         inputRef.current?.focus();
                       }}
-                      className="flex min-h-10 w-full items-center px-3 py-1.5 text-left break-words outline-none hover:bg-surface-muted focus-visible:ring-3 focus-visible:ring-ring max-md:min-h-11"
+                      className="flex min-h-11 w-full items-center px-3 py-1.5 text-left break-words hover:bg-accent-soft"
                     >
                       {o.title}
                     </button>

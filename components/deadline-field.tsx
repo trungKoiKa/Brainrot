@@ -17,7 +17,7 @@ function toDate(day: string): Date | undefined {
 }
 
 /**
- * Ô chọn ngày: nút mở lịch trong popover (mẫu ReUI c-calendar-24). Dùng cho Hạn chót, Làm ngày nào, Ngày học.
+ * Ô chọn ngày: nút mở lịch trong popover (mẫu ReUI c-calendar-24). Dùng cho Hạn, Làm ngày nào, Ngày học.
  * Giá trị gửi đi dạng "YYYY-MM-DD" qua input ẩn, giống <input type="date">.
  */
 export function DeadlineField({
@@ -25,7 +25,7 @@ export function DeadlineField({
   onChange,
   triggerClass,
   name = "deadline",
-  label = "Hạn chót",
+  label = "Hạn",
   valueLabel = label,
 }: {
   value: string;
@@ -35,7 +35,7 @@ export function DeadlineField({
   name?: string | null;
   /** Chữ trên nút khi chưa chọn ngày */
   label?: string;
-  /** Chữ đứng trước ngày đã chọn ("Hạn chót: 25/12/2026"); "" = chỉ hiện ngày */
+  /** Chữ đứng trước ngày đã chọn ("Hạn: 25/12/2026"); "" = chỉ hiện ngày */
   valueLabel?: string;
 }) {
   const [open, setOpen] = useState(false);

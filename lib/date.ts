@@ -15,7 +15,6 @@ export function todayVN(now: Date = new Date()): string {
 }
 
 const hourFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "numeric", hourCycle: "h23" });
-const weekdayFmt = new Intl.DateTimeFormat("vi-VN", { timeZone: TIME_ZONE, weekday: "long" });
 
 /** Giờ hiện tại (0–23) theo giờ Việt Nam. */
 export const hourVN = (now: Date = new Date()): number => Number(hourFmt.format(now)) % 24;
@@ -37,22 +36,6 @@ export const isEveningVN = (now: Date = new Date()): boolean => {
   const h = hourVN(now);
   return h >= 18 || h < DAY_START_HOUR;
 };
-
-/** "Chào buổi sáng" … theo giờ Việt Nam; 0:00–3:59 vẫn là buổi tối. */
-export function greetingVN(now: Date = new Date()): string {
-  const h = hourVN(now);
-  if (h < DAY_START_HOUR) return "Chào buổi tối";
-  if (h < 11) return "Chào buổi sáng";
-  if (h < 13) return "Chào buổi trưa";
-  if (h < 18) return "Chào buổi chiều";
-  return "Chào buổi tối";
-}
-
-/** "Thứ Năm, 22/10/2026" */
-export function longDateVN(now: Date = new Date()): string {
-  const w = weekdayFmt.format(now);
-  return `${w.charAt(0).toUpperCase()}${w.slice(1)}, ${formatDay(todayVN(now))}`;
-}
 
 /** "2026-12-06" → "06/12/2026" (bỏ năm nếu `short`) */
 export function formatDay(day: string, short = false): string {

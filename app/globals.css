@@ -5,116 +5,88 @@
 /* dark: variant theo thuộc tính data-theme trên <html> (do script chống nháy đặt) */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ---------- Token màu: theme sáng (hướng "Trăng tròn dần", DESIGN.md) ----------
-   Chữ trạng thái/dự án ≥ 4,5:1 trên surface và trên nền pill 13%; --input-border và --thread ≥ 3:1. */
+/* ---------- Màu (DESIGN.md → Màu) ----------
+   Giấy trắng, mực xanh lá, đỏ chỉ dành cho trễ và Chủ nhật. Chữ ≥ 4,5:1, viền ô nhập ≥ 3:1 ở cả hai theme. */
 :root,
 [data-theme="light"] {
-  --background: #edf1f7;
+  --background: #ffffff;
   --surface: #ffffff;
-  --surface-muted: #f4f6fa;
-  --line: #dce2ec;
-  --line-soft: #e6ebf3;
-  --input-border: #77829c;
-  --foreground: #1b2440;
-  --muted-foreground: #4c5673;
-  --primary: #2b4c94;
-  --accent-soft: #e3eaf8;
-  --danger: #b3261e;
-  --danger-soft: #fce8e6;
-  --good: #1f6b45;
-  --warning: #855600;
-  --field-1: #2459b8;
-  --field-2: #a8326a;
-  --field-3: #0f766e;
-  --field-4: #6d4bc4;
-  --field-neutral: #4c5673;
-  --sidebar-bg: #edf1f7;
-  --selected: #dbe4f5;
-  --raised: #ffffff;
-  --ink-3: #4c5673;
-  --thread: #77829c;
-  --track: #dfe5ef;
-  --moon: #ffc94d;
-  --moon-edge: #946000;
-  --moon-empty: #dfe5ef;
-  --moon-ink: #1b2440;
+  --surface-muted: #eef5f1;
+  --line: #cfd9d3;
+  --input-border: #6d7d74;
+  --foreground: #16201b;
+  --muted-foreground: #54625a;
+  --primary: #00653c;
   --on-primary: #ffffff;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234c5673' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --accent-soft: #e2f0e7;
+  --danger: #c4161c;
+  --danger-soft: #fdeceb;
+  --band: #00653c;
+  --on-band: #ffffff;
+  --band-soft: #c9e6d6;
+  --band-hover: #1f7852;
+  --day: #00653c;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316201b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 
-/* ---------- Token màu: theme tối ---------- */
 [data-theme="dark"] {
-  --background: #111828;
-  --surface: #1a2336;
-  --surface-muted: #222d43;
-  --line: #2d3950;
-  --line-soft: #263147;
-  --input-border: #7886a3;
-  --foreground: #edf1fa;
-  --muted-foreground: #b3bdd3;
-  --primary: #a9c2ff;
-  --accent-soft: #26365c;
-  --danger: #ffa39b;
-  --danger-soft: #45232a;
-  --good: #8fd6ae;
-  --warning: #ffd166;
-  --field-1: #7aa7ff;
-  --field-2: #f08bbd;
-  --field-3: #4fd1c5;
-  --field-4: #b39dff;
-  --field-neutral: #b3bdd3;
-  --sidebar-bg: #111828;
-  --selected: #26365c;
-  --raised: #222d43;
-  --ink-3: #b3bdd3;
-  --thread: #7886a3;
-  --track: #35425e;
-  --moon: #ffd166;
-  --moon-edge: #ffd166;
-  --moon-empty: #35425e;
-  --moon-ink: #111828;
-  --on-primary: #111828;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3bdd3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --background: #10201a;
+  --surface: #10201a;
+  --surface-muted: #182c23;
+  --line: #2e4338;
+  --input-border: #7f9488;
+  --foreground: #ecf3ee;
+  --muted-foreground: #a5b7ac;
+  --primary: #63cb95;
+  --on-primary: #08170f;
+  --accent-soft: #1c3529;
+  --danger: #ff857a;
+  --danger-soft: #3d2220;
+  --band: #0a4a2f;
+  --on-band: #ffffff;
+  --band-soft: #b5d9c5;
+  --band-hover: #1d5c40;
+  --day: #63cb95;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ecf3ee' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
 /* Không có JS: vẫn theo hệ điều hành */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --background: #111828;
-    --surface: #1a2336;
-    --surface-muted: #222d43;
-    --line: #2d3950;
-  --line-soft: #263147;
-    --input-border: #7886a3;
-    --foreground: #edf1fa;
-    --muted-foreground: #b3bdd3;
-    --primary: #a9c2ff;
-    --accent-soft: #26365c;
-    --danger: #ffa39b;
-    --danger-soft: #45232a;
-    --good: #8fd6ae;
-    --warning: #ffd166;
-    --field-1: #7aa7ff;
-    --field-2: #f08bbd;
-    --field-3: #4fd1c5;
-    --field-4: #b39dff;
-    --field-neutral: #b3bdd3;
-  --sidebar-bg: #111828;
-  --selected: #26365c;
-  --raised: #222d43;
-  --ink-3: #b3bdd3;
-  --thread: #7886a3;
-  --track: #35425e;
-    --moon: #ffd166;
-  --moon-edge: #ffd166;
-  --moon-empty: #35425e;
-  --moon-ink: #111828;
-  --on-primary: #111828;
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3bdd3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --background: #10201a;
+    --surface: #10201a;
+    --surface-muted: #182c23;
+    --line: #2e4338;
+    --input-border: #7f9488;
+    --foreground: #ecf3ee;
+    --muted-foreground: #a5b7ac;
+    --primary: #63cb95;
+    --on-primary: #08170f;
+    --accent-soft: #1c3529;
+    --danger: #ff857a;
+    --danger-soft: #3d2220;
+    --band: #0a4a2f;
+    --on-band: #ffffff;
+    --band-soft: #b5d9c5;
+    --band-hover: #1d5c40;
+    --day: #63cb95;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ecf3ee' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     color-scheme: dark;
   }
+}
+
+/* Chủ nhật: như tờ lịch bloc, mực của ngày và gáy lịch đổi sang đỏ (data-day do script trong <head> đặt) */
+[data-day="cn"] {
+  --day: var(--danger);
+  --band: #b5131a;
+  --band-soft: #ffd9d6;
+  --band-hover: #c5383e;
+}
+[data-day="cn"][data-theme="dark"] {
+  --band: #8a1216;
+  --band-hover: #9c2f33;
 }
 
 /* ---------- Token shadcn/ReUI: trỏ về bảng màu ở trên ----------
@@ -122,7 +94,7 @@
 :root {
   --card: var(--surface);
   --card-foreground: var(--foreground);
-  --popover: var(--raised);
+  --popover: var(--surface);
   --popover-foreground: var(--foreground);
   --primary-foreground: var(--on-primary);
   --secondary: var(--surface-muted);
@@ -134,53 +106,36 @@
   --border: var(--line);
   --input: var(--input-border);
   --ring: var(--primary);
-  --chart-1: var(--field-1);
-  --chart-2: var(--field-2);
-  --chart-3: var(--field-3);
-  --chart-4: var(--field-4);
-  --chart-5: var(--field-neutral);
-  --sidebar: var(--sidebar-bg);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--selected);
-  --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-border: var(--line);
-  --sidebar-ring: var(--ring);
-  --radius: 0.625rem;
+  --radius: 4px;
   /* màu trạng thái của ReUI (Alert, Badge…) */
   --destructive-foreground: var(--danger);
-  --success: var(--good);
+  --success: var(--primary);
   --success-foreground: var(--foreground);
   --info: var(--primary);
   --info-foreground: var(--foreground);
+  --warning: var(--danger);
   --warning-foreground: var(--foreground);
   --invert: var(--foreground);
   --invert-foreground: var(--background);
 }
 
 @theme inline {
-  /* Bo góc (DESIGN.md): 6 nhãn, 10 nút và ô nhập, 14 lớp nổi, 16 khối */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --radius-2xl: 16px;
+  /* Bo góc: một cỡ cho mọi thứ */
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
 
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
   --color-line: var(--line);
-  --color-line-soft: var(--line-soft);
-  --color-selected: var(--selected);
-  --color-raised: var(--raised);
-  --color-ink-3: var(--ink-3);
-  --color-thread: var(--thread);
-  --color-track: var(--track);
-  --color-moon: var(--moon);
-  --color-moon-edge: var(--moon-edge);
-  --color-moon-empty: var(--moon-empty);
-  --color-moon-ink: var(--moon-ink);
+  --color-band: var(--band);
+  --color-on-band: var(--on-band);
+  --color-band-soft: var(--band-soft);
+  --color-band-hover: var(--band-hover);
+  --color-day: var(--day);
   --color-foreground: var(--foreground);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
@@ -203,28 +158,10 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 
   --font-sans: var(--font-sans-main);
-  /* Bản mềm 12/11/2026: bỏ chữ mono; class font-mono cũ thành chữ đọc + số đều cột (xem @layer base) */
-  --font-mono: var(--font-sans-main);
-  /* font-serif cũ (Lora) trỏ về font chữ đọc chính */
-  --font-serif: var(--font-sans-main);
   --font-heading: var(--font-heading-main);
   --color-input-border: var(--input-border);
-  --color-good: var(--good);
   --color-invert-foreground: var(--invert-foreground);
   --color-invert: var(--invert);
   --color-warning-foreground: var(--warning-foreground);
@@ -236,18 +173,25 @@
   --color-destructive-foreground: var(--destructive-foreground);
 }
 
-/* Dòng trong danh sách sát viền khung: kẻ mảnh màu nhạt, dòng đầu không kẻ */
-@utility row-sep {
-  position: relative;
-  &:not(:first-child)::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    height: 1px;
-    background: var(--line-soft);
-  }
+/* Con số của tờ lịch: Phudu đậm, dòng khít. Chỉ dùng cho chữ số và chữ không dấu ở trên / dưới. */
+@utility num {
+  font-family: var(--font-heading-main), sans-serif;
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+}
+
+/* Tên trang và nhãn lớn: Phudu đậm, dòng đủ cao cho dấu tiếng Việt */
+@utility display {
+  font-family: var(--font-heading-main), sans-serif;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+
+/* Trang một cột (mọi trang trừ Hôm nay và Thói quen): lề trái thẳng với gáy lịch */
+@utility slim {
+  max-width: 59rem;
 }
 
 /* Ô chọn gốc của trình duyệt: bỏ mũi tên mặc định, dùng chevron theo theme (--chevron) */
@@ -255,7 +199,7 @@
   appearance: none;
   background-image: var(--chevron);
   background-repeat: no-repeat;
-  background-position: right 0.625rem center;
+  background-position: right 0.5rem center;
   background-size: 1rem;
 }
 
@@ -263,21 +207,22 @@
   * {
     @apply border-border outline-ring;
   }
-  h1,
-  h2,
-  h3 {
-    font-family: var(--font-heading-main), var(--font-sans-main), sans-serif;
-  }
-  .font-mono {
-    font-variant-numeric: tabular-nums;
-  }
   body {
     @apply bg-background text-foreground;
+    font-size: 1.0625rem;
+    line-height: 1.45;
   }
-  /* Focus ring đặc, ≥ 3:1 cả hai theme (rà soát 11/2026, A3 mục 2) */
+  /* Viền focus đặc, ≥ 3:1 cả hai theme; trên gáy lịch thì màu trắng */
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 3px solid var(--ring);
     outline-offset: 2px;
+  }
+  .bg-band :focus-visible {
+    outline-color: var(--on-band);
+    outline-offset: -3px;
+  }
+  .bg-band [aria-current="page"]:focus-visible {
+    outline-color: var(--ring);
   }
   /* Nút trong toast sonner tự đặt viền focus mờ → dùng viền chung (A3 cuối: 1,07:1 ở nền tối) */
   [data-sonner-toast] button:focus-visible {
@@ -289,9 +234,9 @@
   [data-slot^="dropdown-menu"][data-highlighted] {
     box-shadow: inset 0 0 0 2px var(--ring);
   }
-  /* Header dính 48px trên mobile không che phần tử đang focus (A3 mục 3) */
+  /* Thanh dưới trên điện thoại không che phần tử đang focus */
   html {
-    scroll-padding-top: 4rem;
+    scroll-padding-bottom: 5rem;
   }
   @media (prefers-reduced-motion: reduce) {
     *,

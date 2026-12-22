@@ -75,19 +75,28 @@ describe("buildItem", () => {
   });
   const rows = (ref: string, title: string) => buildItem(ref, d)?.sections.find((s) => s.title === title)?.rows ?? null;
 
-  it("việc: chuỗi mục tiêu tới cha còn tồn tại, hạn trễ màu đỏ, việc cùng mục tiêu", () => {
+  it("việc: mục tiêu của nó; chọn được mọi mục tiêu đang chạy, tuần đứng trước", () => {
     const it = buildItem(`task:${uid(1)}`, d)!;
-    expect(it.chain.map((c) => [c.title, c.hint])).toEqual([["Viết chương 3", "Tuần 52"], ["Xong đồ án", "Tháng 12/2026"], ["Quý bốn", "Quý 4/2026"]]);
-    expect(it.facts.find((f) => f.label === "Hạn chót")).toMatchObject({ tone: "danger", ref: "day:2026-12-20" });
-    expect(rows(it.ref, "Việc cùng mục tiêu")?.map((r) => [r.title, r.done])).toEqual([["Đo dòng", true]]);
-    expect(it.pageHref).toBe("/tasks?project=%C4%90%E1%BB%93+%C3%A1n");
-    expect(it.options.goals.map((g) => g.label)).toEqual(["Viết chương 3 · Tuần 52", "Xong đồ án · Tháng 12/2026"]);
+    expect(it.chain.map((c) => [c.title, c.hint])).toEqual([["Viết chương 3", "Tuần 52"]]);
+    expect(it.facts).toEqual([]);
+    expect(it.sections).toEqual([]);
+    expect(it.options.goals.map((g) => `${g.title} · ${g.hint}`)).toEqual(["Viết chương 3 · Tuần 52", "Xong đồ án · Tháng 12/2026", "Quý bốn · Quý 4/2026"]);
+    expect(buildItem(`task:${uid(2)}`, d)!.facts).toEqual([{ label: "Xong ngày", value: "Thứ Hai, 21/12/2026", ref: "day:2026-12-21" }]);
+  });
+
+  it("việc: mục tiêu đã xong hay của kỳ khác chỉ còn khi việc đang gắn với nó", () => {
+    const old = goal(23, "Tuần trước", { start: "2026-12-14" });
+    const more = { ...d, goals: [...d.goals, old, goal(24, "Xong rồi", { done: true })] };
+    const titles = (x: LinkData) => buildItem(`task:${uid(3)}`, x)!.options.goals.map((g) => g.title);
+    expect(titles(more)).toEqual(["Viết chương 3", "Xong đồ án", "Quý bốn"]);
+    expect(titles({ ...more, tasks: d.tasks.map((t) => (t.id === uid(3) ? { ...t, goalIds: [old.id] } : t)) })).toContain("Tuần trước");
   });
 
   it("mục tiêu: con, việc (chưa xong trước), cha chọn được, việc còn gắn được", () => {
     const it = buildItem(`goal:${uid(20)}`, d)!;
     expect(rows(it.ref, "Việc của mục tiêu này")?.map((r) => r.title)).toEqual(["Vẽ sơ đồ", "Đo dòng"]);
-    expect(it.progress).toEqual({ value: 0.5, text: "1/2 việc" });
+    expect(it.facts).toContainEqual({ label: "Tiến độ", value: "1/2 việc" });
+    expect(it.chain.map((c) => c.title)).toEqual(["Xong đồ án", "Quý bốn"]);
     expect(it.options.parents.map((p) => p.title)).toEqual(["Xong đồ án"]);
     expect(it.options.tasks.map((t) => t.title)).toEqual(["Khác"]);
     expect(rows(`goal:${uid(21)}`, "Mục tiêu nhỏ hơn")?.map((r) => r.title)).toEqual(["Viết chương 3"]);
@@ -105,18 +114,24 @@ describe("buildItem", () => {
 
   it("thói quen, dự án, lĩnh vực, ngày", () => {
     const h = buildItem(`habit:${uid(40)}`, d)!;
-    expect(h.progress).toEqual({ value: 1, text: "2/2 ngày gần đây" }); // tính từ lần tích đầu; hôm nay chưa tích thì chưa tính
-    expect(h.pageHref).toBe("/habits");
+    expect(h.facts[0]).toEqual({ label: "Đã làm", value: "2/2 ngày gần đây" }); // tính từ lần tích đầu; hôm nay chưa tích thì chưa tính
     // Tạm dừng rồi thì những ngày sau đó không bị tính là lỡ
     const paused = { ...d, habits: d.habits.map((x) => (x.id === uid(40) ? { ...x, to: "2026-12-21" } : x)), today: "2026-12-30" };
-    expect(buildItem(`habit:${uid(40)}`, paused)!.progress!.text).toBe("2/2 ngày gần đây");
+    expect(buildItem(`habit:${uid(40)}`, paused)!.facts[0].value).toBe("2/2 ngày gần đây");
     expect(h.sections[0].rows.map((r) => r.title)).toEqual(["Quý bốn"]);
     expect(buildItem("project:Đồ án", d)?.sections[0].rows).toHaveLength(1);
     expect(buildItem("field:Nhúng", d)?.sections[0].rows[0].title).toBe("Bộ lọc Kalman");
     const day = buildItem("day:2026-12-21", d)!;
     expect(day.sections.map((s) => s.title)).toEqual(["Việc xong", "Thói quen đã làm"]);
     expect(day.log?.date).toBe("2026-12-21");
-    expect(buildItem("day:2020-01-01", d)).toMatchObject({ log: null, sections: [] });
+    expect(day.pageHref).toBe("/journal?month=2026-12#2026-12-21");
+    expect(buildItem("day:2020-01-01", d)).toMatchObject({ log: null, sections: [], learned: [] });
+  });
+
+  it("ngày: từng dòng học được, dòng nào đã thành ghi chú thì có địa chỉ ghi chú", () => {
+    const day = buildItem("day:2026-12-19", { ...d, logs: [log("2026-12-19", { learned: "- pid\n\nTụ lọc nguồn" })] })!;
+    expect(day.learned).toEqual([{ line: "- pid", noteId: uid(31) }, { line: "Tụ lọc nguồn", noteId: null }]);
+    expect(day.texts).toEqual([]);
   });
 
   it("tên: tìm theo ưu tiên; không có, sai dạng hay đã xoá → null", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 // Ngăn chi tiết (SPEC.md mục 13.1): `?xem=<loại>:<id>` ở bất kỳ trang nào. Không khoá trang phía sau: bấm mục khác thì
-// ngăn đổi nội dung. Đang sửa dở mà rời đi thì giữ lại form và hỏi, không mất chữ đã gõ.
+// ngăn đổi nội dung. Việc và mục tiêu tự lưu; ghi chú, nhật ký đang sửa dở mà rời đi thì giữ lại form và hỏi.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -11,15 +11,16 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { ItemDetail } from "@/lib/links/item";
-import { ITEM_PARAM, closeItem, openItem } from "@/lib/links/open";
-import { itemRef, parseRef, type ItemRef } from "@/lib/links/types";
+import { ITEM_PARAM, closeItem, itemHref, openItem } from "@/lib/links/open";
+import { KIND_LABEL, itemRef, parseRef, type ItemRef } from "@/lib/links/types";
 import { useDataStamp } from "./data-stamp";
 import { ItemView } from "./item-view";
 import { SESSION_EXPIRED_MESSAGE } from "./messages";
 
 type Loaded = { ref: ItemRef; detail: ItemDetail } | { ref: ItemRef; detail: null; status: number };
 
-const isTyping = (el: Element | null) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+/** Ô đang gõ mà Esc không nên đóng ngăn; ô tự lưu thì đóng được vì chữ đã gõ vẫn được lưu. */
+const isTyping = (el: Element | null) => el instanceof HTMLElement && !el.matches("[data-autosave], select") && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 /** Có lớp khác đang mở (lịch, menu, bảng tìm nhanh…), không tính chính ngăn này. */
 const popupOpen = (panel: HTMLElement | null) =>
   [...document.querySelectorAll('[data-slot="popover-content"], [data-slot="dropdown-menu-content"], [role="dialog"][aria-modal="true"], [data-slot="alert-dialog-content"]')].some((el) => el !== panel);
@@ -32,7 +33,7 @@ function lockOutside(panel: HTMLElement): () => void {
   const locked: HTMLElement[] = [];
   for (let el: HTMLElement = panel; el.parentElement && el !== document.body; el = el.parentElement) {
     for (const other of el.parentElement.children) {
-      if (other === el || !(other instanceof HTMLElement) || other.inert || other.matches("script, style, next-route-announcer, [aria-live]")) continue;
+      if (other === el || !(other instanceof HTMLElement) || other.inert || other.matches("script, style, next-route-announcer, [aria-live], [data-drawer-backdrop]")) continue;
       other.inert = true;
       locked.push(other);
     }
@@ -82,21 +83,32 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
 
   // Mở hoặc đổi mục → đưa focus vào ngăn; đóng → trả về chỗ vừa bấm
   const unlock = useRef<(() => void) | null>(null);
+  const last = useRef(active);
+  useEffect(() => {
+    last.current = active;
+  }, [active]);
   useEffect(() => {
     const opener = document.activeElement;
     return () => {
       unlock.current?.(); // chỗ vừa bấm còn bị khoá thì không nhận focus được
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+      // Danh sách vẽ lại (đổi ngày, tích xong) thì dòng vừa bấm có thể đã thay: tìm lại theo địa chỉ, không còn nữa thì về đầu nội dung
+      const again = () => document.querySelector<HTMLElement>(`main a[href="${CSS.escape(itemHref(last.current))}"]`) ?? document.querySelector<HTMLElement>("main");
+      const back = opener instanceof HTMLElement && opener.isConnected ? opener : again();
+      if (back !== document.body) back?.focus({ preventScroll: true });
     };
   }, []);
-  // Điện thoại: ngăn phủ kín màn hình nên focus phải ở lại bên trong
+  // Điện thoại: ngăn phủ gần kín màn hình nên focus phải ở lại bên trong. Chờ có nội dung mới khoá: mở thẳng bằng địa chỉ
+  // mà khoá ngay thì React chưa nhận xong HTML của trang phía sau, gặp `inert` lạ là báo lệch.
   const full = useIsMobile();
+  const ready = loaded !== null;
   useEffect(() => {
-    if (!full || !panel.current) return;
-    const undo = lockOutside(panel.current);
-    unlock.current = undo;
-    return undo;
-  }, [full]);
+    if (!full || !ready || !panel.current) return;
+    unlock.current = lockOutside(panel.current);
+    return () => {
+      unlock.current?.();
+      unlock.current = null;
+    };
+  }, [full, ready]);
   useEffect(() => panel.current?.focus({ preventScroll: true }), [active]);
 
   // Esc đóng ngăn, trừ khi đang sửa hoặc đang có lớp khác mở (lịch, menu, "Nhắc tới…"): lớp đó tự nhận Esc trước
@@ -104,13 +116,13 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
   const skip = useRef(false);
   useEffect(() => {
     const before = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.isComposing) return;
       const at = document.activeElement;
       const outside = !panel.current?.contains(at) && at !== document.body;
       skip.current = busy || popupOpen(panel.current) || outside || isTyping(at);
     };
     const after = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !skip.current && !e.defaultPrevented) closeItem();
+      if (e.key === "Escape" && !e.isComposing && !skip.current && !e.defaultPrevented) closeItem();
     };
     document.addEventListener("keydown", before, true);
     document.addEventListener("keydown", after);
@@ -127,51 +139,55 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
   };
 
   return (
-    <aside
-      ref={panel}
-      role="dialog"
-      aria-modal={full || undefined}
-      aria-label={shown?.detail ? shown.detail.title : "Chi tiết"}
-      tabIndex={-1}
-      className="fixed inset-y-0 right-0 z-40 flex w-full flex-col overflow-y-auto overscroll-contain border-line md:border-l bg-raised shadow-xl transition-[translate,opacity] duration-200 outline-none starting:translate-x-6 starting:opacity-0 md:w-[27.5rem]"
-    >
-      <Button variant="ghost" size="icon" aria-label="Đóng" onClick={closeItem} className="absolute top-3 right-3 z-10 size-10 max-md:size-11">
-        <XIcon />
-      </Button>
-      {leaving && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 border-b border-line bg-accent-soft py-3 pr-14 pl-5 text-[0.9375rem]">
-          <p className="w-full">Bạn đang sửa dở mục này.</p>
-          <Button onClick={() => openItem(active)}>
-            Sửa tiếp
-          </Button>
-          <Button variant="ghost" onClick={stopEditing}>
-            Bỏ phần đang sửa
+    <>
+      {/* Điện thoại: phần trang còn thấy phía trên tấm trượt, chạm vào là đóng */}
+      <div data-drawer-backdrop aria-hidden="true" onClick={closeItem} className="fixed inset-0 z-40 bg-black/50 transition-opacity duration-200 md:hidden starting:opacity-0" />
+      <aside
+        ref={panel}
+        role="dialog"
+        aria-modal={full || undefined}
+        aria-label={shown?.detail ? `${KIND_LABEL[shown.detail.kind]}: ${shown.detail.title}` : "Chi tiết"}
+        tabIndex={-1}
+        className="fixed inset-x-0 top-10 bottom-0 z-40 flex flex-col border-line bg-background transition-[translate,opacity] duration-200 outline-none max-md:rounded-t-sm max-md:starting:translate-y-10 md:top-0 md:left-auto md:w-[31rem] md:border-l starting:opacity-0 md:starting:translate-x-6"
+      >
+        <div className="flex h-13 shrink-0 items-center justify-end px-1.5 md:h-15 md:px-3">
+          <Button variant="ghost" size="icon" aria-label="Đóng" onClick={closeItem}>
+            <XIcon className="size-6" />
           </Button>
         </div>
-      )}
-      <div className="flex flex-1 flex-col px-5 pt-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
-        {!shown ? (
-          <div role="status" aria-label="Đang tải" className="space-y-4 pr-10">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-7 w-3/4" />
-            <Skeleton className="h-4 w-1/2" />
-            <Skeleton className="mt-8 h-32 w-full" />
+        {leaving && (
+          <div role="alert" className="flex flex-wrap items-center gap-2 border-y border-line bg-accent-soft px-5 py-3 md:px-8">
+            <p className="w-full">Bạn đang sửa dở mục này.</p>
+            <Button onClick={() => openItem(active)}>Sửa tiếp</Button>
+            <Button variant="ghost" onClick={stopEditing}>
+              Bỏ phần đang sửa
+            </Button>
           </div>
-        ) : shown.detail ? (
-          <ItemView
-            key={shown.detail.ref}
-            detail={shown.detail}
-            editing={busy}
-            onEdit={() => setEditing(active)}
-            onDirty={() => onHold(active)}
-            onDone={stopEditing}
-            reload={load}
-          />
-        ) : (
-          <Missing refId={active} status={shown.status} retry={() => void load()} />
         )}
-      </div>
-    </aside>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-[calc(2.5rem+env(safe-area-inset-bottom))] md:px-8">
+          {!shown ? (
+            <div role="status" aria-label="Đang tải">
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="mt-8 h-4 w-1/2" />
+              <Skeleton className="mt-8 h-4 w-2/5" />
+              <Skeleton className="mt-8 h-4 w-3/5" />
+            </div>
+          ) : shown.detail ? (
+            <ItemView
+              key={shown.detail.ref}
+              detail={shown.detail}
+              editing={busy}
+              onEdit={() => setEditing(active)}
+              onDirty={() => onHold(active)}
+              onDone={stopEditing}
+              reload={load}
+            />
+          ) : (
+            <Missing refId={active} status={shown.status} retry={() => void load()} />
+          )}
+        </div>
+      </aside>
+    </>
   );
 }
 
@@ -191,8 +207,8 @@ function Missing({ refId, status, retry }: { refId: ItemRef; status: number; ret
   }
 
   return (
-    <div className="space-y-3 pr-10 text-[0.9375rem]">
-      <h2 className="text-lg font-semibold">{status === 404 || status === 400 ? (name ?? "Không tìm thấy mục này") : "Chưa tải được dữ liệu"}</h2>
+    <div className="space-y-4">
+      <h2 className="text-2xl leading-tight font-semibold tracking-tight break-words">{status === 404 || status === 400 ? (name ?? "Không tìm thấy mục này") : "Chưa tải được dữ liệu"}</h2>
       {status === 401 ? (
         <>
           <p className="text-muted-foreground">{SESSION_EXPIRED_MESSAGE}</p>
@@ -200,7 +216,7 @@ function Missing({ refId, status, retry }: { refId: ItemRef; status: number; ret
         </>
       ) : status === 404 || status === 400 ? (
         <>
-          <p className="text-muted-foreground">{name ? "Chưa có gì mang tên này. Có thể nó đã bị xoá hoặc đổi tên." : "Có thể nó đã bị xoá."}</p>
+          <p className="text-muted-foreground">{name ? "Chưa có gì mang tên này." : "Có thể mục này đã bị xoá."}</p>
           {name && (
             <Button onClick={create} disabled={pending}>
               {pending ? "Đang tạo…" : "Tạo ghi chú với tên này"}
@@ -209,7 +225,6 @@ function Missing({ refId, status, retry }: { refId: ItemRef; status: number; ret
         </>
       ) : (
         <>
-          <p className="text-muted-foreground">Kiểm tra mạng, hoặc thử lại sau ít phút.</p>
           <Button onClick={retry}>Thử lại</Button>
         </>
       )}

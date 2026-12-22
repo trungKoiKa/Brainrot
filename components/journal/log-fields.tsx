@@ -1,6 +1,6 @@
 "use client";
 
-// Ba ô nhật ký dùng chung cho trang Nhật ký và ngăn chi tiết: một ô chính, hai ô phụ bấm "Viết thêm" mới hiện.
+// Ba ô nhật ký dùng chung cho trang Nhật ký, Hôm nay và ngăn chi tiết: một ô chính, hai ô phụ chỉ hiện khi người dùng cần.
 
 import { useId, useState } from "react";
 import { PlusIcon } from "lucide-react";
@@ -8,14 +8,13 @@ import { MentionTextarea } from "@/components/links/mention-textarea";
 import { Button } from "@/components/ui/button";
 import type { LogText } from "@/lib/journal";
 import { MAX_TEXT } from "@/lib/quick-capture";
+import { LOG_LABEL } from "./log-labels";
 
-/** Nhãn khi đọc lại: ô chính là chữ nhật ký nên không cần nhãn. */
-export const LOG_LABEL = { done: null, dropped: "Còn dở", learned: "Học được" } as const;
+/** Viết thẳng lên giấy: không khung, chỉ dòng kẻ dưới */
+const PAPER = "rounded-none border-0 border-b-2 border-primary bg-transparent px-0 focus-visible:ring-0 focus-visible:shadow-[0_1px_0_var(--primary)]";
 
-const EXTRA = [
-  { key: "dropped", label: "Còn gì dở dang?", placeholder: "Việc định làm mà chưa xong…" },
-  { key: "learned", label: "Học được gì?", placeholder: "Một điều mới hiểu ra…" },
-] as const;
+const EXTRA = ["dropped", "learned"] as const;
+type Extra = (typeof EXTRA)[number];
 
 export const isBlank = (v: LogText) => !v.done.trim() && !v.dropped.trim() && !v.learned.trim();
 
@@ -30,20 +29,25 @@ export function LogFields({
   onChange: (key: keyof LogText, value: string) => void;
   /** "Hôm nay thế nào?" */
   question: string;
-  /** Câu hỏi đã là tiêu đề khối: nhãn chỉ còn cho trình đọc màn hình */
+  /** Viết thẳng lên giấy: câu hỏi là chữ mờ trong ô, ô chữ lớn chỉ có dòng kẻ dưới. Không thì câu hỏi là nhãn phía trên. */
   hideQuestion?: boolean;
   autoFocus?: boolean;
 }) {
   const id = useId();
-  /** "click": người dùng vừa bấm "Viết thêm" → đưa con trỏ vào ô mới hiện */
-  const [open, setOpen] = useState<"auto" | "click" | null>(null);
-  // Đã mở thì giữ mở, kể cả khi người dùng xoá hết chữ trong ô
-  if (!open && (values.dropped || values.learned)) setOpen("auto");
+  /** Đã bắt đầu viết (đưa con trỏ vào ô, hoặc đã có chữ) thì mới bày hai nút mở ô phụ */
+  const [touched, setTouched] = useState(false);
+  /** Ô phụ đã mở thì giữ mở, kể cả khi người dùng xoá hết chữ trong ô */
+  const [open, setOpen] = useState<readonly Extra[]>([]);
+  /** Ô vừa mở bằng nút: đưa con trỏ vào đó */
+  const [clicked, setClicked] = useState<Extra | null>(null);
+  const missing = EXTRA.filter((k) => values[k] && !open.includes(k));
+  if (missing.length) setOpen([...open, ...missing]);
+  const closed = EXTRA.filter((k) => !open.includes(k));
 
   return (
-    <>
-      <div className="space-y-1.5">
-        <label htmlFor={`${id}-done`} className={hideQuestion ? "sr-only" : "block font-medium"}>
+    <div className="flex flex-col gap-3" onFocus={() => setTouched(true)}>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={`${id}-done`} className={hideQuestion ? "sr-only" : "font-semibold"}>
           {question}
         </label>
         <MentionTextarea
@@ -52,39 +56,42 @@ export function LogFields({
           autoFocus={autoFocus}
           value={values.done}
           onChange={(e) => onChange("done", e.target.value)}
-          placeholder="Ví dụ: tan làm sớm, nấu được bữa tối ngon…"
+          placeholder={hideQuestion ? question : undefined}
           maxLength={MAX_TEXT}
-          className="min-h-24"
+          className={
+            hideQuestion
+              ? `${PAPER} min-h-28 py-3 text-xl leading-normal md:min-h-33 md:text-[1.4375rem]`
+              : "min-h-24"
+          }
         />
       </div>
-      {open ? (
-        EXTRA.map((f, i) => (
-          <div key={f.key} className="space-y-1.5">
-            <label htmlFor={`${id}-${f.key}`} className="block font-medium">
-              {f.label}
-            </label>
-            <MentionTextarea
-              id={`${id}-${f.key}`}
-              name={f.key}
-              autoFocus={i === 0 && open === "click"}
-              value={values[f.key]}
-              onChange={(e) => onChange(f.key, e.target.value)}
-              placeholder={f.placeholder}
-              maxLength={MAX_TEXT}
-            />
-          </div>
-        ))
-      ) : (
-        <Button
-          type="button"
-          variant="ghost"
-          className="-ml-3 self-start px-3 text-primary"
-          onClick={() => setOpen("click")}
-        >
-          <PlusIcon aria-hidden="true" />
-          Viết thêm
-        </Button>
+      {EXTRA.filter((k) => open.includes(k)).map((k) => (
+        <div key={k} className={`flex flex-col ${hideQuestion ? "pt-2" : "gap-1.5"}`}>
+          <label htmlFor={`${id}-${k}`} className="font-semibold">
+            {LOG_LABEL[k]}
+          </label>
+          <MentionTextarea id={`${id}-${k}`} name={k} autoFocus={clicked === k} value={values[k]} onChange={(e) => onChange(k, e.target.value)} maxLength={MAX_TEXT} className={hideQuestion ? `${PAPER} min-h-12` : undefined} />
+        </div>
+      ))}
+      {closed.length > 0 && (touched || !isBlank(values)) && (
+        <div className="-ml-3 flex flex-wrap">
+          {closed.map((k) => (
+            <Button
+              key={k}
+              type="button"
+              variant="ghost"
+              className="px-3 text-primary"
+              onClick={() => {
+                setClicked(k);
+                setOpen([...open, k]);
+              }}
+            >
+              <PlusIcon aria-hidden="true" />
+              {LOG_LABEL[k]}
+            </Button>
+          ))}
+        </div>
       )}
-    </>
+    </div>
   );
 }

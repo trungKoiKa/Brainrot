@@ -8,8 +8,8 @@ import { useMemo, useSyncExternalStore } from "react";
 export type FirstStepsState =
   /** Đang làm dở; `task`: việc vừa thêm ở bước 1, để bước 3 gắn vào mục tiêu */
   | { step: 1 | 2 | 3; task: { id: string; title: string } | null }
-  /** Đã xong hoặc bỏ qua. `tip`: còn hiện gợi ý "bấm vào vòng tròn", tắt sau lần tích đầu */
-  | { over: true; tip: boolean };
+  /** Đã xong hoặc bỏ qua */
+  | { over: true };
 
 const memory = new Map<string, string>();
 const listeners = new Set<() => void>();
@@ -41,8 +41,8 @@ function write(key: string, state: FirstStepsState) {
 function parse(raw: string | null): FirstStepsState | null {
   if (!raw) return null;
   try {
-    const v = JSON.parse(raw) as { over?: unknown; tip?: unknown; step?: unknown; task?: { id?: unknown; title?: unknown } | null } | null;
-    if (v?.over === true) return { over: true, tip: v.tip === true };
+    const v = JSON.parse(raw) as { over?: unknown; step?: unknown; task?: { id?: unknown; title?: unknown } | null } | null;
+    if (v?.over === true) return { over: true };
     if (v?.step !== 1 && v?.step !== 2 && v?.step !== 3) return null;
     const { id, title } = v.task ?? {};
     return { step: v.step, task: typeof id === "string" && typeof title === "string" ? { id, title } : null };

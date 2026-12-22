@@ -90,19 +90,6 @@ export function dayRows(today: string, tasks: Task[]): DayList {
 export const sinceLabel = (plannedOn: string, today: string) => (plannedOn === addDays(today, -1) ? "từ hôm qua" : `từ ${formatDay(plannedOn, true)}`);
 
 /**
- * Vì sao "Hôm nay làm" trống (khi không có cả gợi ý), để nói đúng câu (SPEC.md mục 5.1, critique 06/11/2026):
- * - `no-tasks`: chưa có việc nào → mời ghi việc đầu tiên
- * - `all-done`: mọi việc đã xong
- * - `scheduled-later`: còn việc nhưng đều đã xếp ngày khác
- */
-export type TodayEmptyKind = "no-tasks" | "all-done" | "scheduled-later";
-
-export function todayEmptyKind(tasks: Task[]): TodayEmptyKind {
-  if (tasks.length === 0) return "no-tasks";
-  return tasks.some(isOpen) ? "scheduled-later" : "all-done";
-}
-
-/**
  * Việc chọn được cho ngày mai (khối Cuối ngày): đã xếp ngày mai, rồi việc hôm nay còn dở (kể cả trễ), rồi việc chưa có
  * ngày; trong nhóm thì ưu tiên cao trước.
  */
@@ -113,15 +100,4 @@ export function tomorrowCandidates(today: string, tasks: Task[], limit = 8): Tas
   const unfinished = open.filter((t) => t.plannedOn !== null && t.plannedOn <= today).sort(compareTasks);
   const unplanned = open.filter((t) => t.plannedOn === null).sort(compareTasks);
   return [...picked, ...unfinished, ...unplanned].slice(0, Math.max(limit, picked.length));
-}
-
-export type DeadlineItem = Task & { deadline: string; daysLeft: number };
-
-/** Task chưa xong có deadline ≤ hôm nay + 14 (gồm cả quá hạn), sắp theo deadline. */
-export function upcomingDeadlines(today: string, tasks: Task[], horizon = 14): DeadlineItem[] {
-  return tasks
-    .filter((t): t is Task & { deadline: string } => isOpen(t) && t.deadline !== null)
-    .map((t) => ({ ...t, daysLeft: daysBetween(today, t.deadline) }))
-    .filter((t) => t.daysLeft <= horizon)
-    .sort((a, b) => (a.deadline < b.deadline ? -1 : a.deadline > b.deadline ? 1 : 0));
 }

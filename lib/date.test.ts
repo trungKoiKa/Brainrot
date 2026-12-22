@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, formatDay, greetingVN, isEveningVN, longDateVN, toVNDate, todayVN, weekdayShort, workdayVN } from "./date";
+import { addDays, daysBetween, formatDay, isEveningVN, toVNDate, todayVN, weekdayShort, workdayVN } from "./date";
 
 describe("ngày theo giờ Việt Nam", () => {
   it("todayVN đổi ngày đúng lúc 0 giờ VN (17:00 UTC)", () => {
@@ -20,15 +20,6 @@ describe("ngày theo giờ Việt Nam", () => {
     expect(daysBetween("2026-10-22", "2026-10-20")).toBe(-2);
   });
 
-  it("lời chào theo buổi (giờ VN)", () => {
-    expect(greetingVN(new Date("2026-10-22T01:00:00Z"))).toBe("Chào buổi sáng"); // 08:00
-    expect(greetingVN(new Date("2026-10-22T05:00:00Z"))).toBe("Chào buổi trưa"); // 12:00
-    expect(greetingVN(new Date("2026-10-22T08:00:00Z"))).toBe("Chào buổi chiều"); // 15:00
-    expect(greetingVN(new Date("2026-10-22T13:00:00Z"))).toBe("Chào buổi tối"); // 20:00
-    expect(greetingVN(new Date("2026-10-22T18:30:00Z"))).toBe("Chào buổi tối"); // 01:30 hôm sau
-    expect(greetingVN(new Date("2026-10-22T21:00:00Z"))).toBe("Chào buổi sáng"); // 04:00 hôm sau
-  });
-
   it("Today đổi ngày lúc 4:00 (giờ VN)", () => {
     expect(workdayVN(new Date("2026-10-22T16:59:00Z"))).toBe("2026-10-22"); // 23:59
     expect(workdayVN(new Date("2026-10-22T18:30:00Z"))).toBe("2026-10-22"); // 01:30 ngày 23 → vẫn ngày 22
@@ -47,7 +38,6 @@ describe("ngày theo giờ Việt Nam", () => {
   it("định dạng ngày", () => {
     expect(formatDay("2026-12-06")).toBe("06/12/2026");
     expect(formatDay("2026-12-06", true)).toBe("06/12");
-    expect(longDateVN(new Date("2026-10-22T01:00:00Z"))).toBe("Thứ Năm, 22/10/2026");
   });
 });
 

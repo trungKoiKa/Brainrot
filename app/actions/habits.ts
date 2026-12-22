@@ -37,7 +37,7 @@ const startDay = (month: string) => [todayVN(), workdayVN()].find((d) => monthOf
 const cleanName = (raw: unknown) => (typeof raw === "string" ? raw.trim().replace(/\s+/g, " ") : "");
 const nameError = (name: string) => (!name ? "Nhập tên thói quen." : name.length > MAX_HABIT_NAME ? `Tên tối đa ${MAX_HABIT_NAME} ký tự.` : null);
 const clashError = (h: Habit) =>
-  isPaused(h, todayVN()) ? `“${h.name}” đang tạm dừng. Bấm “Theo dõi tiếp” ở trang Thói quen để dùng lại.` : `Bạn đã có thói quen “${h.name}”.`;
+  isPaused(h, todayVN()) ? `“${h.name}” đang tạm nghỉ. Bấm “Theo dõi tiếp” ở trang Thói quen để dùng lại.` : `Bạn đã có thói quen “${h.name}”.`;
 
 /** Thêm thói quen, theo dõi từ `month` (YYYY-MM). Trả id để Hoàn tác. */
 export async function addHabitAction(month: string, rawName: string): Promise<{ ok: true; id: string } | { ok: false; error: string }> {

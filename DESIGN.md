@@ -1,99 +1,93 @@
 ---
 name: Brainrot
-direction: Trăng tròn dần
+direction: Lịch bloc
 updated: 2026-12-22
 source: app/globals.css
 ---
 
-# DESIGN.md: "Trăng tròn dần"
+# DESIGN.md: "Lịch bloc"
 
-Người mới mở web phải biết bấm vào đâu trong 10 giây. Mỗi màn trả lời một câu hỏi, gồm tối đa ba khối. Nét riêng duy nhất là
-**vầng trăng đầy dần**: mọi tiến độ (việc hôm nay, thói quen, mục tiêu) đều vẽ bằng một kiểu, nhìn là biết còn thiếu bao nhiêu.
+Brainrot là tờ lịch treo tường xé từng ngày mà nhà nào ở Việt Nam cũng có: số ngày thật to, ngày âm ở dưới, Chủ nhật in đỏ, còn khoảng
+giấy trắng để ghi. Mọi màn đều đi ra từ tờ lịch đó: **con số lớn là tiêu đề, việc ghi thẳng lên giấy bằng dòng kẻ**.
 
 Màu và cỡ thật nằm ở `app/globals.css`. File này nói **khi nào dùng gì**; hai bên lệch nhau thì sửa cho khớp ngay.
 
+## Nguyên tắc
+
+1. **Giấy, không thẻ.** Nội dung nằm trực tiếp trên nền trang. Không khung, không thẻ, không bóng đổ, không khối nền màu bao danh sách.
+   Nhóm bằng khoảng trắng, dòng kẻ và lề số.
+2. **Một dòng một việc.** Dòng chỉ có ô tích, tên và một thông tin ở cột phải (hạn). Mọi thứ khác ở ngăn chi tiết, mở bằng cách bấm tên.
+3. **Thêm ở ngay trong danh sách.** Dòng trống có dấu cộng (`AddLine`). Lựa chọn và nút chỉ hiện khi đã gõ chữ.
+4. **Không giải thích điều nhìn là biết.** Không câu phụ dưới tên trang, không chữ mẫu "Ví dụ: …", không nhãn lặp lại điều cạnh nó.
+5. **To nhỏ rõ ràng.** Số ngày 440px, tên trang 52px, việc quan trọng 23px, chữ thường 17px. Không để mọi thứ cùng cỡ.
+
 ## Màu
 
-Ba màu, mỗi màu một nghĩa. Màu không bao giờ là thông tin duy nhất: luôn có chữ hoặc số đi kèm.
+Hai mực trên giấy trắng. Nền tối là giấy xanh rêu đậm, mực sáng.
 
-| Nghĩa | Token | Sáng | Tối |
+| Token | Sáng | Tối | Nghĩa |
 |---|---|---|---|
-| **Bấm được** | `primary` | #2b4c94 | #a9c2ff |
-| **Đã làm xong** | `moon`, viền `moon-edge` | #ffc94d, #946000 | #ffd166 |
-| **Trễ, hạn hôm nay, xoá** | `danger` | #b3261e | #ffa39b |
+| `background` = `surface` | #ffffff | #10201a | Giấy |
+| `foreground` | #16201b | #ecf3ee | Chữ |
+| `muted-foreground` | #54625a | #a5b7ac | Chữ phụ, chữ mờ trong ô |
+| `line` | #cfd9d3 | #2e4338 | Dòng kẻ |
+| `input-border` | #6d7d74 | #7f9488 | Viền ô nhập, ô tích (≥ 3:1) |
+| `primary` | #00653c | #63cb95 | Mực xanh: đã làm, đang chọn, nút chính, con số của kỳ này |
+| `accent-soft` | #e2f0e7 | #1c3529 | Rê chuột |
+| `danger` | #c4161c | #ff857a | Trễ, xoá, lỗi, Chủ nhật |
+| `band`, `on-band` | #00653c, #fff | #0a4a2f, #fff | Gáy lịch (thanh trên, thanh dưới điện thoại) |
+| `day` | mực xanh | mực xanh | Con số của hôm nay; Chủ nhật tự thành đỏ |
 
-| Token nền và chữ | Sáng | Tối | Dùng cho |
-|---|---|---|---|
-| `background`, `sidebar-bg` | #edf1f7 | #111828 | Nền trang, thanh bên |
-| `surface` | #ffffff | #1a2336 | Khối, ô nhập |
-| `surface-muted` | #f4f6fa | #222d43 | Rê chuột, khung chờ |
-| `selected`, `accent-soft` | #dbe4f5, #e3eaf8 | #26365c | Mục đang chọn, nút phụ |
-| `foreground` | #1b2440 | #edf1fa | Chữ chính |
-| `muted-foreground` | #4c5673 | #b3bdd3 | Chữ phụ |
-| `line` | #dce2ec | #2d3950 | Viền khối |
-| `input-border` | #77829c | #7886a3 | Viền ô nhập, vòng tích (≥ 3:1) |
-| `moon-empty` | #dfe5ef | #35425e | Phần trăng chưa sáng |
-
-- Không có chữ màu vàng. Dấu tích trên nền trăng dùng `moon-ink`.
-- Theme sáng: trăng bắt buộc có viền `moon-edge` 1,5px, vì vàng trên trắng không đủ tương phản.
-- Chữ đạt AA (4,5:1) ở cả hai theme.
+- **Chủ nhật:** `data-day="cn"` trên `<html>` đổi `day` và `band` sang đỏ. Ngày Chủ nhật trong lịch, tuần cũng màu đỏ.
+- Màu không bao giờ là thông tin duy nhất: "trễ 2 ngày" có chữ, ô đã tích có dấu.
+- Chữ đạt AA (4,5:1) ở cả hai theme. Không gradient, không màu thứ ba, không màu theo dự án.
 
 ## Chữ
 
-Tiêu đề Lexend 600. Chữ đọc Be Vietnam Pro 400, 500, 600 (dấu tiếng Việt rõ). Số trong cột dùng `tabular-nums`.
+- **Phudu 800** (`display`, `num`): chữ dựng theo biển hiệu và lịch in Việt Nam. Chỉ cho con số lớn, tên trang, nhãn lề. `num` có dòng rất
+  khít nên chỉ dùng cho chữ số. Không dùng cho tên việc, nút, câu văn.
+- **Archivo** cho tất cả phần còn lại: 400 thường, 500 mục điều hướng, 600 nhấn.
 
-| Vai trò | Cỡ / dòng |
-|---|---|
-| Tiêu đề trang | 28 / 36, điện thoại 24 / 32 |
-| Tiêu đề khối | 18 / 26 |
-| Tên việc, thói quen, mục tiêu | 16 / 24 |
-| Chữ thường, nút, ô nhập | 15 / 22 (ô nhập trên điện thoại 16 để không tự phóng to) |
-| Chú thích | 13 / 18, nhỏ nhất |
+| Vai trò | Máy tính | Điện thoại |
+|---|---|---|
+| Số ngày ở Hôm nay | 440 | 164 |
+| Tên trang (`PageHeader`) | 52 | 38 |
+| Lề số | 76 (chữ 40) | 46 (chữ 33) |
+| Tên mục tiêu, việc quan trọng | 23–25, đậm 600 | 20–22 |
+| Tên việc, chữ thường, ô nhập | 17 | 17 |
+| Hạn, chú thích | 15, nhỏ nhất 14 | 15, nhỏ nhất 14 |
 
-Viết hoa kiểu câu. Đoạn văn tối đa 60 ký tự một dòng.
+## Khung
 
-## Khối và khoảng cách
+- Gáy lịch 60px ở trên (điện thoại 50px) chứa tên web, năm mục, Tìm, tài khoản. Mục đang mở là một thẻ giấy liền với trang bên dưới.
+- Điện thoại: năm mục ở thanh dưới, cùng tên và thứ tự: **Hôm nay, Việc, Thói quen, Mục tiêu, Ghi chép**. Chỉ chữ, không icon.
+- Nội dung rộng tối đa 1200, canh lề trái với tên web. Trang danh sách dùng `slim` (944).
 
-- Nền trang xám xanh nhạt, nội dung nằm trong khối trắng (`Card`): viền 1px, bo 16, không bóng, đệm 24 (điện thoại 16). Khối cách
-  khối 24. Không lồng khối trong khối.
-- Bề ngang nội dung tối đa 1080.
-- Bo góc: 6 nhãn, 10 nút và ô nhập, 14 lớp nổi, 16 khối, tròn cho ô tích và thẻ chọn.
-- Dòng danh sách cao từ 56, không kẻ vạch giữa các dòng, rê vào có nền `surface-muted`. Dòng phụ tối đa hai ý.
-- Bóng đổ chỉ cho lớp nổi. Không cuộn ngang từ 320px.
+## Mảnh dùng chung
 
-## Nút
+| Mảnh | File | Dùng khi |
+|---|---|---|
+| Tờ lịch | `components/day-leaf.tsx` | Hôm nay, Đăng nhập, Đăng ký |
+| Đầu trang | `components/page-header.tsx`, `period-nav.tsx` | Mọi trang khác; trang theo kỳ thì tên trang là tên kỳ |
+| Lề số | `components/margin-section.tsx` | Nhóm theo ngày, mục tiêu với tiến độ, nhật ký |
+| Dòng việc | `components/tasks/task-row.tsx` | Mọi chỗ có việc |
+| Dòng thêm | `components/add-line.tsx` | Mọi chỗ thêm mới |
+| Chọn một trong vài | `components/text-tabs.tsx`, `LinkTabs` | Chữ, mục đang chọn đậm và gạch chân 3px |
 
-- Cao 40, điện thoại 44. Mỗi khối tối đa một nút `default`; phụ dùng `secondary`; nút chữ màu `primary`, đậm, kèm icon.
-- Nút Thêm không mờ khi ô trống: bấm vào thì đưa con trỏ tới ô nhập.
-- Không có nút chỉ hiện khi rê chuột mà điện thoại không thấy.
-
-## Trăng
-
-`components/moon.tsx`, phần sáng tỉ lệ đúng với giá trị. Luôn cạnh con số ("6/30 ngày", "3 trên 8 việc").
-
-| Chỗ | Cỡ |
-|---|---|
-| Đầu trang Hôm nay | 72 |
-| Mục tiêu | 40 (ở Hôm nay nhỏ hơn) |
-| Thói quen theo quý, theo năm | 72, 44 |
-
-- Kỳ chưa tới: vòng nét đứt (`future`). Chưa có gì để tính thì không vẽ trăng, không ghi 0%.
-- Tích từng ngày dùng vòng tròn: rỗng là chưa làm và bấm được, vàng có dấu tích là đã làm.
-
-## Điều hướng
-
-Năm mục, cùng tên và thứ tự ở thanh bên (máy tính) và thanh dưới (điện thoại): **Hôm nay, Việc, Thói quen, Mục tiêu, Ghi chép**.
-Cài đặt ở chân thanh bên, trên điện thoại là nút ở góc phải trên. `Ctrl K` tìm và thêm nhanh.
+- Bo góc một cỡ 4px. Dòng kẻ 1px, dưới nhóm việc quan trọng 2px đậm.
+- Ô tích vuông, viền 2px; đã tích thì tô mực xanh, dấu tích, tên gạch ngang.
+- Nút chính tô mực xanh, cao 44; mỗi trang hiếm khi có quá một nút tô. Nút phụ viền; nút chữ không nền.
+- Vùng chạm từ 44px. Không có gì chỉ hiện khi rê chuột.
+- Tiến độ là **con số** ("1/5"), không vòng tròn, không thanh. Thói quen theo quý, năm: số ngày mỗi tháng, tháng làm nhiều thì số to hơn.
+- Nút Hoàn tác trong dải báo tối màu ở dưới, 8 giây.
 
 ## Câu chữ
 
-- Từ đời thường, không tiếng Anh, không thuật ngữ. "Hạn chót", "Làm ngày nào", "từ hôm qua".
-- Màn trống: một câu nói mục này để làm gì và một nút làm ngay. Không cảnh báo, không trách.
-- Ví dụ trong ô nhập hợp với mọi người: "Gọi điện cho mẹ".
+- Từ đời thường, không tiếng Anh, không thuật ngữ. Ngắn nhất mà vẫn hiểu.
+- Màn trống: tối đa một câu ngắn, rồi tới chỗ gõ.
+- Nút nói đúng việc nó làm: "Tạo tài khoản", "Dời sang mai".
 
 ## Không dùng
 
-- Lưới ô vuông kiểu GitHub, thanh tiến độ, ô số liệu, biểu đồ nhiều màu.
-- Màu nhấn thứ hai, chấm màu theo dự án, mã màu viết thẳng trong component, gradient.
-- Nét vẽ nối giữa các cột. Liên kết viết thành chữ: "Cho mục tiêu X".
-- Chuyển động trang trí. Phản hồi 150 đến 200ms, tôn trọng `prefers-reduced-motion`.
+Thẻ bo góc có viền, bóng đổ, gradient, kính mờ, viên thuốc màu, icon trang trí, mũi tên sau chữ, nhãn nhỏ phía trên tiêu đề, câu phụ dưới
+tiêu đề, vòng tiến độ, thanh tiến độ, lưới ô vuông kiểu GitHub, chuyển động trang trí. Phản hồi 120 đến 220ms, tôn trọng `prefers-reduced-motion`.

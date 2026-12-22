@@ -143,14 +143,6 @@ export function periodLabel(p: Period): string {
   }
 }
 
-/** Nhãn ngắn trên cột biểu đồ kỳ con. */
-export function shortLabel(p: Period): string {
-  if (p.level === "quarter") return `Q${p.key.slice(6)}`;
-  if (p.level === "month") return `T${Number(p.key.slice(5))}`;
-  if (p.level === "week") return `${Number(p.start.slice(8))}/${Number(p.start.slice(5, 7))}`;
-  return p.key;
-}
-
 /** Đường dẫn trang Goal mở đúng kỳ `p`. */
 export const goalsHref = (p: Period) => `/goals?level=${p.level}&period=${p.key}`;
 
@@ -159,3 +151,16 @@ export const habitsHref = (p: Period) => `/habits?level=${p.level}&period=${p.ke
 
 /** Tháng ("YYYY-MM") mà tuần bắt đầu `monday` chạm tới: một, hoặc hai nếu tuần vắt qua hai tháng (SPEC.md mục 12.2). */
 export const monthsOfWeek = (monday: string) => [...new Set([monthOf(monday), monthOf(addDays(monday, 6))])];
+
+/** Tên kỳ làm tên trang: "Tuần này", "Tuần 14–20/12", "Tháng 12", "Quý 4", "Năm 2026"; khác năm nay thì kèm năm. */
+export function periodTitle(p: Period, today: string): string {
+  const year = p.key.slice(0, 4);
+  const of = year === today.slice(0, 4) ? "" : `/${year}`;
+  if (p.level === "year") return `Năm ${year}`;
+  if (p.level === "quarter") return `Quý ${p.key.slice(6)}${of}`;
+  if (p.level === "month") return `Tháng ${Number(p.key.slice(5))}${of}`;
+  if (p.start <= today && today <= p.end) return "Tuần này";
+  const day = (d: string) => Number(d.slice(8));
+  const month = (d: string) => Number(d.slice(5, 7));
+  return `Tuần ${day(p.start)}${month(p.start) === month(p.end) ? "" : `/${month(p.start)}`}–${day(p.end)}/${month(p.end)}${of}`;
+}

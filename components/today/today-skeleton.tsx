@@ -1,21 +1,30 @@
-import { PageHeader } from "@/components/page-header";
+import { DayLeaf } from "@/components/day-leaf";
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** Lưới của màn Hôm nay: việc bên trái (rộng), thói quen và mục tiêu bên phải. */
-export const TODAY_GRID = "grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]";
+/**
+ * Lưới của màn Hôm nay. Máy tính: tờ lịch và thói quen ở cột trái, việc ở cột phải. Điện thoại: tờ lịch, việc, rồi thói quen.
+ * Hàng thứ hai giãn hết phần thừa để thói quen luôn đứng sát dưới tờ lịch dù danh sách việc dài.
+ */
+export const TODAY_GRID = "grid grid-cols-1 gap-x-18 lg:grid-cols-[27rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start";
+/** Cột việc trong lưới trên */
+export const WORK_COLUMN = "min-w-0 max-lg:mt-3.5 lg:col-start-2 lg:row-span-2 lg:row-start-1";
 
 /** Cùng bố cục với trang thật để không giật khi dữ liệu tới. */
 export function TodaySkeleton() {
   return (
-    <>
-      <PageHeader title="Hôm nay" subtitle="Đang tải…" />
-      <div className={TODAY_GRID}>
-        <Skeleton className="h-80 rounded-2xl" />
-        <div className="flex flex-col gap-6">
-          <Skeleton className="h-44 rounded-2xl" />
-          <Skeleton className="h-44 rounded-2xl" />
-        </div>
+    <div className={TODAY_GRID}>
+      <DayLeaf />
+      <div className={WORK_COLUMN}>
+        <p role="status" className="sr-only">
+          Đang tải…
+        </p>
+        {["w-3/5", "w-1/2", "w-2/5", "w-1/2"].map((w, i) => (
+          <div key={i} aria-hidden="true" className="flex min-h-13.5 items-center gap-5 border-b border-line">
+            <Skeleton className="size-6" />
+            <Skeleton className={`h-4 ${w}`} />
+          </div>
+        ))}
       </div>
-    </>
+    </div>
   );
 }

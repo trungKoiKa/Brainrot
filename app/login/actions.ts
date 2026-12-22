@@ -1,13 +1,12 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { SESSION_COOKIE, SESSION_MAX_AGE, createSessionToken } from "@/lib/auth";
 import { getDb, isDbConfigured } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { verifyPassword } from "@/lib/password";
 import { safeNextPath } from "@/lib/next-path";
+import { startSession } from "@/lib/session";
 import { WINDOW_MINUTES, clearFailures, isLocked, recentFailures, recordFailure } from "@/lib/db/login-throttle";
 
 /** `email` trả lại để ô email không bị xoá khi sai (rà soát A2). */
@@ -69,13 +68,6 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     // bỏ qua: chỉ là dọn lịch sử
   }
 
-  (await cookies()).set(SESSION_COOKIE, await createSessionToken(userId), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_MAX_AGE,
-  });
-
+  await startSession(userId);
   redirect(safeNextPath(formData.get("next")));
 }

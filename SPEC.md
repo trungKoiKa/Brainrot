@@ -3,30 +3,30 @@
 > **Nguồn sự thật duy nhất về phạm vi và hành vi sản phẩm.** Viết lại ngày 11/11/2026 bằng cách gộp `SPEC` v0.1 → v1.0;
 > chỗ các bản cũ nói khác nhau thì lấy quyết định mới nhất của Trung. Bản cũ giữ nguyên văn ở `docs/specs/archive/`
 > (comment trong code trỏ tới mục của file này, kiểu "SPEC.md mục 5.3").
-> Mọi thay đổi phạm vi phải được Trung đồng ý và ghi vào file này trước khi code.
+> Agent được tự đổi phạm vi (`AGENTS.md` → Quyền tự quyết), miễn là sửa file này cho khớp trong cùng PR.
 >
-> **Trạng thái:** **v3 "Dễ dùng"** (22/12/2026): mục 1–9 tả sản phẩm hiện tại, mục 13 tả phần liên kết giữa các màn, mục 14 nói v3 bỏ và gộp gì.
+> **Trạng thái:** **v4 "Lịch bloc"** (22/12/2026): mục 1–9 tả sản phẩm hiện tại, mục 13 tả phần liên kết giữa các màn, mục 14, 15 nói v3, v4 bỏ và gộp gì.
 > Mục 10 và 12 là bản ghi phạm vi v1.1, v1.2 đã xong (`docs/plans/completed/`).
 
 ## 1. Mục đích và ràng buộc
 
-Trung (sinh viên năm 4, làm đồ án và thực tập cùng lúc) có nhiều việc song song, làm việc này thì rơi việc kia.
-Brainrot gom việc, mục tiêu, thói quen (và kiến thức, ở v1.1) vào một chỗ: mở ra là biết hôm nay làm gì, tuần này ra
+Người có nhiều việc song song thì làm việc này rơi việc kia.
+Brainrot gom việc, mục tiêu, thói quen và ghi chép vào một chỗ: mở ra là biết hôm nay làm gì, tuần này ra
 sao, đang hướng tới điều gì.
 
-**Tiêu chí thành công:** Trung mở web ≥ 5 ngày/tuần trong 2 tuần liên tiếp.
+**Tiêu chí thành công:** một người lạ tự đăng ký và ghi được việc đầu tiên trong một phút, không cần ai chỉ; Trung mở web ≥ 5 ngày/tuần trong 2
+tuần liên tiếp.
 
 | Ràng buộc | Giá trị |
 |---|---|
-| Người dùng | Trung + nhóm ~20 bạn; mỗi người một tài khoản, dữ liệu riêng |
-| Thời gian của Trung | ≤ 2 giờ/tuần (duyệt, test, tự điền secret) |
+| Người dùng | Bất kỳ ai tự đăng ký; mỗi người một tài khoản, dữ liệu riêng |
 | Chi phí | 0 đồng: Neon free, Vercel Hobby, không dùng API LLM trả phí |
 | Thiết bị | Máy tính và điện thoại đều dùng đủ; vùng bấm trên điện thoại ≥ 44px |
 | Ngôn ngữ | Giao diện tiếng Việt đời thường, kể cả tên màn |
 | Múi giờ | Asia/Ho_Chi_Minh cho mọi phép tính ngày |
 
 **Mô hình nghiệp vụ:** một chuỗi **Mục tiêu → Việc → Ngày**. Có một kho việc duy nhất (màn khác thêm hay sửa việc cũng là ghi vào đúng
-kho đó); mục tiêu gồm các việc; việc xếp vào ngày bằng **Làm ngày nào** (khác **Hạn chót** là ngày phải xong); thói quen làm mục tiêu tự xong.
+kho đó); mục tiêu gồm các việc; việc xếp vào ngày bằng **Làm ngày nào** (khác **Hạn** là ngày phải xong); thói quen làm mục tiêu tự xong.
 
 ## 2. Kiến trúc
 
@@ -38,7 +38,7 @@ Trình duyệt ──► Next.js trên Vercel (Server Components + Server Action
 ```
 
 - Stack: Next.js 16 (App Router) · TypeScript strict · Tailwind CSS v4 · shadcn/ui + ReUI · Drizzle ORM + Neon Postgres ·
-  Vitest · Vercel. Tiến độ vẽ bằng một component SVG (`components/moon.tsx`), không dùng thư viện biểu đồ.
+  Vitest · Vercel. Không dùng thư viện biểu đồ: tiến độ là con số.
 - Không cache dữ liệu người dùng (cache dùng chung là chỗ dễ lộ dữ liệu nhất). Ghi xong gọi `refreshData()`
   (`lib/db/revalidate.ts`). Giao diện cập nhật lạc quan; lỗi thì trả về như cũ và báo lỗi.
 - Một database Neon dùng chung cho dev và production. Migration ở `lib/db/migrations/`.
@@ -49,8 +49,7 @@ Trình duyệt ──► Next.js trên Vercel (Server Components + Server Action
   - `app/actions/` Server Actions: kiểm tra đăng nhập (`isSignedIn`) → kiểm tra đầu vào (`isId`, `isDay` ở `lib/ids.ts`)
     → `runWrite()` (`lib/db/actions-db.ts`: lấy `userId` từ cookie, đổi lỗi đã biết sang câu dễ hiểu, `refreshData()`).
   - `components/<màn>/` giao diện riêng từng màn (`today`, `tasks`, `goals`, `habits`, `journal`,
-    `knowledge`, `settings`), `components/links/` là ngăn chi tiết, Ctrl+K và ô chữ nối được; file nằm thẳng trong `components/` là thứ nhiều màn dùng chung (`card`, `moon`, `pill`,
-    `deadline-field`, `filter-row`, `form-bits`, `native-select`, `error-notice`, `undo-toast`, `sidebar`…);
+    `knowledge`, `settings`), `components/links/` là ngăn chi tiết, Ctrl+K và ô chữ nối được; file nằm thẳng trong `components/` là thứ nhiều màn dùng chung (bảng ở `DESIGN.md` → Mảnh dùng chung);
     `components/ui/`, `components/reui/` là component thư viện; hook dùng chung ở `hooks/`.
   - `lib/db/` mọi truy vấn (server-only), mỗi màn một file đọc + ghi (`tasks`, `projects`, `daily-logs`, `habits`,
     `goals`, `knowledge`, `ideas`, `account`; `links` và `mentions` cho liên kết); `data.ts` là lớp đọc mà trang dùng. Phần còn lại của `lib/` là hàm thuần có test
@@ -84,10 +83,11 @@ Mỗi ô văn bản ≤ 2000 ký tự.
 
 ## 4. Đăng nhập và quyền
 
-- **Email + mật khẩu** lưu trong database (Trung chốt 10/11/2026: không làm Google OAuth, không `ALLOWED_EMAILS`).
-  Trung tạo tài khoản cho từng bạn bằng `npm run user:password -- <email> "Tên"`; tài khoản mới có sẵn dự án "Chung".
-  Không có trang tự đăng ký.
-- Đăng xuất về trang đăng nhập kèm dòng "Đã đăng xuất".
+- **Tự đăng ký** ở `/signup`: chỉ hỏi email và mật khẩu (từ 8 ký tự, chặn mật khẩu quá phổ biến), tạo xong vào thẳng app. Tên đặt sau ở Cài đặt.
+  Email đã có tài khoản thì báo ngay dưới ô và mời đăng nhập. Không gửi thư xác minh. Có giới hạn số lần đăng ký theo địa chỉ mạng và theo ngày
+  (`lib/db/login-throttle.ts`).
+- **Đăng nhập** bằng email + mật khẩu ở `/login`. Quên mật khẩu: Trung đặt lại bằng `npm run user:password`. Không có Google.
+- Đăng xuất về trang đăng nhập kèm dòng "Bạn đã đăng xuất."
 - Cookie phiên `sb_session` = `<userId>.<hạn>.<chữ ký HMAC>`, sống 30 ngày, ký bằng `AUTH_SECRET`.
 - Sai mật khẩu **5 lần trong 15 phút** → email đó bị khoá tạm 15 phút; email lạ cũng được ghi nên không lộ email nào có
   tài khoản; lỗi ở bước kiểm tra thì bỏ qua để không khoá cả ứng dụng.
@@ -97,67 +97,69 @@ Mỗi ô văn bản ≤ 2000 ký tự.
 
 ## 5. Các màn
 
-Thanh bên (máy tính) và thanh dưới (điện thoại) cùng năm mục: **Hôm nay · Việc · Thói quen · Mục tiêu · Ghi chép**. Thanh bên có ô
-tìm **Ctrl+K**, chân có Cài đặt, ngày, tên, đổi sáng / tối, Đăng xuất. Bấm tên một mục ở bất kỳ màn nào mở ngăn chi tiết (mục 13.1).
-`/` → `/today`; `/planner` → `/tasks`; `/dashboard` → `/today`; `/brain` → `/knowledge`.
-Mỗi màn trả lời một câu hỏi, tối đa ba khối. Màn trống có một câu nói mục này để làm gì và một nút làm ngay.
+Năm mục: **Hôm nay · Việc · Thói quen · Mục tiêu · Ghi chép**, nằm trên băng xanh ở đầu trang (máy tính) hoặc cạnh dưới (điện thoại). Bên phải
+băng có **Tìm** (Ctrl+K) và menu tài khoản: Cài đặt, sáng / tối, Đăng xuất. Bấm tên một mục ở bất kỳ màn nào mở ngăn chi tiết (mục 13.1).
+`/` → `/today`; `/planner` → `/tasks`; `/dashboard` → `/today`; `/brain` → `/knowledge`; `/tasks?view=week` → `/tasks`.
+Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì có một dòng "+ Thêm …"; các lựa chọn chỉ hiện khi đã gõ chữ.
+
+### 5.0 Tạo tài khoản và đăng nhập
+
+- `/signup`: email + mật khẩu (ít nhất 8 ký tự), không hỏi tên. Tạo xong vào thẳng trang đang định mở, không thì Hôm nay. Email đã có thì báo và
+  có lối sang Đăng nhập. `/login` có lối sang Tạo tài khoản; hai trang giữ `?next=` cho nhau.
+- Chưa xác minh email và chưa tự lấy lại được mật khẩu (cần dịch vụ gửi thư).
 
 ### 5.1 Hôm nay — "Giờ làm gì?"
 
-- **Ngày làm việc đổi lúc 4:00:** 0:00–3:59 vẫn tính là tối hôm trước cho lời chào, nhật ký, thói quen, việc hôm nay và ngày xong của
-  việc. Hạn chót / "quá hạn" vẫn đổi lúc 0:00.
-- **3 bước đầu:** tài khoản chưa có việc, thói quen, mục tiêu nào thì thay các khối bằng ba câu hỏi, từng câu một, bỏ qua được: hôm nay
-  cần làm gì → muốn giữ thói quen nào (có gợi ý bấm nhanh) → tuần này muốn đạt điều gì, kèm ô "Việc ‘…’ giúp mục tiêu này".
-- **Đầu trang:** trăng, lời chào theo buổi, "Đã xong x trên y việc hôm nay", đếm ngược nếu có đặt.
-- **Việc hôm nay:** ô thêm trên cùng; thứ tự: việc quan trọng (☆) → việc từ hôm trước → việc có hạn chót hôm nay → việc xếp cho hôm nay.
-  Tích tại chỗ, có Hoàn tác; việc xong ở nguyên chỗ tới hết ngày. Dưới tên việc ghi "Cho mục tiêu X" hoặc nút "+ Mục tiêu"; bảng chọn
-  cho tạo mục tiêu tuần ngay tại đó.
-- **☆ việc quan trọng:** tối đa 3 việc mỗi ngày (server chặn việc thứ 4). Nút sao chỉ hiện khi có từ 4 việc. Không tự chuyển sang
-  hôm sau; dời ngày thì mất sao.
-- **Thói quen hôm nay:** mỗi thói quen 7 ngày gần nhất, bấm vòng nào tích ngày đó; thêm được ngay tại đây.
-- **Mục tiêu tuần này:** mỗi mục tiêu một trăng nhỏ và số việc đã xong.
-- **Cuối ngày** (từ 18:00): nhật ký và chọn việc cho ngày mai. Ban ngày chỉ là một dòng link. Mỗi ngày một bản ghi, bản nháp tự lưu trong
-  trình duyệt.
+- **Ngày làm việc đổi lúc 4:00:** 0:00–3:59 vẫn tính là tối hôm trước cho nhật ký, thói quen, việc hôm nay và ngày xong của việc. Hạn và
+  "trễ" vẫn đổi lúc 0:00.
+- **3 bước đầu:** tài khoản chưa có việc, thói quen, mục tiêu nào thì cạnh tờ lịch chỉ có từng câu hỏi một, bỏ qua được: hôm nay cần làm gì →
+  giữ thói quen nào (có gợi ý) → tuần này muốn đạt điều gì, kèm ô "Việc ‘…’ giúp mục tiêu này".
+- **Tờ lịch:** ngày, thứ, tháng, ngày âm lịch, và đếm ngược nếu có đặt.
+- **Việc:** tối đa 3 việc quan trọng chữ lớn (kèm tên mục tiêu), rồi việc từ hôm trước ("từ hôm qua"), việc tới hạn, việc xếp cho hôm nay. Tích
+  tại chỗ, có Hoàn tác; việc xong ở nguyên chỗ tới hết ngày. Việc nào quan trọng thì chọn trong ngăn chi tiết; server chặn việc thứ 4; dời ngày
+  thì hết quan trọng.
+- **Thói quen:** mỗi thói quen một ô vuông của hôm nay. Ngày khác tích ở màn Thói quen.
+- **Từ 18:00** có thêm "Viết nhật ký" và "Chọn việc cho mai" mở ngay tại chỗ; ban ngày chỉ là link.
 
 ### 5.2 Việc — "Còn những gì?"
 
-- **Thêm việc:** tên + làm ngày nào (Hôm nay / Mai / Chọn ngày / Để sau, mặc định Hôm nay). Hạn chót và dự án đặt khi sửa việc.
-- **Danh sách:** việc chưa xong nhóm theo Trễ, Hôm nay, Sắp tới, Để sau; lọc dự án (ô chọn, chỉ hiện khi có từ hai dự án) nằm trong URL.
-- **Theo tuần** (`?view=week`): 7 ngày, dời việc sang ngày khác hoặc "Để sau", có Hoàn tác.
-- **Sửa** tại chỗ hoặc trong ngăn chi tiết. Mức ưu tiên và trạng thái "Đang làm" không còn trên giao diện, giá trị cũ giữ nguyên khi lưu.
+- **Thêm việc:** gõ tên rồi chọn Hôm nay / Mai / Để sau / Ngày khác, mặc định Hôm nay. Hạn, dự án, mục tiêu đặt trong ngăn chi tiết.
+- **Danh sách:** nhóm theo Trễ, từng ngày, Để sau, số ngày nằm ở lề. Lọc dự án chỉ hiện khi có từ hai dự án, nằm trong URL.
 - **Tích xong** → ngày xong = hôm nay; mục "Đã xong" thu gọn, bỏ tích được. **Xoá** ngay, có Hoàn tác chèn lại đúng như cũ.
+- Mức ưu tiên và trạng thái "Đang làm" không còn trên giao diện, giá trị cũ giữ nguyên.
 
 ### 5.3 Thói quen — "Tôi có đều không?"
 
-- Địa chỉ `/habits?level=week|month|quarter|year&period=…`, mặc định tuần. Trên cùng một câu kết: thói quen nào đều nhất, bao nhiêu ngày.
-- **Tuần:** 7 vòng tròn, bấm để tích hôm nay và ngày đã qua. **Tháng:** lịch từng thói quen, chạm ngày để tích. **Quý:** 3 trăng.
-  **Năm:** 12 trăng kèm số ngày; bấm một trăng mở tháng đó. Không dùng lưới ô kiểu GitHub.
-- **Cách tính:** % = số ngày làm / số ngày đã qua kể từ ngày tạo (hoặc ngày tích bù sớm nhất). Hôm nay chưa tích thì chưa tính là lỡ.
-- Mỗi thói quen: đổi tên (giữ lịch sử, vì lưu theo id), sắp thứ tự, **tạm dừng** ngay hôm nay (giữ ngày đã tích, theo dõi tiếp được), **xoá hẳn** (có Hoàn tác).
-- Thói quen đang gắn mục tiêu thì ghi "Cho mục tiêu X".
+- Địa chỉ `/habits?level=week|month|quarter|year&period=…`, mặc định tuần.
+- **Tuần:** mỗi thói quen bảy ô vuông, bấm để tích hôm nay và ngày đã qua. **Tháng:** tờ lịch của thói quen đang chọn, chạm ngày để tích.
+  **Quý, Năm:** mỗi tháng một con số là số ngày đã làm, làm nhiều thì số to hơn; bấm để mở tháng đó. Không dùng lưới ô kiểu GitHub.
+- **Cách tính:** số ngày làm trên số ngày đã qua kể từ ngày tạo (hoặc ngày tích bù sớm nhất). Hôm nay chưa tích thì chưa tính là lỡ.
+- Bấm tên một thói quen để đổi tên (giữ lịch sử, vì lưu theo id), sắp thứ tự, **tạm nghỉ** (giữ ngày đã tích, theo dõi tiếp được), **xoá hẳn**
+  (có Hoàn tác) và thấy mục tiêu nó đang giúp.
 
 ### 5.4 Mục tiêu — "Tôi đang hướng tới đâu?"
 
-- Thẻ **Tuần / Tháng / Quý / Năm**, mặc định Tuần, ‹ › đổi kỳ. URL giữ kỳ: `/goals?level=month&period=2026-10` (`2026`, `2026-Q4`,
+- **Tuần / Tháng / Quý / Năm**, mặc định Tuần, ‹ › đổi kỳ. URL giữ kỳ: `/goals?level=month&period=2026-10` (`2026`, `2026-Q4`,
   `2026-10`, `2026-W44`). Tuần bắt đầu thứ Hai.
-- **Một danh sách:** mỗi mục tiêu có trăng, tên, "Để tới" mục tiêu lớn hơn, các việc và mục tiêu nhỏ hơn bên dưới, nút thêm việc.
+- **Một danh sách:** tiến độ nằm ở lề ("1/5" việc, hoặc "67% cần 80%" nếu gắn thói quen, hoặc một ô tích lớn nếu chưa có gì để đếm), bên phải là
+  tên, các việc và mục tiêu nhỏ hơn, dòng thêm việc.
 - **Tự xong** (chỉ tính lúc hiển thị): đã tích tay; hoặc thói quen gắn kèm đạt ngưỡng (mặc định 80%: hết kỳ
   thì xét %, chưa hết kỳ thì phải làm đủ số ngày của cả kỳ); hoặc mọi việc gắn kèm đã xong.
   Mục tiêu lớn **không** tự xong theo mục tiêu nhỏ.
-- **Chia nhỏ** xuống cấp dưới và "Để tới" mục tiêu cấp trên: mục 13.2. Gắn thói quen và ngưỡng % nằm trong "⋯".
+- **"Sửa"** mở tại chỗ: tên, để tới mục tiêu lớn hơn, gắn thói quen và ngưỡng %, đánh dấu xong, chia nhỏ (mục 13.2), xoá.
 - **Chuyển sang kỳ sau** chỉ hiện khi kỳ đã hết: tạo bản sao các mục tiêu chưa xong, có Hoàn tác.
-- **Nhìn lại** thu gọn sau một nút, một bản ghi mỗi kỳ, bản nháp tự lưu. Loại Ưu tiên / Thường không còn trên giao diện, giá trị cũ giữ nguyên.
+- **Nhìn lại** thu gọn cuối trang, một bản ghi mỗi kỳ, bản nháp tự lưu. Loại Ưu tiên / Thường không còn trên giao diện, giá trị cũ giữ nguyên.
 
 ### 5.5 Cài đặt
 
-Tên hiển thị · đếm ngược tới một ngày · Dự án và Lĩnh vực (thu gọn sẵn; xoá khi không còn dùng) · đổi mật khẩu · đăng xuất, sáng / tối ·
+Tên · sáng / tối · đếm ngược tới một ngày · Dự án và Lĩnh vực (thu gọn; xoá khi không còn dùng) · đổi mật khẩu · đăng xuất ·
 **Xoá tài khoản** (gõ lại email + mật khẩu; xoá toàn bộ dữ liệu, không hoàn tác).
 
 ### 5.6 Ghi chép — "Đã qua thế nào, học được gì?"
 
-Một đầu trang chung, ba thẻ:
-- **Nhật ký** `/journal`: ô "Hôm nay thế nào?", rồi các ngày cũ (nhật ký, việc xong, thói quen đã làm). Mục 13.3.
-- **Ghi chú** `/knowledge`: thêm bằng một ô; sửa tại chỗ để viết thêm, đặt lĩnh vực, nguồn, ngày học, ghi chú liên quan (hai chiều, tối đa 20).
+Ba chữ lớn trên cùng, mỗi chữ một trang:
+- **Nhật ký** `/journal`: ô "Hôm nay thế nào?", rồi các ngày cũ. Mục 13.3.
+- **Ghi chú** `/knowledge`: thêm bằng một dòng; mở ra để viết thêm, đặt lĩnh vực, nguồn, ngày học, ghi chú liên quan (hai chiều, tối đa 20).
   Lọc theo lĩnh vực, tìm không dấu. Mức hiểu không còn trên giao diện, giá trị cũ giữ nguyên.
 - **Ý tưởng** `/journal?tab=ideas`: ghi nhanh, sau đó chuyển thành việc hoặc ghi chú, hoặc xoá.
 
@@ -165,8 +167,7 @@ Một đầu trang chung, ba thẻ:
 
 - **Hoàn tác:** mọi thao tác xoá / dời / tích xong / bỏ gắn hiện toast có nút Hoàn tác **8 giây**, dừng đếm khi rê
   chuột hoặc có focus bàn phím (`sonner`, `useAutoDismiss`).
-- **Giao diện** theo `DESIGN.md` (hướng "Trăng tròn dần"): dùng component trong `components/ui/`, `components/reui/`,
-  khung `components/card.tsx`, nhãn `components/pill.tsx`; màu qua CSS variables cho cả hai theme.
+- **Giao diện** theo `DESIGN.md` (hướng "Lịch bloc"): dùng mảnh dùng chung ở đó; màu qua CSS variables cho cả hai theme.
 - **Theme:** mặc định theo hệ điều hành, nhớ lựa chọn, không nhấp nháy khi tải.
 - **Tiếp cận:** vòng focus rõ, tương phản đạt AA, tôn trọng `prefers-reduced-motion`, không tràn ngang ở 320–768px.
 - **Lỗi đọc database:** trang báo "Chưa tải được dữ liệu" kèm nút Thử lại (`app/(app)/error.tsx`); không hiện dữ liệu cũ.
@@ -184,13 +185,12 @@ Một đầu trang chung, ba thẻ:
 ## 8. Kiểm thử và bằng chứng hoàn thành
 
 - `npm run lint`, `npm test` (vitest; truy vấn chạy trên PGlite, có test cách ly giữa hai người dùng), `npm run build`.
-- Mọi thay đổi giao diện: ảnh thật 1440×900 ở cả hai theme trên tài khoản demo (`npm run demo:seed`).
-- Trung test tay theo danh sách cuối mỗi bước.
+- Mọi thay đổi giao diện: xem bằng mắt ở 1440×900 và 375px, cả hai theme, tài khoản demo đầy và trống (`npm run demo:seed`, `-- --empty`), bấm thử thật.
 
 ## 9. Ngoài phạm vi
 
 Chia sẻ / việc nhóm giữa các tài khoản · thông báo, nhắc nhở · app điện thoại · thu phí · đa ngôn ngữ · nhập dữ liệu
-từ Notion · trang tự đăng ký · đăng nhập Google · việc lặp lại · kéo thả việc giữa các ngày, khối giờ trong ngày ·
+từ Notion · thư xác minh email, tự lấy lại mật khẩu (cần dịch vụ gửi thư) · đăng nhập Google · việc lặp lại · kéo thả việc giữa các ngày, khối giờ trong ngày ·
 kéo thả sắp xếp mục tiêu, mục tiêu dạng số đo · bảng thống kê riêng, export báo cáo · đồ thị 3D · LLM (chờ ngân sách) ·
 Google Calendar và thẻ Next up trên Today (Trung bỏ 12/11/2026; code đọc lịch cũ đã xoá khỏi repo cùng ngày, còn trong
 lịch sử git: `lib/calendar/google.ts`, `lib/next-up.ts`).
@@ -250,6 +250,7 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 22/12/2026 | Thói quen vẽ bằng chuỗi hạt ở mọi cấp (bỏ lưới kiểu GitHub); giao diện mới thay "Nhật ký kỹ thuật" | mục 5.1, 5.3, `DESIGN.md` |
 | 22/12/2026 | Thói quen phải theo dõi được lâu dài theo tuần / tháng / quý / năm: thêm %, % từng tháng, tích 7 ngày và thêm thói quen ngay trên Today | mục 5.1, 5.3 |
 | 22/12/2026 | v3 "Dễ dùng": năm mục tiếng Việt, thói quen có màn riêng (thay "luôn đứng đầu Goal" 19/11), bỏ Dashboard và Brain, 3 bước đầu cho người mới, giao diện "Trăng tròn dần" thay "Sợi chỉ" | mục 5, 14, `DESIGN.md` |
+| 22/12/2026 | v4 "Lịch bloc": tự đăng ký, giao diện mới thay "Trăng tròn dần", bỏ chữ mẫu và câu phụ, sửa mọi thứ trong ngăn chi tiết; agent tự quyết phạm vi | mục 4, 5, 15, `DESIGN.md` |
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 
@@ -266,13 +267,14 @@ Plan: `docs/plans/completed/v2.md`. Không đổi schema.
 
 - **Ngăn chi tiết** (bên phải, toàn màn hình trên điện thoại) cho việc, mục tiêu, ghi chú, thói quen, dự án, lĩnh vực, ngày.
   Địa chỉ `?xem=<loại>:<id>` nên Back, tải lại và gửi link đều chạy. Bấm tên ở bất kỳ màn nào mở đúng mục đó.
-- Ngăn có: sửa nhanh, chuỗi mục tiêu cha, các mục nối trực tiếp, và **Được nhắc trong**. Phần trống thì không hiện.
-- **`[[Tên]]`** trong ghi thêm của việc, ghi chú, nhật ký, nhìn lại là liên kết. Nút **"Nhắc tới việc, mục tiêu…"** (hoặc gõ `[[`) chọn từ danh
-  sách nên không phải nhớ cú pháp. So tên không phân biệt hoa thường, có phân biệt dấu. Trùng tên thì lấy theo thứ tự: ghi
-  chú, mục tiêu (kỳ mới nhất), việc chưa xong, việc đã xong, thói quen, dự án, lĩnh vực.
+- **Việc** mở ra là sửa được, ô nào đổi thì lưu ô đó: tên, ngày làm, hạn, mục tiêu, dự án, việc quan trọng, ghi chú. Các loại khác có nút sửa
+  hoặc xoá tương ứng, các mục nối trực tiếp, và "Được nhắc tới ở". Phần trống thì không hiện.
+- **`[[Tên]]`** trong ghi chú của việc, ghi chú, nhật ký, nhìn lại là liên kết; gõ `[[` thì hiện danh sách để chọn. So tên không phân biệt hoa
+  thường, có phân biệt dấu. Trùng tên thì lấy theo thứ tự: ghi chú, mục tiêu (kỳ mới nhất), việc chưa xong, việc đã xong, thói quen, dự án,
+  lĩnh vực.
 - Đổi tên một mục thì các chỗ nhắc `[[tên cũ]]` của người đó đổi theo, chỉ khi tên cũ không trùng với mục khác. Xoá mục thì
-  giữ nguyên chữ; bấm vào báo "chưa có mục nào tên này" và cho tạo ghi chú.
-- **Ctrl+K**: tìm mọi mục (không dấu), mở trang, thêm việc hoặc ý tưởng từ bất kỳ màn nào.
+  giữ nguyên chữ; bấm vào báo chưa có mục nào tên này và cho tạo ghi chú.
+- **Tìm (Ctrl+K)**: tìm mọi mục (không dấu), thêm việc hoặc ý tưởng từ bất kỳ màn nào.
 
 ### 13.2 Chuỗi mục tiêu đủ cấp
 
@@ -281,8 +283,9 @@ chứa kỳ của con (tuần: tháng mà tuần chạm tới). Cha không tự 
 
 ### 13.3 Nhật ký — "Mấy ngày qua ra sao?"
 
-- Dòng ngày mới nhất trước: Daily Log, việc xong, thói quen đã làm, ghi chú học ngày đó. Ngày trống liền nhau gộp một dòng.
-- Sửa được Daily Log của ngày đã qua. Một dòng "Học được" chuyển thành ghi chú bằng một nút.
+- Ngày mới nhất trước, số ngày ở lề: nhật ký, rồi một dòng gộp việc xong, thói quen, ghi chú của ngày đó. Ngày không viết gì và không xong việc
+  nào thì không chiếm chỗ, nằm trong "Viết bù cho ngày đã qua".
+- Sửa được nhật ký của ngày đã qua, xoá trắng cũng được. Một dòng "Học được" chuyển thành ghi chú bằng một nút.
 - **Hộp ý tưởng**: ý tưởng ghi nhanh nằm chờ ở đây, chuyển thành việc hoặc ghi chú, hoặc xoá; đều có Hoàn tác.
 - Ngày xong của việc đổi lúc 4:00 như Daily Log, để việc làm xong lúc 1 giờ sáng nằm cùng ngày với nhật ký đêm đó.
 
@@ -297,3 +300,15 @@ kìm sản phẩm lại thì xoá, bất kể phần nào; mọi người phải
   bốn câu nhìn lại.
 - **Gộp:** nhật ký, ghi chú, ý tưởng vào Ghi chép; 7 ngày trong tuần từ Goal sang Việc.
 - **Tách:** thói quen thành màn riêng.
+
+## 15. v4 — "Lịch bloc" (Trung yêu cầu 22/12/2026)
+
+Trung: giao diện vẫn còn "hơi AI quá"; làm trang đăng ký; bỏ các chữ "ví dụ" cho đỡ rối mắt; bỏ rào cản không cần thiết. Không đổi schema, không
+xoá dữ liệu.
+
+- **Diện mạo mới** lấy từ tờ lịch bloc treo tường: giấy trắng, một màu xanh lá, số ngày in thật to, đỏ cho Chủ nhật và việc trễ, dòng kẻ thay cho
+  thẻ. Vầng trăng, thẻ bo góc, thanh bên, chữ mẫu trong ô nhập đều bỏ. Hệ giao diện: `DESIGN.md`.
+- **Trang Tạo tài khoản riêng** (mục 5.0).
+- **Bỏ:** xem Việc theo tuần (danh sách đã nhóm theo ngày), khối mục tiêu tuần ở Hôm nay (tên mục tiêu nằm dưới việc), form sửa việc tại chỗ
+  (ngăn chi tiết tự lưu), nút "Nhắc tới…" (gõ `[[`).
+- **Agent tự quyết** thay đổi sản phẩm và giao diện (`AGENTS.md`, mục "Quyền tự quyết").

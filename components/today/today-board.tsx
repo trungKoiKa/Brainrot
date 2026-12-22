@@ -1,96 +1,68 @@
 "use client";
 
-// Màn Hôm nay (SPEC.md mục 5.1, 14): đầu trang, việc hôm nay, thói quen, mục tiêu tuần, buổi tối thêm khối Cuối ngày.
-// Các khối dùng chung một danh sách việc, nên tích một việc thì trăng, số đếm và mục tiêu đổi ngay.
+// Màn Hôm nay (SPEC.md mục 5.1): tờ lịch, việc hôm nay, thói quen; buổi tối thêm nhật ký và việc cho ngày mai.
+// Các khối dùng chung một danh sách việc, nên tích một việc thì mọi chỗ đổi ngay.
 
-import type { ReactNode } from "react";
 import Link from "next/link";
-import { NotebookPenIcon } from "lucide-react";
-import { Card } from "@/components/card";
+import { DayLeaf } from "@/components/day-leaf";
 import { ErrorNotice } from "@/components/error-notice";
-import { Moon } from "@/components/moon";
-import type { RowGoal } from "@/components/tasks/row-goal";
+import { HabitToday } from "@/components/habits/habit-today";
 import { TodayPlan } from "@/components/tasks/today-plan";
 import { usePlanTasks } from "@/components/tasks/use-plan-tasks";
-import { dayRows, upcomingDeadlines } from "@/lib/today";
-import type { DailyLog, Task } from "@/lib/types";
+import type { DailyLog, Habit, Task } from "@/lib/types";
 import { EndOfDay } from "./end-of-day";
-import { TODAY_GRID } from "./today-skeleton";
-import { useFirstSteps } from "./use-first-steps";
-import { WeekGoals } from "./week-goals";
+import { TEXT_ACTION } from "./text-action";
+import { TODAY_GRID, WORK_COLUMN } from "./today-skeleton";
 
 export function TodayBoard({
-  userId,
-  greeting,
   countdown,
   today,
   evening,
   tasks: initial,
-  goals,
+  goalTitles,
   todayLog,
   habits,
+  doneByDay,
 }: {
-  userId: string;
-  greeting: string;
   /** "Còn 26 ngày tới sinh nhật mẹ"; null = không hiện */
   countdown: string | null;
   today: string;
   /** Từ 18:00 tới 3:59 */
   evening: boolean;
   tasks: Task[];
-  goals: RowGoal[];
+  /** Tên mục tiêu theo id, ghi dưới việc quan trọng */
+  goalTitles: Record<string, string>;
   todayLog: DailyLog | null;
-  /** Ruột khối "Thói quen hôm nay" */
-  habits: ReactNode;
+  habits: Habit[];
+  /** Tên các thói quen đã làm hôm nay, theo ngày */
+  doneByDay: Record<string, string[]>;
 }) {
   const board = usePlanTasks(initial);
-  const { tasks } = board;
-  const list = dayRows(today, tasks);
-  const shown = new Set(list.rows.map((r) => r.task.id));
-  const soon = upcomingDeadlines(today, tasks).filter((t) => !shown.has(t.id)).length;
-  const [steps, saveSteps] = useFirstSteps(userId);
-  const tip = steps !== null && "over" in steps && steps.tip;
 
   return (
-    <>
-      <header className="mb-6 flex items-center gap-4">
-        {list.total > 0 && <Moon value={list.done / list.total} size={72} />}
-        <div className="min-w-0">
-          <h1 className="text-2xl leading-8 font-semibold tracking-tight text-balance md:text-[1.75rem] md:leading-9">{greeting}</h1>
-          {(list.total > 0 || countdown) && (
-            <p className="mt-1 text-[0.9375rem] text-pretty text-muted-foreground tabular-nums">
-              {[
-                list.total === 0 ? null : list.done === list.total ? (list.total === 1 ? "Đã xong việc hôm nay" : `Đã xong cả ${list.total} việc hôm nay`) : `Đã xong ${list.done} trên ${list.total} việc hôm nay`,
-                countdown,
-              ]
-                .filter(Boolean)
-                .join(". ")}
-            </p>
-          )}
-        </div>
-      </header>
-
-      {board.error && <ErrorNotice message={board.error} onDismiss={board.dismissError} />}
-      <div className={TODAY_GRID}>
-        <div className="flex min-w-0 flex-col gap-6">
-          <TodayPlan today={today} board={board} list={list} goals={goals} soon={soon} tip={tip} onTipDone={() => saveSteps({ over: true, tip: false })} />
-          {evening ? (
-            <EndOfDay today={today} todayLog={todayLog} tasks={tasks} onPlan={board.plan} />
-          ) : (
-            <Link href="/journal" className="inline-flex min-h-11 items-center gap-2 self-start rounded-md px-1 text-[0.9375rem] font-semibold text-primary underline-offset-4 hover:underline">
-              <NotebookPenIcon aria-hidden="true" className="size-4" />
-              Viết nhật ký hôm nay
+    <div className={TODAY_GRID}>
+      <DayLeaf day={today} heading>
+        {countdown && <p>{countdown}</p>}
+      </DayLeaf>
+      <div className={WORK_COLUMN}>
+        {board.error && <ErrorNotice message={board.error} onDismiss={board.dismissError} />}
+        <TodayPlan today={today} board={board} goalTitles={goalTitles} />
+        {evening ? (
+          <EndOfDay today={today} todayLog={todayLog} tasks={board.tasks} onPlan={board.plan} />
+        ) : (
+          <div className="mt-2 flex flex-wrap gap-x-7">
+            <Link href="/tasks" className={TEXT_ACTION}>
+              Tất cả việc
             </Link>
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col gap-6">
-          <Card title="Thói quen hôm nay">
-            {/* Bọc div: phần tử từ server đứng một mình trong danh sách con thì React đòi "key" */}
-            <div>{habits}</div>
-          </Card>
-          <WeekGoals goals={goals} tasks={tasks} today={today} />
-        </div>
+            <Link href="/journal" className={TEXT_ACTION}>
+              Viết nhật ký
+            </Link>
+          </div>
+        )}
       </div>
-    </>
+      <div className="mt-7.5 min-w-0 lg:mt-5.5">
+        <HabitToday habits={habits} doneByDay={doneByDay} today={today} />
+      </div>
+    </div>
   );
 }

@@ -13,11 +13,11 @@ export default function AppError({ error, retry }: { error: unknown; retry: () =
   }, [error]);
 
   return (
-    <div className="max-w-xl pt-6">
-      <h1 ref={heading} tabIndex={-1} className="text-2xl leading-8 font-semibold tracking-tight outline-none md:text-[1.75rem] md:leading-9">
-        Chưa tải được dữ liệu, thử lại sau ít phút
+    <div className="max-w-2xl">
+      <h1 ref={heading} tabIndex={-1} className="display text-[2.375rem] outline-none md:text-[3.25rem]">
+        Chưa tải được dữ liệu
       </h1>
-      <p className="mt-3 text-[0.9375rem] text-pretty text-muted-foreground">Có thể mạng đang chập chờn. Những gì bạn đã lưu vẫn còn nguyên.</p>
+      <p className="mt-3 text-pretty text-muted-foreground">Những gì bạn đã lưu vẫn còn nguyên.</p>
       <div className="mt-6 flex flex-wrap gap-2">
         <Button onClick={() => retry()}>Thử lại</Button>
         <Button variant="secondary" nativeButton={false} render={<Link href="/today" />}>

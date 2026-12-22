@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "./types";
-import { dayRows, planToday, sinceLabel, todayEmptyKind, tomorrowCandidates, topOf, upcomingDeadlines } from "./today";
+import { dayRows, planToday, sinceLabel, tomorrowCandidates, topOf } from "./today";
 
 const task = (id: string, o: Partial<Task> = {}): Task => ({
   id, title: id, project: null, status: "Chưa làm", priority: null, deadline: null, plannedOn: null, note: "",
@@ -59,27 +59,6 @@ describe("Hôm nay làm (SPEC.md mục 5.1)", () => {
 
   it("nhãn việc trễ", () => {
     expect(["2026-10-21", "2026-10-18"].map((d) => sinceLabel(d, today))).toEqual(["từ hôm qua", "từ 18/10"]);
-  });
-});
-
-describe("deadline 14 ngày tới", () => {
-  it("gồm quá hạn, bỏ Xong, bỏ quá 14 ngày, sắp theo deadline", () => {
-    expect(upcomingDeadlines(today, tasks).map((t) => [t.id, t.daysLeft])).toEqual([
-      ["vua", -2], ["khong-uu-tien", 0], ["thap-som", 1], ["cao-han-gan", 4],
-    ]);
-  });
-
-  it("đúng ngưỡng 14 ngày thì có, 15 thì không", () => {
-    const ts = [task("d14", { deadline: "2026-11-05" }), task("d15", { deadline: "2026-11-06" })];
-    expect(upcomingDeadlines(today, ts).map((t) => t.id)).toEqual(["d14"]);
-  });
-});
-
-describe("Hôm nay trống (critique 06/11/2026)", () => {
-  it("phân biệt kho trống, xong hết, còn việc đã xếp ngày khác", () => {
-    expect(todayEmptyKind([])).toBe("no-tasks");
-    expect(todayEmptyKind([task("a", { status: "Xong" })])).toBe("all-done");
-    expect(todayEmptyKind([task("a", { status: "Xong" }), task("b", { plannedOn: "2026-10-30" })])).toBe("scheduled-later");
   });
 });
 
