@@ -278,11 +278,8 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 22/12/2026 | Thói quen phải theo dõi được lâu dài theo tuần / tháng / quý / năm: thêm %, % từng tháng, tích 7 ngày và thêm thói quen ngay trên Today | mục 5.1, 5.3 |
 | 22/12/2026 | v3 "Dễ dùng": năm mục tiếng Việt, thói quen có màn riêng (thay "luôn đứng đầu Goal" 19/11), bỏ Dashboard và Brain, 3 bước đầu cho người mới, giao diện "Trăng tròn dần" thay "Sợi chỉ" | mục 5, 14, `DESIGN.md` |
 | 22/12/2026 | v4 "Lịch bloc": tự đăng ký, giao diện mới thay "Trăng tròn dần", bỏ chữ mẫu và câu phụ, sửa mọi thứ trong ngăn chi tiết; agent tự quyết phạm vi | mục 4, 5, 15, `DESIGN.md` |
-<<<<<<< HEAD
 | 22/12/2026 | v5: font Mona Sans + Be Vietnam Pro, viết ngày trong câu, trang giới thiệu gõ thử được, cài như ứng dụng, nhắc qua Lịch, tải dữ liệu, máy chủ về Singapore | mục 5, 16, `DESIGN.md` |
-=======
 | 22/12/2026 | Đổi mật khẩu hoặc xoá tài khoản thì đăng xuất các máy khác, bằng dấu mật khẩu trong cookie; không đổi schema, không bắt ai đăng nhập lại | mục 4 |
->>>>>>> origin/main
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 
