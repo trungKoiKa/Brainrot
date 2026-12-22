@@ -4,7 +4,7 @@ Web gom **việc, mục tiêu, thói quen và ghi chú kiến thức** về mộ
 sao, đang hướng tới mục tiêu nào, đã học được gì.
 
 - **Bản đang chạy:** <https://brainrot-blue.vercel.app> (mỗi người một tài khoản email + mật khẩu, không có trang tự đăng ký)
-- **Phiên bản:** v2 "Sợi chỉ" (22/12/2026): mọi màn nối với nhau, thêm Journal và Ctrl+K, thói quen dạng chuỗi hạt
+- **Phiên bản:** v3 "Dễ dùng" (22/12/2026): năm mục tiếng Việt, 3 bước đầu cho người mới, thói quen có trang riêng
 - **Ngôn ngữ / múi giờ:** giao diện tiếng Việt, mọi phép tính ngày theo Asia/Ho_Chi_Minh
 
 > Dự án cá nhân của một sinh viên năm 4 PTIT, viết cùng AI agent. Repo private.
@@ -34,17 +34,14 @@ _Ảnh chụp tài khoản demo (`npm run demo:seed`), 1440×900._
 
 | Trang | Câu hỏi nó trả lời | Nội dung chính |
 |---|---|---|
-| **Today** | Hôm nay làm gì? | **Việc hôm nay** trong một danh sách (☆ tối đa 3 việc chính, chọn từ tối hôm trước), **sợi chỉ** nối từng việc với mục tiêu tuần · hạn 14 ngày · thói quen 7 ngày · kiến thức mới · Ghi nhanh ý tưởng · Cuối ngày (Daily Log, chọn việc ngày mai). Ngày đổi lúc 4:00 |
-| **Tasks** | Tôi có những việc gì? | Kho việc duy nhất: nhóm theo dự án, lọc dự án / ưu tiên, Deadline, **Ngày làm**, gắn mục tiêu |
-| **Goal** | Tôi đang hướng tới điều gì? | Mục tiêu **Năm → Quý → Tháng → Tuần** nối thành chuỗi, tự xong theo thói quen / việc; thói quen dạng **chuỗi hạt**; 7 ngày của tuần (dời việc); chuyển mục tiêu sang kỳ sau; Nhìn lại 4 câu + châm ngôn năm |
-| **Journal** | Mấy ngày qua ra sao? | Nhật ký từng ngày nối với việc xong, ghi chú, thói quen của ngày đó; sửa được ngày cũ; **Hộp ý tưởng** (chuyển thành việc hoặc ghi chú) |
-| **Knowledge** | Tôi đã học được gì? | Ghi chú theo **Lĩnh vực** và mức hiểu (Mới học / Hiểu / Áp dụng được), tóm tắt, link nguồn, nối ghi chú **liên quan tới** nhau; lọc và tìm không dấu |
-| **Brain** | Mọi thứ nối với nhau thế nào? | Graph 3D kiểu neuron: lĩnh vực, ghi chú, dự án, việc, mục tiêu, thói quen và liên kết; tìm không dấu (phím `/`), bấm node mở ngăn chi tiết |
-| **Dashboard** | Tôi đang làm tốt không? | Kết luận tuần này một câu kèm link sửa · việc theo dự án · mục tiêu tháng · sắp đến hạn · nhịp làm & học · từng ngày theo nhật ký · thói quen. Kỳ 7 / 30 / 90 ngày, xem thử bằng dữ liệu mẫu |
-| **Cài đặt** | | Tên, hạn đếm ngược, dự án, lĩnh vực, đổi mật khẩu, xoá tài khoản |
+| **Hôm nay** | Giờ làm gì? | Việc hôm nay, thói quen 7 ngày, mục tiêu tuần; buổi tối có nhật ký và chọn việc ngày mai. Tài khoản mới có 3 bước đầu |
+| **Việc** | Còn những gì? | Kho việc duy nhất, xem tất cả hoặc theo tuần; mỗi việc cho biết giúp mục tiêu nào |
+| **Thói quen** | Tôi có đều không? | Tích theo tuần và tháng; quý và năm vẽ bằng vầng trăng đầy dần |
+| **Mục tiêu** | Tôi đang hướng tới đâu? | Tuần → Tháng → Quý → Năm, mỗi mục tiêu kèm việc và mục tiêu nhỏ hơn; tự xong theo việc hoặc thói quen |
+| **Ghi chép** | Đã qua thế nào, học được gì? | Nhật ký, ghi chú, ý tưởng |
+| **Cài đặt** | | Tên, đếm ngược, dự án, lĩnh vực, mật khẩu, xoá tài khoản |
 
-**Mô hình nghiệp vụ:** một chuỗi **Goal → Task → Ngày**. Tasks là kho việc duy nhất; Goal gồm các Task; Task xếp vào
-ngày bằng **Ngày làm** (ngày định làm, khác **Deadline** là ngày phải xong); thói quen làm Goal tự xong.
+**Mô hình nghiệp vụ:** một chuỗi **Mục tiêu → Việc → Ngày**. Việc xếp vào ngày bằng "Làm ngày nào" (khác "Hạn chót" là ngày phải xong).
 
 **Nối các màn:** bấm tên bất kỳ mục nào mở **ngăn chi tiết** với mọi thứ liên quan; gõ `[[Tên]]` trong ô chữ dài để nối sang
 mục khác; **Ctrl+K** tìm mọi thứ hoặc thêm việc, ý tưởng ở bất kỳ màn nào.
@@ -57,7 +54,7 @@ Chi tiết hành vi từng màn: [`SPEC.md`](SPEC.md) mục 5.
 | Phần | Dùng |
 |---|---|
 | Framework | Next.js 16 (App Router, Server Components, Server Actions) · React 19 · TypeScript strict |
-| Giao diện | Tailwind CSS v4 · shadcn/ui + [ReUI](https://reui.io) · biểu đồ SVG tự vẽ (`components/dashboard/charts.tsx`) · `react-force-graph-3d` + three.js (chỉ trang Brain) |
+| Giao diện | Tailwind CSS v4 · shadcn/ui + [ReUI](https://reui.io) · tiến độ vẽ bằng SVG (`components/moon.tsx`) |
 | Dữ liệu | Drizzle ORM · Neon Postgres |
 | Đăng nhập | Tự viết: mật khẩu băm scrypt, cookie phiên ký HMAC (`lib/auth.ts`, `lib/session.ts`), không dùng auth library |
 | Kiểm thử | Vitest; truy vấn database chạy trên PGlite (Postgres trong bộ nhớ) |
@@ -162,7 +159,7 @@ app/actions/       Server Actions: kiểm tra đăng nhập → kiểm tra đầ
 proxy.ts           Chặn route khi chưa đăng nhập (Next 16: tên mới của middleware)
 lib/db/            Mọi truy vấn Postgres (server-only), mỗi màn một file; schema, migrations; mọi hàm lọc theo userId
 lib/               Hàm thuần có test đặt cạnh: date (giờ VN), today, period, goals, habits, focus, knowledge, text…;
-                   dashboard/ (số liệu), graph/ (dữ liệu Brain), links/ (liên kết giữa các mục)
+                   links/ (liên kết giữa các mục)
 app/api/           Hai route chỉ đọc cho ngăn chi tiết và Ctrl+K (userId lấy từ cookie)
 components/<màn>/  Giao diện riêng từng màn; file nằm thẳng trong components/ là thứ dùng chung
                    (card, pill, readout, deadline-field…); ui/ (shadcn), reui/ (ReUI)

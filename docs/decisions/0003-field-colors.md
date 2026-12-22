@@ -4,6 +4,8 @@ Date: 2026-10-22
 
 ## Status
 
+**Hết hiệu lực từ 22/12/2026 (v3):** không còn màu theo dự án hay lĩnh vực (`DESIGN.md`).
+
 Accepted (Trung chốt 22/10/2026). Cập nhật 11/2026: quy tắc "4 màu đã kiểm định + xám" vẫn giữ, nhưng ở v1.0 áp cho
 **Dự án** theo thứ tự dự án của từng người (`DESIGN.md`). Cập nhật 12/11/2026 (v1.1): Lĩnh vực của Knowledge cũng gán
 theo thứ tự của từng người; bảng tên cứng `FIELD_SLOTS` / `PROJECT_SLOTS` nhắc ở mục Decision đã xoá, chỗ gán màu duy nhất
