@@ -45,9 +45,9 @@ Hai mực trên giấy trắng. Nền tối là giấy xanh rêu đậm, mực s
 
 ## Chữ
 
-- **Phudu 800** (`display`, `num`): chữ dựng theo biển hiệu và lịch in Việt Nam. Chỉ cho con số lớn, tên trang, nhãn lề. `num` có dòng rất
-  khít nên chỉ dùng cho chữ số. Không dùng cho tên việc, nút, câu văn.
-- **Archivo** cho tất cả phần còn lại: 400 thường, 500 mục điều hướng, 600 nhấn.
+- **Mona Sans** khép hẹp 75%, đậm 900 (`display`, `num`): khối chữ đậm, hẹp như chữ Vinamilk và số trên lịch bloc. Chỉ cho con số lớn, tên trang,
+  nhãn lề. Viết hoa chữ đầu, không viết hoa cả dòng. `num` có dòng rất khít nên chỉ dùng cho chữ số. Không dùng cho tên việc, nút, câu văn.
+- **Be Vietnam Pro** cho tất cả phần còn lại: 400 thường, 500 mục điều hướng, 600 nhấn. Chỉ tải ba độ đậm này.
 
 | Vai trò | Máy tính | Điện thoại |
 |---|---|---|
@@ -59,7 +59,8 @@ Hai mực trên giấy trắng. Nền tối là giấy xanh rêu đậm, mực s
 | Hạn, chú thích | 15 | 15 |
 
 - Máy tính chỉ dùng các cỡ 15, 17, 23, 34, 52, 76, 440. Cần nhấn thì đậm lên, không thêm cỡ mới.
-- `word-spacing: 0.06em` cho mọi chữ: khoảng trắng của Archivo hẹp, dấu móc ơ, ư làm hai chữ dính nhau. Không dùng `tracking-tight`.
+- Không dùng `tracking-tight`: dấu móc ơ, ư dễ chạm chữ bên cạnh.
+- Trang giới thiệu được dùng thêm cỡ 60 (tên trang) và 80 (câu cuối), ngoài ra theo bảng trên.
 
 ## Khung
 

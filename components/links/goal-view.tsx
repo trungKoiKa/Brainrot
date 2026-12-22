@@ -4,6 +4,7 @@
 
 import { useState, type ReactNode } from "react";
 import { createGoalAction, setGoalParentAction, trashGoalAction, updateGoalAction } from "@/app/actions/goals";
+import { newTask } from "@/components/tasks/new-task";
 import { createTaskAction } from "@/app/actions/tasks";
 import { AddLine } from "@/components/add-line";
 import { ErrorNotice } from "@/components/error-notice";
@@ -11,6 +12,7 @@ import { NativeSelect } from "@/components/native-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useAddLine } from "@/components/use-add-line";
+import { workdayVN } from "@/lib/date";
 import { BAD_PERCENT, DEFAULT_THRESHOLD, MAX_GOAL_TITLE, isGoalDone, parsePercent, type Goal } from "@/lib/goals";
 import type { ItemDetail } from "@/lib/links/item";
 import { itemRef } from "@/lib/links/types";
@@ -139,9 +141,7 @@ export function GoalView({
           createLabel="Thêm việc:"
           onCreate={(text) =>
             run(async () => {
-              const form = new FormData();
-              form.set("title", text);
-              form.set("goal", goal.id);
+              const { form } = newTask(text, { today: workdayVN(), goal: goal.id });
               const res = await createTaskAction({}, form);
               return res.ok ? { ok: true } : { ok: false, error: res.message ?? "Chưa thêm được việc." };
             })

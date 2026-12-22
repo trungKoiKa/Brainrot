@@ -8,7 +8,7 @@ export function AuthShell({ title, lead, children, other }: { title: string; /**
     <div className="flex min-h-dvh flex-col">
       <header className="bg-band text-on-band">
         <div className="mx-auto flex h-[3.125rem] max-w-[79rem] items-center px-4 md:h-15 md:px-8">
-          <Link href="/login" className="display text-[1.4375rem] md:pt-1 md:text-[1.625rem]">
+          <Link href="/" className="display text-[1.4375rem] md:pt-1 md:text-[1.625rem]">
             Brainrot
           </Link>
         </div>

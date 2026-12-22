@@ -173,22 +173,24 @@
   --color-destructive-foreground: var(--destructive-foreground);
 }
 
-/* Con số của tờ lịch: Phudu đậm, dòng khít. Chỉ dùng cho chữ số và chữ không dấu ở trên / dưới. */
+/* Con số của tờ lịch: Mona Sans khép hẹp, đậm nhất, dòng khít. Chỉ dùng cho chữ số và chữ không dấu ở trên / dưới. */
 @utility num {
   font-family: var(--font-heading-main), sans-serif;
-  font-weight: 800;
+  font-weight: 900;
+  font-stretch: 75%;
+  font-variant-ligatures: none;
   line-height: 0.8;
-  letter-spacing: -0.02em;
-  word-spacing: 0;
+  letter-spacing: -0.01em;
 }
 
-/* Tên trang và nhãn lớn: Phudu đậm, dòng đủ cao cho dấu tiếng Việt */
+/* Tên trang và nhãn lớn: cùng kiểu chữ, dòng đủ cao cho dấu tiếng Việt */
 @utility display {
   font-family: var(--font-heading-main), sans-serif;
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.015em;
-  word-spacing: 0;
+  font-weight: 900;
+  font-stretch: 75%;
+  font-variant-ligatures: none;
+  line-height: 1.12;
+  letter-spacing: -0.005em;
 }
 
 /* Trang một cột (mọi trang trừ Hôm nay và Thói quen): lề trái thẳng với gáy lịch */
@@ -226,10 +228,6 @@
     @apply bg-background text-foreground;
     font-size: 1.0625rem;
     line-height: 1.45;
-  }
-  /* Khoảng trắng của Archivo hẹp, dấu móc của ơ và ư tràn vào làm hai chữ dính nhau ("ở chế" thành "ởchế") */
-  * {
-    word-spacing: 0.06em;
   }
   /* Edge tự thêm một con mắt cạnh con mắt của ô mật khẩu */
   input::-ms-reveal {

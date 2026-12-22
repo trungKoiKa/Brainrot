@@ -4,7 +4,7 @@ Web gom **việc, mục tiêu, thói quen và ghi chú kiến thức** về mộ
 sao, đang hướng tới mục tiêu nào, đã học được gì.
 
 - **Bản đang chạy:** <https://brainrot-blue.vercel.app> (ai cũng tự đăng ký được bằng email + mật khẩu)
-- **Phiên bản:** v4 "Lịch bloc" (22/12/2026): giao diện mới theo tờ lịch treo tường, có trang tạo tài khoản
+- **Phiên bản:** v5 (22/12/2026): viết ngày ngay trong câu, trang giới thiệu gõ thử được, cài như ứng dụng, tải dữ liệu về
 - **Ngôn ngữ / múi giờ:** giao diện tiếng Việt, mọi phép tính ngày theo Asia/Ho_Chi_Minh
 
 > Dự án cá nhân của một sinh viên năm 4 PTIT, viết cùng AI agent. Repo private.
@@ -41,7 +41,7 @@ _Ảnh chụp tài khoản demo (`npm run demo:seed`), 1440×900._
 | **Thói quen** | Tôi có đều không? | Tích theo tuần và tháng; quý và năm là số ngày đã làm mỗi tháng |
 | **Mục tiêu** | Tôi đang hướng tới đâu? | Tuần → Tháng → Quý → Năm, mỗi mục tiêu kèm việc và mục tiêu nhỏ hơn; tự xong theo việc hoặc thói quen |
 | **Ghi chép** | Đã qua thế nào, học được gì? | Nhật ký, ghi chú, ý tưởng |
-| **Cài đặt** | | Tên, đếm ngược, dự án, lĩnh vực, mật khẩu, xoá tài khoản |
+| **Cài đặt** | | Tên, đếm ngược, dự án, lĩnh vực, nhắc mỗi ngày, cài lên máy, tải dữ liệu, mật khẩu, xoá tài khoản |
 
 **Mô hình nghiệp vụ:** một chuỗi **Mục tiêu → Việc → Ngày**. Việc xếp vào ngày bằng "Làm ngày nào" (khác "Hạn" là ngày phải xong).
 
@@ -56,11 +56,11 @@ Chi tiết hành vi từng màn: [`SPEC.md`](SPEC.md) mục 5.
 | Phần | Dùng |
 |---|---|
 | Framework | Next.js 16 (App Router, Server Components, Server Actions) · React 19 · TypeScript strict |
-| Giao diện | Tailwind CSS v4 · shadcn/ui + [ReUI](https://reui.io) · chữ Phudu và Archivo, không dùng thư viện biểu đồ |
+| Giao diện | Tailwind CSS v4 · shadcn/ui + [ReUI](https://reui.io) · chữ Mona Sans và Be Vietnam Pro, không dùng thư viện biểu đồ |
 | Dữ liệu | Drizzle ORM · Neon Postgres |
 | Đăng nhập | Tự viết: mật khẩu băm scrypt, cookie phiên ký HMAC (`lib/auth.ts`, `lib/session.ts`), không dùng auth library |
 | Kiểm thử | Vitest; truy vấn database chạy trên PGlite (Postgres trong bộ nhớ) |
-| Hosting | Vercel (tự deploy khi push lên `main`) |
+| Hosting | Vercel, máy chủ ở Singapore cạnh database (`vercel.json`); tự deploy khi push lên `main` |
 
 ```
 Trình duyệt ──► Next.js trên Vercel (Server Components + Server Actions)

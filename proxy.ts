@@ -7,7 +7,10 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const loggedIn = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
 
-  if (pathname === "/login" || pathname === "/signup") {
+  // Trang ai cũng xem được
+  if (pathname === "/privacy") return NextResponse.next();
+
+  if (pathname === "/" || pathname === "/login" || pathname === "/signup") {
     return loggedIn ? NextResponse.redirect(new URL("/today", request.url)) : NextResponse.next();
   }
 
@@ -22,7 +25,7 @@ export async function proxy(request: NextRequest) {
     // Giữ trang định mở để đăng nhập xong quay lại (rà soát A2 lỗi 4); login/actions.ts kiểm tra lại bằng safeNextPath
     const url = new URL("/login", request.url);
     const target = pathname + request.nextUrl.search;
-    if (pathname !== "/") url.searchParams.set("next", target);
+    url.searchParams.set("next", target);
     return NextResponse.redirect(url);
   }
 
@@ -30,6 +33,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Bỏ qua file tĩnh và tối ưu ảnh, nếu không trang /login cũng không tải được CSS/JS
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // Bỏ qua file tĩnh và tối ưu ảnh, nếu không trang /login cũng không tải được CSS/JS. Ba file chữ là của trình duyệt và máy tìm kiếm
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw\\.js|offline\\.html|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

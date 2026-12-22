@@ -5,10 +5,12 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { linkTaskAction, updateGoalAction } from "@/app/actions/goals";
+import { newTask, sayWhen } from "@/components/tasks/new-task";
 import { completeTask, createTaskAction, deleteTaskAction, reopenTaskAction } from "@/app/actions/tasks";
 import { Ask } from "@/components/ask";
 import { ErrorNotice } from "@/components/error-notice";
 import { undoToast } from "@/components/undo-toast";
+import { workdayVN } from "@/lib/date";
 import type { GoalMark } from "@/lib/goal-mark";
 import { isGoalDone, type Goal } from "@/lib/goals";
 import type { Level } from "@/lib/period";
@@ -80,18 +82,18 @@ function useGoalActions(initial: GoalItem[]) {
     },
     pickTask: (g: Goal, t: Named) =>
       run(() => linkTaskAction(t.id, g.id), { inline: true, after: () => undoToast(`Đã thêm “${t.title}” vào mục tiêu`, () => run(() => linkTaskAction(t.id, null))) }),
-    newTask: (g: Goal, title: string) => {
+    newTask: (g: Goal, text: string) => {
       let id = "";
+      const today = workdayVN();
+      const { form, title, plannedOn, read } = newTask(text, { today, goal: g.id });
+      const when = sayWhen(plannedOn, read, today);
       return run(
         async () => {
-          const form = new FormData();
-          form.set("title", title);
-          form.set("goal", g.id);
           const res = await createTaskAction({}, form);
           id = res.id ?? "";
           return res.ok ? { ok: true } : { ok: false, error: res.message ?? "Chưa thêm được việc." };
         },
-        { inline: true, after: () => undoToast(`Đã thêm “${title}”`, id ? () => run(() => deleteTaskAction(id)) : undefined) },
+        { inline: true, after: () => undoToast(`Đã thêm “${title}”${when && `, ${when}`}`, id ? () => run(() => deleteTaskAction(id)) : undefined) },
       );
     },
   };

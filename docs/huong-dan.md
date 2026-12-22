@@ -28,7 +28,8 @@ này muốn đạt điều gì. Trả lời xong là trang Hôm nay đã có s�
 
 ### 2.2 Mỗi sáng: Hôm nay
 
-1. Bấm **Thêm việc**, gõ tên rồi Enter. Muốn làm ngày khác thì chọn Mai, Để sau hoặc Ngày khác hiện ra bên dưới.
+1. Bấm **Thêm việc**, gõ tên rồi Enter. Làm ngày khác thì viết luôn vào câu: "nộp bài thứ 6",
+   "khám răng 2 tuần nữa", "làm slide mai hạn 25/12". Ngày web đọc được hiện ngay bên dưới.
 2. Làm xong việc nào thì tích ô bên cạnh. Bấm nhầm thì có nút **Hoàn tác** trong 8 giây.
 3. Bấm tên việc để đặt hạn, mục tiêu, dự án, ghi chú. Đổi ô nào là lưu ô đó.
 4. Tích **Việc quan trọng hôm nay** cho tối đa ba việc, chúng lên đầu trang với chữ to.
@@ -118,6 +119,9 @@ sau chỉ tính lúc hiển thị, không ghi vào database.
 
 - **Cài đặt** nằm trong menu tên bạn ở góc phải trên: tên hiển thị, sáng / tối, ngày cần đếm ngược, **dự án** và **lĩnh vực** của riêng bạn
   (thêm, đổi tên, xoá khi không còn dùng), đổi mật khẩu, xoá tài khoản (xoá **toàn bộ** dữ liệu, không hoàn tác).
+- **Nhắc mỗi ngày**: chọn giờ, bấm Thêm vào Lịch rồi mở file vừa tải; ứng dụng Lịch của máy sẽ báo chuông.
+- **Cài lên máy này**: Brainrot nằm trên màn hình chính như một ứng dụng.
+- **Tải dữ liệu về**: một file mở bằng trình duyệt để đọc, in; hoặc JSON để mang sang app khác.
 - **Đăng xuất**: cùng menu đó.
 - Sai mật khẩu **5 lần** trong 15 phút thì email đó bị khóa tạm 15 phút.
 
