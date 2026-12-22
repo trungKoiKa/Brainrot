@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Archivo, Phudu } from "next/font/google";
+import { Be_Vietnam_Pro, Mona_Sans } from "next/font/google";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-// Chữ đọc: Archivo. Số ngày và tên trang: Phudu, chữ dựng theo biển hiệu và lịch in ở Việt Nam (DESIGN.md → Chữ).
-const sans = Archivo({ variable: "--font-sans-main", subsets: ["latin", "vietnamese"] });
-const heading = Phudu({ variable: "--font-heading-main", subsets: ["latin", "vietnamese"], weight: ["700", "800"] });
+// Chữ đọc: Be Vietnam Pro, dấu tiếng Việt do người Việt vẽ. Số ngày và tên trang: Mona Sans khép hẹp, thật đậm (DESIGN.md → Chữ).
+const sans = Be_Vietnam_Pro({ variable: "--font-sans-main", subsets: ["latin", "vietnamese"], weight: ["400", "500", "600"] });
+const heading = Mona_Sans({ variable: "--font-heading-main", subsets: ["latin", "vietnamese"], axes: ["wdth"] });
 
 export const metadata: Metadata = {
   title: { default: "Brainrot", template: "%s · Brainrot" },

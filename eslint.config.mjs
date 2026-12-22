@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Bản sao repo của các phiên agent khác
+    ".claude/**",
   ]),
 ]);
 
