@@ -1,25 +1,26 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
+import { Be_Vietnam_Pro, Lexend } from "next/font/google";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-// Manrope cho mọi chữ (Trung chọn 12/11/2026 sau khi so 6 font trên màn Today; thay Plus Jakarta Sans). Không dùng chữ mono.
-const sans = Manrope({
+// Chữ đọc: Be Vietnam Pro (dấu tiếng Việt rõ). Tiêu đề: Lexend. Không dùng chữ mono (DESIGN.md → Chữ).
+const sans = Be_Vietnam_Pro({
   variable: "--font-sans-main",
   subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600", "700"],
 });
+const heading = Lexend({ variable: "--font-heading-main", subsets: ["latin", "vietnamese"], weight: ["500", "600"] });
 
 export const metadata: Metadata = {
-  title: "Second Brain",
-  description: "Hôm nay làm gì, deadline nào sắp tới, đã học được gì.",
+  title: { default: "Brainrot", template: "%s · Brainrot" },
+  description: "Ghi việc cần làm, giữ thói quen và thấy mình tiến gần mục tiêu mỗi ngày.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
-      className={`${sans.variable} h-full antialiased`}
+      className={`${sans.variable} ${heading.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

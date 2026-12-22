@@ -11,8 +11,8 @@ export function Pill({ children, className = "" }: { /** Bỏ (thời nhãn có 
 /** Trạng thái: `danger` quá hạn hoặc hạn hôm nay, `warning` trễ lịch; các mức còn lại chỉ là chữ. */
 export function StatusPill({ tone, children }: { tone: Tone; children: ReactNode }) {
   if (tone !== "danger" && tone !== "warning") return <Pill>{children}</Pill>;
-  const color = tone === "danger" ? "text-danger bg-danger-soft" : "text-warning bg-warning/10";
-  return <span className={`rounded-sm px-1.5 py-0.5 text-[0.8125rem] font-medium whitespace-nowrap tabular-nums ${color}`}>{children}</span>;
+  const color = tone === "danger" ? "text-danger bg-danger-soft" : "text-foreground bg-surface-muted";
+  return <span className={`rounded-full px-2 py-0.5 text-[0.8125rem] font-medium whitespace-nowrap tabular-nums ${color}`}>{children}</span>;
 }
 
 /** Tên dự án; không có dự án thì không vẽ gì. */

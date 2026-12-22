@@ -1,6 +1,6 @@
 "use client";
 
-/** Chọn một trong vài giá trị, vẽ bằng chữ: mục đang chọn đậm và có gạch chân (DESIGN.md → Lọc). */
+/** Chọn một trong vài giá trị, vẽ bằng chữ: mục đang chọn có nền (DESIGN.md → Lọc). */
 export function TextTabs<T extends string | number>({
   label,
   hideLabel = false,
@@ -17,8 +17,8 @@ export function TextTabs<T extends string | number>({
   className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className={`-ml-2 flex flex-wrap items-center gap-x-1 text-sm ${className}`}>
-      {!hideLabel && <span className="mr-2 ml-2 text-ink-3">{label}</span>}
+    <div role="group" aria-label={label} className={`flex flex-wrap items-center gap-1 text-[0.9375rem] ${className}`}>
+      {!hideLabel && <span className="mr-2 text-muted-foreground">{label}</span>}
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -27,9 +27,9 @@ export function TextTabs<T extends string | number>({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.value)}
-            className={`min-h-8 rounded-md px-2 transition-colors max-md:min-h-10 ${
+            className={`min-h-9 rounded-full px-3.5 transition-colors max-md:min-h-11 ${
               on
-                ? "font-semibold text-foreground underline decoration-foreground decoration-2 underline-offset-[6px]"
+                ? "bg-selected font-semibold text-primary"
                 : "text-muted-foreground hover:bg-surface-muted hover:text-foreground"
             }`}
           >

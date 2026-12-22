@@ -9,7 +9,6 @@ import {
   todayProgress,
   tomorrowCandidates,
   topOf,
-  topStats,
   upcomingDeadlines,
 } from "./today";
 
@@ -121,15 +120,5 @@ describe("3 việc hôm nay (SPEC.md mục 12.1)", () => {
     const p = planToday(T, tasks);
     expect(p.planned.map((t) => t.id)).toEqual(["b"]);
     expect(p.late.map((t) => t.id)).toEqual(["c"]); // mất sao, vẫn ở mục trễ để chọn lại
-  });
-  it("topStats: ngày có chọn và ngày xong hết, không tính ngày tương lai", () => {
-    const tasks = [
-      task("a", { topOn: "2026-11-17", status: "Xong" }),
-      task("b", { topOn: "2026-11-17", status: "Xong" }),
-      task("c", { topOn: "2026-11-18", status: "Xong" }),
-      task("d", { topOn: "2026-11-18" }),
-      task("e", { topOn: "2026-11-20" }),
-    ];
-    expect(topStats(tasks, "2026-11-16", "2026-11-22", T)).toEqual({ picked: 2, full: 1 });
   });
 });

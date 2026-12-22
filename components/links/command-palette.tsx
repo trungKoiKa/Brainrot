@@ -16,13 +16,12 @@ import { clearItemIndex, searchIndex, useItemIndex } from "./item-index";
 import { KindIcon } from "./kind-icon";
 
 const PAGES = [
-  { href: "/today", label: "Today", also: "hom nay" },
-  { href: "/tasks", label: "Tasks", also: "viec" },
-  { href: "/goals", label: "Goal", also: "muc tieu thoi quen tuan" },
-  { href: "/journal", label: "Journal", also: "nhat ky y tuong" },
-  { href: "/knowledge", label: "Knowledge", also: "kien thuc ghi chu" },
-  { href: "/brain", label: "Brain", also: "so do" },
-  { href: "/dashboard", label: "Dashboard", also: "tong quan so lieu" },
+  { href: "/today", label: "Hôm nay", also: "today" },
+  { href: "/tasks", label: "Việc", also: "tasks cong viec" },
+  { href: "/habits", label: "Thói quen", also: "habit" },
+  { href: "/goals", label: "Mục tiêu", also: "goal" },
+  { href: "/journal", label: "Nhật ký", also: "journal y tuong" },
+  { href: "/knowledge", label: "Ghi chú", also: "knowledge kien thuc" },
   { href: "/settings", label: "Cài đặt", also: "du an linh vuc mat khau" },
 ];
 
