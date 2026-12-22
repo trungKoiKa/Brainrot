@@ -11,7 +11,7 @@ import { parseTaskInput, parseTaskUpdate } from "@/lib/task-form";
 export type CompleteTaskResult = OkResult;
 export type TaskFormState = { ok?: boolean; message?: string; at?: number; /** Việc vừa thêm */ id?: string };
 
-const BAD_ID = "ID task không hợp lệ.";
+const BAD_ID = "Không tìm thấy việc này.";
 
 export async function completeTask(pageId: string): Promise<CompleteTaskResult> {
   if (!(await isSignedIn())) return { ok: false, error: SESSION_EXPIRED };

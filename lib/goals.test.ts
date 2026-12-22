@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoStatus, goalCounts, goalsOf, groupGoals, type Goal } from "./goals";
+import { autoStatus, goalProgress, goalProgressText, goalsOf, isGoalDone, periodName, sortGoals, type Goal } from "./goals";
 import { childPeriods, parsePeriod, periodLabel, periodOf, shiftPeriod } from "./period";
 
 const goal = (title: string, o: Partial<Goal> = {}): Goal => ({
@@ -53,20 +53,44 @@ describe("kỳ Năm / Quý / Tháng / Tuần", () => {
   });
 });
 
-describe("bộ đếm mục tiêu (SPEC.md mục 5.3)", () => {
-  it("tích 4/10 → Xong 4 · Đang làm 6 · Tổng 10 · 40%", () => {
-    const goals = Array.from({ length: 10 }, (_, i) => goal(`M${i}`, { done: i < 4 }));
-    expect(goalCounts(goals)).toEqual({ total: 10, completed: 4, inProgress: 6, progress: 40 });
-  });
-  it("dòng trống không tính; chưa có mục tiêu → 0%", () => {
-    expect(goalCounts([goal("A", { done: true }), goal("  ")])).toEqual({ total: 1, completed: 1, inProgress: 0, progress: 100 });
-    expect(goalCounts([])).toEqual({ total: 0, completed: 0, inProgress: 0, progress: 0 });
-  });
-  it("goalsOf lọc đúng cấp + kỳ; groupGoals Ưu tiên trước", () => {
-    const goals = [goal("T", { type: "Thường" }), goal("U", { type: "Ưu tiên" }), goal("Khác kỳ", { start: "2026-11-01" }), goal("Năm", { level: "year", start: "2026-01-01" })];
+describe("danh sách mục tiêu của một kỳ", () => {
+  it("goalsOf lọc đúng cấp + kỳ; mục tiêu cũ Ưu tiên xếp đầu, còn lại giữ thứ tự tạo", () => {
+    const goals = [goal("T1"), goal("T2"), goal("U", { type: "Ưu tiên" }), goal("Khác kỳ", { start: "2026-11-01" }), goal("Năm", { level: "year", start: "2026-01-01" })];
     const month = goalsOf(goals, parsePeriod("month", "2026-10")!);
-    expect(month.map((g) => g.title)).toEqual(["T", "U"]);
-    expect(groupGoals(month).map((g) => [g.type, g.goals.map((x) => x.title)])).toEqual([["Ưu tiên", ["U"]], ["Thường", ["T"]]]);
+    expect(month.map((g) => g.title)).toEqual(["T1", "T2", "U"]);
+    expect(sortGoals(month).map((g) => g.title)).toEqual(["U", "T1", "T2"]);
+  });
+
+  it("periodName", () => {
+    expect([periodName("year", "2026-01-01"), periodName("quarter", "2026-10-01"), periodName("month", "2026-02-01"), periodName("week", "2026-10-26")]).toEqual(["2026", "Quý 4", "Tháng 2", "Tuần 44"]);
+  });
+});
+
+describe("vầng trăng của mục tiêu (v3)", () => {
+  const [yes, no] = [{ done: true }, { done: false }];
+  const habit = (pct: number | null) => ({ done: false, auto: [{ kind: "habit" as const, habit: "Đọc sách", pct, threshold: 80 }] });
+
+  it("phần việc và mục tiêu nhỏ hơn đã xong; chưa gắn gì thì rỗng và không ghi số", () => {
+    expect(goalProgress(goal("A"), [yes, no], [yes, no])).toBe(0.5);
+    expect(goalProgressText(goal("A"), [yes, no], [yes, no, no], "mục tiêu tuần")).toBe("1/2 việc, 1/3 mục tiêu tuần");
+    expect(goalProgress(goal("A"), [], [])).toBe(0);
+    expect(goalProgressText(goal("A"), [], [], "")).toBeNull();
+  });
+
+  it("chưa xong việc nào thì không ghi 0/2", () => {
+    expect(goalProgressText(goal("A"), [no, no], [], "")).toBe("2 việc");
+  });
+
+  it("tích tay thì tròn, dù việc chưa xong hết", () => {
+    expect(goalProgress(goal("A", { done: true }), [no], [])).toBe(1);
+    expect(goalProgressText(goal("A", { done: true }), [no], [], "")).toBe("Đã xong");
+  });
+
+  it("gắn thói quen thì theo % thói quen, không theo việc", () => {
+    expect(goalProgress(habit(71), [yes], [])).toBe(0.71);
+    expect(goalProgressText(habit(71), [yes], [], "")).toBe("Đọc sách 71% số ngày, cần 80%");
+    expect(goalProgress(habit(null), [yes], [])).toBe(0);
+    expect(goalProgressText(habit(0), [], [], "")).toBe("Đọc sách, cần 80% số ngày");
   });
 });
 
@@ -77,11 +101,16 @@ describe("tự xong (SPEC.md mục 5.3)", () => {
     period: month, today: "2026-10-04", habits, doneByDay, taskDone,
   });
 
-  it("theo thói quen: % trong kỳ (tới hôm nay) ≥ ngưỡng → tự xong", () => {
+  it("theo thói quen: hết kỳ xét %, chưa hết kỳ phải đủ số ngày của cả kỳ", () => {
     const g = goal("Đọc 80%", { habitId: "h1", threshold: 75 });
-    const three = { "2026-10-01": ["Đọc sách"], "2026-10-02": ["Đọc sách"], "2026-10-03": ["Đọc sách"] };
-    expect(autoStatus(g, ctx(three))).toEqual({ autoDone: true, auto: [{ kind: "habit", habit: "Đọc sách", pct: 75, threshold: 75 }] });
-    expect(autoStatus(g, ctx({ "2026-10-01": ["Đọc sách"] })).autoDone).toBe(false);
+    const three = { "2026-10-01": ["Đọc sách"], "2026-10-02": ["Đọc sách"], "2026-10-04": ["Đọc sách"] }; // lỡ ngày 3
+    // mới ngày 4: 75% nhưng chưa đủ 24/31 ngày
+    expect(autoStatus(g, ctx(three))).toEqual({ autoDone: false, auto: [{ kind: "habit", habit: "Đọc sách", pct: 75, threshold: 75 }] });
+    const days = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`2026-10-${String(i + 1).padStart(2, "0")}`, ["Đọc sách"]]));
+    expect(autoStatus(g, { ...ctx(days(24)), today: "2026-10-25" }).autoDone).toBe(true); // làm đủ rồi, không cần chờ hết tháng
+    expect(autoStatus(g, { ...ctx(days(23)), today: "2026-10-25" }).autoDone).toBe(false);
+    expect(autoStatus(g, { ...ctx(days(24)), today: "2026-11-01" }).autoDone).toBe(true);
+    expect(autoStatus(g, { ...ctx(days(20)), today: "2026-11-01" }).autoDone).toBe(false);
   });
 
   it("kỳ chưa tới → % null, không tự xong", () => {
@@ -98,8 +127,8 @@ describe("tự xong (SPEC.md mục 5.3)", () => {
     expect(autoStatus(g, ctx({}, new Map([["t1", true], ["t2", true]]))).autoDone).toBe(true);
   });
 
-  it("không gắn gì → không tự xong; bộ đếm tính cả tự xong", () => {
+  it("không gắn gì → không tự xong; xong = tích tay hoặc tự xong", () => {
     expect(autoStatus(goal("A"), ctx({}))).toEqual({ autoDone: false, auto: [] });
-    expect(goalCounts([goal("A", { autoDone: true }), goal("B")]).completed).toBe(1);
+    expect([goal("A", { autoDone: true }), goal("B", { done: true }), goal("C")].map(isGoalDone)).toEqual([true, true, false]);
   });
 });

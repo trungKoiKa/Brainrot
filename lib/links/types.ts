@@ -35,18 +35,18 @@ export const KIND_LABEL: Record<RealKind, string> = {
   day: "Ngày",
 };
 
-/** Một dòng trong danh sách mục (tìm nhanh, "Nối với…"). `hint`: dòng phụ ngắn, vd. "Tuần 52", "Đồ án". */
+/** Một dòng trong danh sách mục (tìm nhanh, "Nhắc tới…"). `hint`: dòng phụ ngắn, vd. "Tuần 52", "Đồ án". */
 export type IndexItem = { ref: ItemRef; kind: RealKind; title: string; hint?: string; done?: boolean };
 
 /** Một dòng liên kết trong ngăn chi tiết. */
 export type LinkRow = IndexItem & {
-  /** Đoạn chữ có nhắc tới mục đang xem (mục "Được nhắc trong") */
+  /** Đoạn chữ có nhắc tới mục đang xem (mục "Được nhắc tới ở") */
   snippet?: string;
   /** Mở trang này thay vì ngăn chi tiết (vd. Nhìn lại của một kỳ, không phải một mục riêng) */
   href?: string;
 };
 
 export type ItemSection = { title: string; rows: LinkRow[] };
-/** Chữ dài của mục (ghi chú việc, tóm tắt, Daily Log…), hiện bằng <MentionText>. */
+/** Chữ dài của mục (ghi chú việc, nội dung, nhật ký…), hiện bằng <MentionText>. */
 export type ItemText = { label: string; text: string };
 export type ItemFact = { label: string; value: string; ref?: ItemRef; tone?: "danger" };

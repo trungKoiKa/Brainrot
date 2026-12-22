@@ -28,7 +28,6 @@ function setOpen(open: boolean) {
 export function AppShell({ account, children }: { account?: React.ReactNode; children: React.ReactNode }) {
   const open = useSyncExternalStore(subscribe, readOpen, () => true);
   const pathname = usePathname();
-  const current = NAV.find((n) => isCurrent(n, pathname));
 
   return (
     <TooltipProvider>
@@ -42,11 +41,11 @@ export function AppShell({ account, children }: { account?: React.ReactNode; chi
           >
             Bỏ qua, tới nội dung
           </a>
-          {/* Mobile: tên trang, tìm, cài đặt. Desktop không có thanh trên vì tiêu đề trang đã nói rồi. */}
+          {/* Mobile: tên web, tìm, cài đặt. Desktop không có thanh trên vì tiêu đề trang đã nói rồi. */}
           <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b border-line bg-background pr-2 pl-4 md:hidden">
-            <span className="flex-1 truncate font-heading font-semibold">
-              {current?.label ?? (pathname.startsWith("/settings") ? "Cài đặt" : "Brainrot")}
-            </span>
+            <Link href="/today" className="flex-1 font-heading font-semibold">
+              Brainrot
+            </Link>
             <Button variant="ghost" size="icon" className="size-10" aria-label="Tìm hoặc thêm" onClick={openPalette}>
               <SearchIcon />
             </Button>

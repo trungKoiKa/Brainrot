@@ -1,7 +1,8 @@
 // Mục tiêu xếp tầng (SPEC.md mục 5.3). Hàm thuần.
+import { daysBetween } from "./date";
 import { habitPeriodPct } from "./habits";
 import type { Habit } from "./types";
-import { monthOf, monthsOfWeek, periodOf, type Level, type Period } from "./period";
+import { LEVEL_LABEL, monthOf, monthsOfWeek, periodOf, type Level, type Period } from "./period";
 
 export type GoalType = "Ưu tiên" | "Thường";
 export const GOAL_TYPES: GoalType[] = ["Ưu tiên", "Thường"];
@@ -37,7 +38,8 @@ export const DEFAULT_THRESHOLD = 80;
 export const isGoalDone = (g: Goal) => g.done || g.autoDone === true;
 
 /**
- * Tự xong (SPEC.md mục 5.3): (a) % thói quen gắn trong kỳ ≥ ngưỡng, hoặc (b) mọi task gắn đã xong.
+ * Tự xong (SPEC.md mục 5.3): (a) thói quen gắn kèm đạt ngưỡng: hết kỳ thì xét %, chưa hết kỳ thì phải làm đủ số ngày của
+ * cả kỳ (ngày đầu tích 1/1 = 100% chưa phải là xong); hoặc (b) mọi việc gắn đã xong.
  * `taskDone`: id task → đã xong chưa; task đã xóa khỏi Notion (không có trong map) thì bỏ qua.
  */
 export function autoStatus(
@@ -49,9 +51,12 @@ export function autoStatus(
 
   const habit = goal.habitId ? ctx.habits.find((h) => h.id === goal.habitId) : undefined;
   if (habit && goal.threshold !== null) {
-    const pct = habitPeriodPct(habit, ctx.doneByDay, ctx.period.start, ctx.period.end, ctx.today)?.pct ?? null;
+    const stat = habitPeriodPct(habit, ctx.doneByDay, ctx.period.start, ctx.period.end, ctx.today);
+    const pct = stat?.pct ?? null;
     auto.push({ kind: "habit", habit: habit.name, pct, threshold: goal.threshold });
-    if (pct !== null && pct >= goal.threshold) autoDone = true;
+    const from = habit.from > ctx.period.start ? habit.from : ctx.period.start;
+    const need = ((daysBetween(from, ctx.period.end) + 1) * goal.threshold) / 100;
+    if (stat && (ctx.period.end < ctx.today ? stat.pct >= goal.threshold : stat.count >= need)) autoDone = true;
   }
 
   const known = goal.taskIds.filter((id) => ctx.taskDone.has(id));
@@ -64,30 +69,48 @@ export function autoStatus(
 }
 
 export const MAX_GOAL_TITLE = 300;
-/** Template dùng 3 Ưu tiên + 7 Thường; quá 3 Ưu tiên → nhắc nhẹ, không chặn (SPEC.md mục 5.3). */
-export const PRIORITY_SOFT_LIMIT = 3;
 
 export const goalsOf = (goals: Goal[], p: Period) => goals.filter((g) => g.level === p.level && g.start === p.start);
 
-/** Bộ đếm SPEC.md mục 5.3: dòng trống không tính. */
-export function goalCounts(goals: Goal[]) {
-  const named = goals.filter((g) => g.title.trim());
-  const completed = named.filter(isGoalDone).length;
-  return {
-    total: named.length,
-    completed,
-    inProgress: named.length - completed,
-    progress: named.length ? Math.round((completed / named.length) * 100) : 0,
-  };
+/** Loại mục tiêu không còn hiện trên giao diện (v3), nhưng mục tiêu cũ đánh "Ưu tiên" vẫn xếp đầu; còn lại giữ thứ tự tạo. */
+export const sortGoals = (goals: readonly Goal[]) => [...goals].sort((a, b) => GOAL_TYPES.indexOf(a.type) - GOAL_TYPES.indexOf(b.type));
+
+type Step = { done: boolean };
+
+/**
+ * Phần sáng của vầng trăng (0..1): tích tay thì tròn; gắn thói quen thì theo % thói quen; còn lại là phần việc và mục
+ * tiêu nhỏ hơn đã xong. Chưa gắn gì thì rỗng.
+ */
+export function goalProgress(goal: Pick<Goal, "done" | "auto" | "autoDone">, tasks: readonly Step[], children: readonly Step[]): number {
+  if (goal.done || goal.autoDone) return 1;
+  const habit = goal.auto?.find((a) => a.kind === "habit");
+  if (habit) return (habit.pct ?? 0) / 100;
+  const steps = [...tasks, ...children];
+  return steps.length ? steps.filter((s) => s.done).length / steps.length : 0;
 }
 
-/** Ưu tiên trước, Thường sau; trong nhóm giữ thứ tự tạo. */
-export function groupGoals(goals: Goal[]) {
-  return GOAL_TYPES.map((type) => ({ type, goals: goals.filter((g) => g.type === type) }));
+/** "2/5 việc", "5 việc" khi chưa xong việc nào (không ghi 0/5). */
+const countText = (steps: readonly Step[], unit: string) => {
+  const done = steps.filter((s) => s.done).length;
+  return `${done ? `${done}/` : ""}${steps.length} ${unit}`;
+};
+
+/** Số đi cạnh vầng trăng; null khi chưa có gì để đếm. `childUnit`: "mục tiêu tháng". */
+export function goalProgressText(goal: Pick<Goal, "done" | "auto" | "autoDone">, tasks: readonly Step[], children: readonly Step[], childUnit: string): string | null {
+  if (goal.done) return "Đã xong";
+  const habit = goal.auto?.find((a) => a.kind === "habit");
+  if (habit && goal.autoDone) return `${habit.habit} ${habit.pct}% số ngày, đã đạt`;
+  if (habit) return habit.pct ? `${habit.habit} ${habit.pct}% số ngày, cần ${habit.threshold}%` : `${habit.habit}, cần ${habit.threshold}% số ngày`;
+  const parts = [...(tasks.length ? [countText(tasks, "việc")] : []), ...(children.length ? [countText(children, childUnit)] : [])];
+  return parts.join(", ") || null;
 }
 
-/** Câu 4 Nhìn lại đổi chữ theo cấp (SPEC.md mục 5.3) — dùng ở bước 5. */
-export const NEXT_LABEL: Record<Level, string> = { year: "năm", quarter: "quý", month: "tháng", week: "tuần" };
+/** Tên kỳ ngắn: "2026", "Quý 4", "Tháng 12", "Tuần 51". */
+export function periodName(level: Level, start: string): string {
+  const { key } = periodOf(level, start);
+  if (level === "year") return key;
+  return `${LEVEL_LABEL[level]} ${Number(level === "month" ? key.slice(5) : key.slice(6))}`;
+}
 
 // ---------- Chuỗi tuần → tháng → quý → năm (SPEC.md mục 13.2) ----------
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildJournal, dayName, firstDay, learnedLines, noteFromLine, oldestMonth } from "./journal";
+import { buildJournal, dayName, daySummary, firstDay, learnedLines, noteFromLine, oldestMonth } from "./journal";
 import type { DailyLog, Habit } from "./types";
 
 const log = (date: string, over: Partial<DailyLog> = {}): DailyLog => ({
@@ -67,6 +67,13 @@ describe("noteFromLine", () => {
       { line: "UART", noteId: null },
     ]);
   });
+});
+
+it("daySummary: chỉ kể thứ có thật", () => {
+  const items = (kinds: ("task" | "habit" | "note")[]) => kinds.map((kind) => ({ kind }));
+  expect(daySummary(items(["task", "habit", "task", "note"]))).toBe("Xong 2 việc, 1 thói quen, 1 ghi chú");
+  expect(daySummary(items(["habit"]))).toBe("1 thói quen");
+  expect(daySummary([])).toBe("");
 });
 
 it("dayName", () => {

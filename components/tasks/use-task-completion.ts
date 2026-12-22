@@ -57,7 +57,7 @@ export function useTaskCompletion(tasks: Task[]) {
     startTransition(async () => {
       apply({ type: "delete", id: task.id });
       const res = await deleteTaskAction(task.id);
-      if (!res.ok) setError(`Chưa xóa được “${task.title}”. ${res.error}`);
+      if (!res.ok) setError(`Chưa xoá được “${task.title}”. ${res.error}`);
     });
   }
 
@@ -84,13 +84,13 @@ export function useTaskCompletion(tasks: Task[]) {
     });
   }
 
-  /** Nối việc với mục tiêu / bỏ nối (SPEC.md mục 13.1). */
+  /** Gắn việc vào mục tiêu / bỏ gắn (SPEC.md mục 13.1). */
   function link(task: Task, goalId: string | null) {
     setError(null);
     startTransition(async () => {
       apply({ type: "link", id: task.id, goalIds: goalId ? [goalId] : [] });
       const res = await linkTaskAction(task.id, goalId);
-      if (!res.ok) setError(`Chưa đổi mục tiêu của “${task.title}”. ${res.error}`);
+      if (!res.ok) setError(`Chưa đổi được mục tiêu của “${task.title}”. ${res.error}`);
     });
   }
 

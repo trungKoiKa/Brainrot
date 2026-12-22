@@ -1,10 +1,10 @@
 // Kiểm tra dữ liệu form thêm/sửa task (SPEC.md mục 5.2). Hàm thuần, không gọi Notion → test được.
 import { isDay } from "./ids";
 import { MAX_TEXT, type Parsed } from "./quick-capture";
-import type { Priority, TaskStatus } from "./types";
+import type { Priority, Task, TaskStatus } from "./types";
 
 export const PRIORITIES: Priority[] = ["Cao", "Vừa", "Thấp"];
-/** Trên web chỉ chuyển giữa hai trạng thái này; "Xong" dùng ô tích. */
+/** Trạng thái form sửa được gửi (không còn hiện trên giao diện, chỉ giữ giá trị cũ); "Xong" dùng ô tích. */
 export const EDITABLE_STATUSES: TaskStatus[] = ["Chưa làm", "Đang làm"];
 
 /** null = để trống ô đó trên Notion. */
@@ -23,6 +23,22 @@ export type NewTask = TaskInput & { goalId?: string | null };
 /** goalId: id mục tiêu gắn (null = bỏ gắn); undefined = form không có ô này. */
 export type TaskUpdate = TaskInput & { status: TaskStatus; note: string; goalId?: string | null };
 
+/**
+ * Giá trị ban đầu của form sửa. Phải đủ mọi ô `parseTaskUpdate` đọc: server ghi đè cả dòng, nên ô nào không còn trên giao
+ * diện (status, priority) vẫn phải gửi lại giá trị cũ.
+ */
+export const taskFormValues = (t: Task) => ({
+  title: t.title,
+  status: (t.status === "Đang làm" ? "Đang làm" : "Chưa làm") as string,
+  priority: (t.priority ?? "") as string,
+  project: t.project ?? "",
+  deadline: t.deadline ?? "",
+  plannedOn: t.plannedOn ?? "",
+  note: t.note,
+  /** Form chỉ hiện một mục tiêu; việc gắn nhiều mục tiêu thì hiện cái đầu */
+  goal: t.goalIds[0] ?? "",
+});
+
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : "");
 
 /** `projects`: các lựa chọn hiện có của select "Dự án" — không cho tạo dự án mới từ web. */
@@ -38,7 +54,7 @@ export function parseTaskInput(form: FormData, projects: readonly string[]): Par
   if (priority && !PRIORITIES.includes(priority as Priority)) return { ok: false, error: "Ưu tiên không hợp lệ." };
 
   const deadline = str(form.get("deadline")) || null;
-  if (deadline && !isDay(deadline)) return { ok: false, error: "Deadline không hợp lệ." };
+  if (deadline && !isDay(deadline)) return { ok: false, error: "Hạn chót không hợp lệ." };
 
   const plannedOn = str(form.get("plannedOn")) || null;
   if (plannedOn && !isDay(plannedOn)) return { ok: false, error: "Ngày làm không hợp lệ." };

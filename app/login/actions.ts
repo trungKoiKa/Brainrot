@@ -21,7 +21,8 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const password = String(formData.get("password") ?? "");
 
   if (!isDbConfigured() || !process.env.AUTH_SECRET) {
-    return { email, error: "Server chưa cấu hình DATABASE_URL / AUTH_SECRET." };
+    console.error("login: thiếu biến môi trường DATABASE_URL hoặc AUTH_SECRET");
+    return { email, error: "Trang web chưa sẵn sàng. Bạn báo người quản lý giúp nhé." };
   }
 
   let userId: string | null = null;
@@ -37,7 +38,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   }
   if (locked) {
     await new Promise((r) => setTimeout(r, 800));
-    return { email, error: `Đăng nhập sai quá nhiều lần. Thử lại sau ${WINDOW_MINUTES} phút.` };
+    return { email, error: `Bạn đã nhập sai nhiều lần. Thử lại sau ${WINDOW_MINUTES} phút.` };
   }
 
   try {
@@ -46,7 +47,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     if (user && ok) userId = user.id;
   } catch (e) {
     console.error("login failed:", e instanceof Error ? e.message : e);
-    return { email, error: "Không kết nối được database, thử lại sau." };
+    return { email, error: "Chưa tải được dữ liệu, thử lại sau ít phút." };
   }
 
   if (!userId) {
@@ -59,7 +60,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     }
     // Chậm lại một chút để việc thử mật khẩu hàng loạt tốn thời gian hơn
     await new Promise((r) => setTimeout(r, 800));
-    return { email, error: "Sai email hoặc mật khẩu." };
+    return { email, error: "Email hoặc mật khẩu chưa đúng." };
   }
 
   try {

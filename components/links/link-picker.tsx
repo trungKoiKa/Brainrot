@@ -41,13 +41,13 @@ export function LinkPicker({
 
   if (!open) {
     return (
-      <Button ref={trigger} variant="ghost" size="sm" className="-ml-2.5 self-start text-muted-foreground max-md:h-10" disabled={disabled} onClick={() => setOpen(true)}>
+      <Button ref={trigger} variant="ghost" className="-ml-3 self-start px-3 text-primary" disabled={disabled} onClick={() => setOpen(true)}>
         <PlusIcon aria-hidden="true" />
         {label}
       </Button>
     );
   }
-  const row = "flex min-h-9 w-full items-center rounded-md px-2 py-1.5 text-left hover:bg-surface-muted disabled:opacity-50 max-md:min-h-10";
+  const row = "flex min-h-10 w-full items-center rounded-md px-2 py-1.5 text-left hover:bg-surface-muted disabled:opacity-50 max-md:min-h-11";
   return (
     <div className="space-y-1">
       <Input
@@ -70,7 +70,6 @@ export function LinkPicker({
             close();
           }
         }}
-        className="max-md:h-10"
       />
       <ul aria-label="Kết quả">
         {found.map((o) => (
@@ -92,6 +91,9 @@ export function LinkPicker({
         )}
       </ul>
       {found.length === 0 && !(onCreate && query.trim()) && <p className="px-2 text-muted-foreground">{query.trim() ? `Không có mục nào khớp “${query.trim()}”.` : empty}</p>}
+      <Button type="button" variant="ghost" className="-ml-1 px-3" onClick={close}>
+        Hủy
+      </Button>
     </div>
   );
 }

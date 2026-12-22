@@ -1,60 +1,97 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import {
   changePasswordAction,
   createProjectAction,
   deleteAccountAction,
   deleteProjectAction,
   renameProjectAction,
+  updateCountdownAction,
   updateProfileAction,
   type AccountState,
 } from "@/app/actions/account";
 import { createFieldAction, deleteFieldAction, renameFieldAction } from "@/app/actions/knowledge";
-import { Status, fieldClass } from "@/components/form-bits";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { DeadlineField } from "@/components/deadline-field";
+import { Status } from "@/components/form-bits";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
 
 // Trùng MIN_PASSWORD_LENGTH ở lib/password.ts (file đó dùng node:crypto nên không import vào bundle trình duyệt)
 const MIN_PASSWORD_LENGTH = 8;
-// Một trường: nhãn → ô nhập → gợi ý, xếp dọc cách nhau 8px. Giữa các trường cách 20px (gap-y-5 ở form).
-const label = "flex flex-col gap-2 text-sm";
+// Một trường: nhãn → ô nhập → gợi ý, xếp dọc
+const label = "flex flex-col gap-1.5";
 const labelText = "font-medium";
-const hint = "text-xs text-muted-foreground";
-// Ô nhập / nút cao 40px trên màn cảm ứng
-const touch = "max-md:h-10";
+const hint = "text-[0.8125rem] text-muted-foreground";
 
-/** Tên hiển thị + hạn / nhãn thẻ đếm ngược. Hạn để trống → ẩn thẻ. Email chỉ đọc (đổi email nhờ Trung). */
-export function ProfileForm({ email, name, targetDate, targetLabel }: { email: string | null; name: string; targetDate: string; targetLabel: string }) {
-  const [state, action, pending] = useActionState<AccountState, FormData>(updateProfileAction, {});
-  const [date, setDate] = useState(targetDate);
+/** Một mục thu gọn sẵn trong khối Cài đặt: bấm tên mới bày nội dung. */
+export function Fold({ title, hint: note, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <form action={action} className="grid gap-x-4 gap-y-5 md:grid-cols-2">
-      <label className={`${label} md:col-span-2`}>
-        <span className={labelText}>Email đăng nhập</span>
-        <Input value={email ?? "(chưa gắn email)"} readOnly aria-readonly="true" className={`${touch} bg-surface-muted text-muted-foreground`} />
-      </label>
-      <label className={`${label} md:col-span-2`}>
-        <span className={labelText}>Tên hiển thị</span>
-        <Input name="name" defaultValue={name} maxLength={60} required autoComplete="name" className={touch} />
-        <span className={hint}>Từ cuối của tên dùng trong lời chào (vd. “Anh Trung” → “Chào buổi sáng, Trung”).</span>
-      </label>
-      {/* Lịch chọn ngày của app (dd/mm/yyyy) thay <input type="date"> hiện theo locale trình duyệt — rà soát 11/2026 P2 */}
-      <div className={label}>
-        <span className={labelText}>Hạn cần nhớ (đếm ngược)</span>
-        <DeadlineField name="targetDate" label="Hạn" value={date} onChange={setDate} triggerClass={`${fieldClass} ${touch} justify-between text-left`} />
-        <span className={hint}>Để trống nếu không cần thẻ đếm ngược.</span>
-      </div>
+    <Collapsible>
+      <CollapsibleTrigger className="group -mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-surface-muted">
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{title}</span>
+          {note && <span className="block text-[0.8125rem] text-muted-foreground">{note}</span>}
+        </span>
+        <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-90" />
+      </CollapsibleTrigger>
+      <CollapsibleContent className="pt-2 pb-4">{children}</CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+/** Tên hiển thị. Email chỉ để xem. */
+export function ProfileForm({ email, name }: { email: string | null; name: string }) {
+  const [state, action, pending] = useActionState<AccountState, FormData>(updateProfileAction, {});
+  return (
+    <form action={action} className="space-y-2 text-[0.9375rem]">
       <label className={label}>
-        <span className={labelText}>Tên của hạn đó</span>
-        <Input name="targetLabel" defaultValue={targetLabel} maxLength={40} placeholder="vd. hạn nộp đồ án" className={touch} />
+        <span className={labelText}>Tên của bạn</span>
+        <span className="flex gap-2">
+          <Input name="name" defaultValue={name} maxLength={60} required autoComplete="name" className="flex-1" />
+          <Button type="submit" disabled={pending}>
+            {pending ? "Đang lưu…" : "Lưu"}
+          </Button>
+        </span>
       </label>
-      <div className="flex flex-wrap items-center gap-3 md:col-span-2">
-        <Status state={state} />
-        <Button type="submit" disabled={pending} className={`ml-auto ${touch}`}>
+      <Status state={state} />
+      {email && (
+        <p className={hint}>
+          Đăng nhập bằng <span className="break-all">{email}</span>
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** Đếm ngược tới một ngày, hiện ở đầu trang Hôm nay. */
+export function CountdownForm({ date: saved, label: savedLabel }: { date: string; label: string }) {
+  const [state, action, pending] = useActionState<AccountState, FormData>(updateCountdownAction, {});
+  const [date, setDate] = useState(saved);
+  return (
+    <form action={action} className="max-w-sm space-y-4 text-[0.9375rem]">
+      <label className={label}>
+        <span className={labelText}>Tên của ngày đó</span>
+        <Input name="targetLabel" defaultValue={savedLabel} maxLength={40} placeholder="Ví dụ: sinh nhật mẹ" autoComplete="off" />
+      </label>
+      <div className={label}>
+        <span className={labelText}>Ngày</span>
+        <DeadlineField
+          name="targetDate"
+          label="Chọn ngày"
+          valueLabel=""
+          value={date}
+          onChange={setDate}
+          triggerClass="flex h-10 items-center justify-between rounded-lg border border-input bg-surface px-3 text-left max-md:h-11"
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending}>
           {pending ? "Đang lưu…" : "Lưu"}
         </Button>
+        <Status state={state} />
       </div>
     </form>
   );
@@ -77,10 +114,10 @@ export function PasswordForm() {
   const short = v.next.length > 0 && v.next.length < MIN_PASSWORD_LENGTH;
   const mismatch = v.confirm.length > 0 && v.confirm !== v.next;
   return (
-    <form action={action} className="grid gap-x-4 gap-y-5 md:grid-cols-3">
+    <form action={action} className="max-w-sm space-y-4 text-[0.9375rem]">
       <label className={label}>
         <span className={labelText}>Mật khẩu hiện tại</span>
-        <Input name="current" type="password" required autoComplete="current-password" value={v.current} onChange={set("current")} className={touch} />
+        <Input name="current" type="password" required autoComplete="current-password" value={v.current} onChange={set("current")} />
       </label>
       <label className={label}>
         <span className={labelText}>Mật khẩu mới</span>
@@ -94,10 +131,10 @@ export function PasswordForm() {
           onChange={set("next")}
           aria-invalid={short || undefined}
           aria-describedby="pw-next-hint"
-          className={touch}
+         
         />
-        <span id="pw-next-hint" className={short ? "text-xs text-danger" : hint}>
-          Tối thiểu {MIN_PASSWORD_LENGTH} ký tự{short ? ` (mới ${v.next.length})` : ""}.
+        <span id="pw-next-hint" className={short ? "text-[0.8125rem] text-danger" : hint}>
+          Từ {MIN_PASSWORD_LENGTH} ký tự trở lên{short ? `, bạn mới gõ ${v.next.length}` : ""}.
         </span>
       </label>
       <label className={label}>
@@ -111,17 +148,17 @@ export function PasswordForm() {
           onChange={set("confirm")}
           aria-invalid={mismatch || undefined}
           aria-describedby="pw-confirm-hint"
-          className={touch}
+         
         />
-        <span id="pw-confirm-hint" role={mismatch ? "alert" : undefined} className="text-xs text-danger empty:hidden">
+        <span id="pw-confirm-hint" role={mismatch ? "alert" : undefined} className="text-[0.8125rem] text-danger empty:hidden">
           {mismatch ? "Chưa khớp với mật khẩu mới." : ""}
         </span>
       </label>
-      <div className="flex flex-wrap items-center gap-3 md:col-span-3">
-        <Status state={state} />
-        <Button type="submit" className={`ml-auto ${touch}`} disabled={pending || short || mismatch}>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending || short || mismatch}>
           {pending ? "Đang đổi…" : "Đổi mật khẩu"}
         </Button>
+        <Status state={state} />
       </div>
     </form>
   );
@@ -131,14 +168,14 @@ type ListState = { ok?: boolean; message?: string };
 type ListItem = { id: string; name: string; count: number };
 
 /**
- * Danh sách tên của riêng mình: thêm, đổi tên tại chỗ, xoá khi không còn mục nào gắn.
+ * Danh sách tên của riêng mình: thêm, đổi tên tại chỗ, xoá khi không còn mục nào gắn (còn thì server trả câu giải thích).
  * Dùng cho Dự án (SPEC.md mục 5.5) và Lĩnh vực (mục 5.6).
  */
 function NameListManager({
   items,
   noun,
   countNoun,
-  emptyText,
+  example,
   createAction,
   renameAction,
   deleteAction,
@@ -148,7 +185,8 @@ function NameListManager({
   noun: string;
   /** "việc" / "ghi chú" */
   countNoun: string;
-  emptyText: string;
+  /** Chữ mờ trong ô thêm */
+  example: string;
   createAction: (prev: ListState, form: FormData) => Promise<ListState>;
   renameAction: (id: string, name: string) => Promise<ListState>;
   deleteAction: (id: string) => Promise<ListState>;
@@ -165,23 +203,22 @@ function NameListManager({
     });
 
   return (
-    <div className="space-y-4">
-      <form action={action} className="flex flex-wrap gap-2" key={state.ok ? `ok-${state.message}` : "form"}>
-        <Input name="name" aria-label={`Tên ${noun} mới`} placeholder={`Thêm ${noun}…`} maxLength={40} autoComplete="off" className={`${touch} min-w-48 flex-1`} />
-        <Button type="submit" variant="outline" disabled={pending} className={touch}>
+    <div className="space-y-3 text-[0.9375rem]">
+      <form action={action} className="flex gap-2" key={state.ok ? `ok-${state.message}` : "form"}>
+        <Input name="name" aria-label={`Tên ${noun} mới`} placeholder={example} maxLength={40} required autoComplete="off" className="min-w-0 flex-1" />
+        <Button type="submit" variant="secondary" disabled={pending}>
+          <PlusIcon aria-hidden="true" />
           {pending ? "Đang thêm…" : "Thêm"}
         </Button>
       </form>
       <Status state={note.message ? note : state} />
-      {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{emptyText}</p>
-      ) : (
-        <ul className="divide-y divide-line border-y border-line">
+      {items.length > 0 && (
+        <ul className="-mx-2">
           {items.map((p) => (
-            <li key={p.id} className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 py-2">
+            <li key={p.id} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1 hover:bg-surface-muted">
               {editing === p.id ? (
                 <form
-                  className="flex min-w-0 flex-1 gap-2"
+                  className="flex min-w-0 flex-1 flex-wrap gap-2"
                   onSubmit={(e) => {
                     e.preventDefault();
                     run(async () => {
@@ -198,44 +235,44 @@ function NameListManager({
                     maxLength={40}
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
-                    className={touch}
+                    className="min-w-40 flex-1"
+                   
                   />
-                  <Button type="submit" disabled={busy} className={touch}>
+                  <Button type="submit" disabled={busy}>
                     Lưu
                   </Button>
-                  <Button type="button" variant="ghost" onClick={() => setEditing(null)} className={touch}>
+                  <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
                     Hủy
                   </Button>
                 </form>
               ) : (
                 <>
-                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {p.count} {countNoun}
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words">{p.name}</span>
+                    <span className="block text-[0.8125rem] text-muted-foreground tabular-nums">
+                      {p.count > 0 ? `${p.count} ${countNoun}` : `Chưa có ${countNoun}`}
+                    </span>
                   </span>
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
                     onClick={() => {
                       setEditing(p.id);
                       setDraft(p.name);
                       setNote({});
                     }}
                     aria-label={`Đổi tên ${noun} ${p.name}`}
-                    className={`${touch} text-muted-foreground`}
+                    className="px-3 text-primary"
                   >
                     Đổi tên
                   </Button>
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
-                    disabled={busy || p.count > 0}
-                    title={p.count > 0 ? `Còn ${countNoun} trong ${noun} này` : undefined}
-                    aria-label={p.count > 0 ? `Xoá ${noun} ${p.name} (còn ${p.count} ${countNoun} nên chưa xoá được)` : `Xoá ${noun} ${p.name}`}
+                    disabled={busy}
+                    aria-label={`Xoá ${noun} ${p.name}`}
                     onClick={() => run(() => deleteAction(p.id))}
-                    className={`${touch} text-danger hover:bg-danger-soft hover:text-danger`}
+                    className="px-3 text-danger hover:bg-danger-soft hover:text-danger"
                   >
                     Xoá
                   </Button>
@@ -256,7 +293,7 @@ export function ProjectManager({ projects }: { projects: { id: string; name: str
       items={projects.map((p) => ({ id: p.id, name: p.name, count: p.tasks }))}
       noun="dự án"
       countNoun="việc"
-      emptyText="Chưa có dự án nào. Thêm một dự án để nhóm việc ở Tasks."
+      example="Ví dụ: Sửa nhà"
       createAction={createProjectAction}
       renameAction={renameProjectAction}
       deleteAction={deleteProjectAction}
@@ -264,14 +301,14 @@ export function ProjectManager({ projects }: { projects: { id: string; name: str
   );
 }
 
-/** Lĩnh vực của ghi chú kiến thức (SPEC.md mục 5.6): xoá chỉ khi không còn ghi chú. */
+/** Lĩnh vực của ghi chú (SPEC.md mục 5.6): xoá chỉ khi không còn ghi chú. */
 export function FieldManager({ fields }: { fields: { id: string; name: string; notes: number }[] }) {
   return (
     <NameListManager
       items={fields.map((f) => ({ id: f.id, name: f.name, count: f.notes }))}
       noun="lĩnh vực"
       countNoun="ghi chú"
-      emptyText="Chưa có lĩnh vực nào. Thêm lĩnh vực để nhóm ghi chú ở Knowledge."
+      example="Ví dụ: Nấu ăn"
       createAction={createFieldAction}
       renameAction={renameFieldAction}
       deleteAction={deleteFieldAction}
@@ -283,31 +320,23 @@ export function FieldManager({ fields }: { fields: { id: string; name: string; n
 export function DeleteAccountForm() {
   const [state, action, pending] = useActionState<AccountState, FormData>(deleteAccountAction, {});
   return (
-    <details className="group">
-      <summary className="cursor-pointer py-2.5 text-sm font-medium text-danger">
-        Xoá tài khoản…
-      </summary>
-      <form action={action} className="mt-3 grid gap-x-4 gap-y-5 md:grid-cols-2">
-        <p className="text-sm text-muted-foreground md:col-span-2">
-          Xoá vĩnh viễn tài khoản và <strong className="font-medium text-foreground">toàn bộ</strong> việc, mục tiêu, thói quen, nhật ký của bạn.
-          Không hoàn tác được.
-        </p>
-        <label className={label}>
-          <span className={labelText}>Gõ lại email để xác nhận</span>
-          <Input name="email" type="email" required autoComplete="off" placeholder="email của bạn" className={touch} />
-        </label>
-        <label className={label}>
-          <span className={labelText}>Mật khẩu</span>
-          <Input name="password" type="password" required autoComplete="current-password" className={touch} />
-        </label>
-        <div className="flex flex-wrap items-center gap-3 md:col-span-2">
-          <Status state={state} />
-          {/* Nút "nguy hiểm" của thư viện: chữ đỏ trên nền đỏ nhạt, đủ tương phản ở cả hai theme (rà soát A3: 2,3:1 ở nền tối) */}
-          <Button type="submit" variant="destructive" className={`ml-auto ${touch}`} disabled={pending}>
-            {pending ? "Đang xoá…" : "Xoá tài khoản vĩnh viễn"}
-          </Button>
-        </div>
-      </form>
-    </details>
+    <form action={action} className="max-w-sm space-y-4 text-[0.9375rem]">
+      <p className="text-muted-foreground">
+        <strong className="font-semibold text-foreground">Toàn bộ</strong> việc, thói quen, mục tiêu, nhật ký và ghi chú của bạn sẽ mất hẳn, không lấy lại được.
+      </p>
+      <label className={label}>
+        <span className={labelText}>Gõ lại email của bạn</span>
+        <Input name="email" type="email" required autoComplete="off" />
+      </label>
+      <label className={label}>
+        <span className={labelText}>Mật khẩu</span>
+        <Input name="password" type="password" required autoComplete="current-password" />
+      </label>
+      <Status state={state} />
+      {/* Nút "nguy hiểm" của thư viện: chữ đỏ trên nền đỏ nhạt, đủ tương phản ở cả hai theme (rà soát A3) */}
+      <Button type="submit" variant="destructive" disabled={pending}>
+        {pending ? "Đang xoá…" : "Xoá hẳn tài khoản"}
+      </Button>
+    </form>
   );
 }

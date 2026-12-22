@@ -13,6 +13,8 @@ export type RowGoal = {
   done: boolean;
   /** Cha gần nhất (vd. mục tiêu tháng) */
   parent: { id: string; title: string } | null;
+  /** % thói quen gắn với mục tiêu và ngưỡng cần đạt; chỉ có khi mục tiêu đã qua `resolveGoals` */
+  habit: { name: string; pct: number; threshold: number } | null;
 };
 
 export function rowGoals(goals: Goal[], today: string): RowGoal[] {
@@ -20,6 +22,7 @@ export function rowGoals(goals: Goal[], today: string): RowGoal[] {
     .filter((g) => g.title.trim())
     .map((g) => {
       const [parent] = goalChain(goals, g.id);
+      const habit = g.auto?.find((a) => a.kind === "habit");
       return {
         id: g.id,
         title: g.title,
@@ -28,6 +31,7 @@ export function rowGoals(goals: Goal[], today: string): RowGoal[] {
         current: periodOf(g.level, today).start === g.start,
         done: isGoalDone(g),
         parent: parent ? { id: parent.id, title: parent.title } : null,
+        habit: habit && habit.pct !== null ? { name: habit.habit, pct: habit.pct, threshold: habit.threshold } : null,
       };
     });
 }

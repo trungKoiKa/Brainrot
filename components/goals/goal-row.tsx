@@ -1,384 +1,220 @@
 "use client";
 
-// Một dòng mục tiêu trên Goal (SPEC.md mục 5.3): tích xong, sửa tên, đổi loại, gắn thói quen, gắn / bỏ gắn việc.
+// Một mục tiêu (SPEC.md mục 5.3): trăng + tên + "Để tới…", bên dưới là việc và mục tiêu nhỏ hơn. Cột trái rộng 40px cho
+// cả trăng lẫn vòng tròn tích, nên mọi tên thẳng một hàng.
 
-import { useRef, useState } from "react";
-import { ArrowDownUpIcon, ArrowUpIcon, EllipsisIcon, ListPlusIcon, XIcon, CheckIcon, Link2Icon, PencilIcon, Trash2Icon } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useState } from "react";
+import { ArrowUpIcon, CheckIcon, EllipsisIcon, PencilIcon, PlusIcon, RepeatIcon, SplitIcon, Trash2Icon } from "lucide-react";
+import { ItemLink } from "@/components/links/item-link";
+import { Moon } from "@/components/moon";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { formatDay } from "@/lib/date";
-import { fold } from "@/lib/text";
-import { ItemLink } from "@/components/links/item-link";
-import { itemRef } from "@/lib/links/types";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/reui/badge";
-import { DEFAULT_THRESHOLD, isGoalDone, MAX_GOAL_TITLE, type AutoInfo, type Goal, type GoalType } from "@/lib/goals";
-import { undoToast } from "@/components/undo-toast";
-import { NativeSelect } from "@/components/native-select";
-import type { LinkedTask } from "./goal-panel";
-import { ChildGoals, ParentLine, type Split } from "./goal-split";
+import { goalProgress, goalProgressText, isGoalDone, MAX_GOAL_TITLE } from "@/lib/goals";
+import { itemRef } from "@/lib/links/types";
+import { plannedNote } from "@/lib/week-days";
+import { AddTask, LinkHabit, ParentSelect, SplitForm } from "./goal-forms";
+import type { Down, GoalActions, GoalItem, LinkedTask, Up } from "./goal-panel";
 
-/** Lý do tự xong / tiến độ liên kết, hiện nhỏ dưới tên mục tiêu. */
-function AutoChips({ auto }: { auto: AutoInfo[] }) {
-  return (
-    <span className="flex flex-wrap gap-1.5">
-      {auto.map((a) =>
-        a.kind === "habit" ? (
-          <Badge key="habit" variant={a.pct !== null && a.pct >= a.threshold ? "success-light" : "outline"}>
-            {a.habit} {a.pct === null ? "chưa bắt đầu" : `${a.pct}%`} / {a.threshold}%
-          </Badge>
-        ) : (
-          <Badge key="tasks" variant={a.done === a.total ? "success-light" : "outline"}>
-            {a.done}/{a.total} việc
-          </Badge>
-        ),
-      )}
-    </span>
-  );
-}
+const slot = "flex w-10 shrink-0 justify-center";
+const line = "flex min-h-11 items-center gap-3 rounded-lg transition-colors hover:bg-surface-muted";
+const menuItem = "min-h-10 gap-2.5 px-2.5 text-[0.9375rem] max-md:min-h-11";
+
+type Panel = "task" | "title" | "habit" | "parent" | "split";
 
 export function GoalRow({
-  goal,
-  tasks,
-  openTasks,
+  item: { goal, tasks, children },
+  today,
+  future,
   habits,
-  onPatch,
-  onLink,
-  onLinkTask,
-  onToggleTask,
-  onRemove,
-  split,
-  onError,
+  openTasks,
+  up,
+  down,
+  actions,
 }: {
-  goal: Goal;
-  tasks: LinkedTask[];
-  openTasks: { id: string; title: string }[];
+  item: GoalItem;
+  today: string;
+  future: boolean;
   habits: { id: string; name: string }[];
-  onPatch: (change: Partial<Pick<Goal, "title" | "type" | "done">>) => void;
-  onLink: (habitId: string | null, threshold: number | null) => Promise<void>;
-  onLinkTask: (taskId: string, goalId: string | null) => Promise<boolean>;
-  onToggleTask: (task: LinkedTask) => void;
-  onRemove: () => void;
-  split: Split;
-  onError: (message: string) => void;
+  openTasks: { id: string; title: string }[];
+  up: Up | null;
+  down: Down | null;
+  actions: GoalActions;
 }) {
-  const [reparenting, setReparenting] = useState(false);
-  const [picking, setPicking] = useState(false);
-  // Bỏ gắn việc → toast "Hoàn tác" 8 giây (SPEC.md mục 5.3; sonner thay dải tự viết)
-  async function unlink(t: LinkedTask) {
-    if (!(await onLinkTask(t.id, null))) return; // lỗi thì không hiện Hoàn tác
-    undoToast(`Đã bỏ gắn “${t.title || "(Chưa đặt tên)"}”`, () => void onLinkTask(t.id, goal.id));
-  }
-  const [linking, setLinking] = useState(false);
-  const [editing, setEditing] = useState(false);
+  /** Mỗi lúc chỉ mở một form của dòng này */
+  const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState(goal.title);
-  const other: GoalType = goal.type === "Ưu tiên" ? "Thường" : "Ưu tiên";
+  const close = () => setPanel(null);
 
-  function save() {
-    setEditing(false);
+  const value = goalProgress(goal, tasks, children);
+  const text = goalProgressText(goal, tasks, children, `mục tiêu ${down?.word ?? ""}`);
+  const parent = up?.options.find((p) => p.id === goal.parentId);
+  const done = isGoalDone(goal);
+  const canAttachParent = up !== null && up.options.length > 0;
+  /** Chưa gắn gì thì trăng không tự đầy được → nút "Đánh dấu xong" ra ngoài; còn lại nằm trong ⋯ */
+  const bare = tasks.length === 0 && children.length === 0 && !goal.habitId;
+
+  function saveTitle() {
+    close();
     const title = draft.trim();
-    if (title && title !== goal.title) onPatch({ title });
-    else setDraft(goal.title);
+    if (title && title !== goal.title) actions.rename(goal, title);
   }
 
   return (
-    <li id={`goal-${goal.id}`} className="row-sep scroll-mt-20 py-2">
-      <div className="flex min-h-8 items-center gap-2">
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={isGoalDone(goal)}
-          aria-label={`${goal.done ? "Bỏ xong" : "Đánh dấu xong"}: ${goal.title}`}
-          title={goal.autoDone && !goal.done ? "Tự xong theo liên kết — bấm để tích tay" : undefined}
-          onClick={() => onPatch({ done: !goal.done })}
-          className={`flex size-5 shrink-0 items-center justify-center rounded border transition-colors ${
-            goal.done
-              ? "border-primary bg-primary text-primary-foreground"
-              : goal.autoDone
-                ? "border-primary bg-accent-soft text-primary"
-                : "border-input hover:border-primary"
-          }`}
-        >
-          {isGoalDone(goal) && <CheckIcon aria-hidden="true" className="size-3.5" strokeWidth={3} />}
-        </button>
-        {editing ? (
-          <Input
-            autoFocus
-            aria-label="Sửa mục tiêu"
-            value={draft}
-            maxLength={MAX_GOAL_TITLE}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={save}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") save();
-              if (e.key === "Escape") {
+    <li id={`goal-${goal.id}`} className="scroll-mt-20">
+      <div className="flex min-h-14 items-center gap-3">
+        <Moon value={value} size={40} future={future && value === 0} />
+        <div className="min-w-0 flex-1">
+          {panel === "title" ? (
+            <Input
+              autoFocus
+              aria-label="Tên mục tiêu"
+              value={draft}
+              maxLength={MAX_GOAL_TITLE}
+              autoComplete="off"
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={saveTitle}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === "Enter") saveTitle();
+                if (e.key === "Escape") {
+                  setDraft(goal.title);
+                  close();
+                }
+              }}
+            />
+          ) : (
+            <>
+              <div className="text-base leading-6 font-semibold break-words">
+                <ItemLink to={itemRef("goal", goal.id)}>{goal.title}</ItemLink>
+              </div>
+              {(text || parent) && (
+                <p className="flex flex-wrap gap-x-3 text-[0.8125rem] leading-5 text-muted-foreground">
+                  {text && <span className="tabular-nums">{text}</span>}
+                  {parent && (
+                    <span className="min-w-0 break-words">
+                      Để tới: <ItemLink to={itemRef("goal", parent.id)}>{parent.title}</ItemLink>
+                    </span>
+                  )}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-10 text-muted-foreground max-md:size-11" aria-label={`Tuỳ chọn: ${goal.title}`} />}>
+            <EllipsisIcon aria-hidden="true" className="size-5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuItem
+              className={menuItem}
+              onClick={() => {
                 setDraft(goal.title);
-                setEditing(false);
-              }
-            }}
-            className="h-8 flex-1"
-          />
+                setPanel("title");
+              }}
+            >
+              <PencilIcon aria-hidden="true" /> Đổi tên
+            </DropdownMenuItem>
+            {(goal.done || !done) && (
+              <DropdownMenuItem className={menuItem} onClick={() => actions.setDone(goal, !goal.done)}>
+                <CheckIcon aria-hidden="true" /> {goal.done ? "Bỏ đánh dấu xong" : "Đánh dấu xong"}
+              </DropdownMenuItem>
+            )}
+            {canAttachParent && (
+              <DropdownMenuItem className={menuItem} onClick={() => setPanel("parent")}>
+                <ArrowUpIcon aria-hidden="true" /> Để tới mục tiêu {up.word} nào?
+              </DropdownMenuItem>
+            )}
+            {down && (
+              <DropdownMenuItem className={menuItem} onClick={() => setPanel("split")}>
+                <SplitIcon aria-hidden="true" /> Chia thành mục tiêu {down.word}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem className={menuItem} onClick={() => setPanel("habit")}>
+              <RepeatIcon aria-hidden="true" /> {goal.habitId ? "Đổi thói quen" : "Gắn thói quen"}
+            </DropdownMenuItem>
+            <DropdownMenuItem className={menuItem} variant="destructive" onClick={() => actions.remove(goal)}>
+              <Trash2Icon aria-hidden="true" /> Xoá
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {children.length > 0 && (
+        <ul aria-label={`Mục tiêu nhỏ hơn của: ${goal.title}`}>
+          {children.map((c) => (
+            <li key={c.id} className={line}>
+              <span className={slot}>
+                <Moon value={c.value} size={24} label={c.done ? "Đã xong" : `Xong ${Math.round(c.value * 100)}%`} />
+              </span>
+              <span className={`min-w-0 flex-1 py-2 text-[0.9375rem] break-words ${c.done ? "text-muted-foreground" : ""}`}>
+                <ItemLink to={itemRef("goal", c.id)}>{c.title}</ItemLink>
+              </span>
+              <span className="shrink-0 pr-3 text-[0.8125rem] text-muted-foreground tabular-nums">{c.period}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {tasks.length > 0 && (
+        <ul aria-label={`Việc của mục tiêu: ${goal.title}`}>
+          {tasks.map((t) => (
+            <TaskLine key={t.id} task={t} today={today} onToggle={() => actions.toggleTask(t)} />
+          ))}
+        </ul>
+      )}
+
+      <div className="pl-13">
+        {panel === "task" ? (
+          <AddTask goalTitle={goal.title} openTasks={openTasks} onNew={(title) => actions.newTask(goal, title)} onPick={(t) => actions.pickTask(goal, t)} onClose={close} />
+        ) : panel === "habit" ? (
+          <LinkHabit goal={goal} habits={habits} onSave={(h, t) => actions.setHabit(goal, h, t)} onClose={close} />
+        ) : panel === "split" && down ? (
+          <SplitForm goal={goal} down={down} onClose={close} onError={actions.setError} />
+        ) : panel === "parent" && up ? (
+          <div className="flex flex-wrap items-center gap-2 py-1 text-[0.9375rem]">
+            <span className="text-muted-foreground">Để tới</span>
+            <ParentSelect
+              up={up}
+              value={parent?.id ?? ""}
+              onChange={(v) => {
+                close();
+                actions.setParent(goal, v || null);
+              }}
+            />
+            <Button variant="ghost" onClick={close}>
+              Đóng
+            </Button>
+          </div>
         ) : (
-          <div className="flex min-w-0 flex-1 items-baseline gap-2">
-            <ItemLink to={itemRef("goal", goal.id)} className={`break-words text-[0.9375rem] ${isGoalDone(goal) ? "text-ink-3" : "font-medium"}`}>
-              {goal.title}
-            </ItemLink>
-            {goal.autoDone && !goal.done && <Badge variant="success-light" className="shrink-0">tự xong</Badge>}
+          <div className="flex flex-wrap gap-x-5">
+            <Button variant="link" className="px-0" onClick={() => setPanel("task")} aria-label={`Thêm việc cho: ${goal.title}`}>
+              <PlusIcon aria-hidden="true" /> Thêm việc
+            </Button>
+            {bare && !done && (
+              <Button variant="link" className="px-0" onClick={() => actions.setDone(goal, true)} aria-label={`Đánh dấu xong: ${goal.title}`}>
+                <CheckIcon aria-hidden="true" /> Đánh dấu xong
+              </Button>
+            )}
           </div>
         )}
-        {!editing && (
-          <span className="flex shrink-0 items-center gap-0.5">
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="max-md:size-10" aria-label={`Tùy chọn: ${goal.title}`} />}>
-                <EllipsisIcon aria-hidden="true" className="size-4" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuItem onClick={() => setEditing(true)}>
-                  <PencilIcon aria-hidden="true" /> Sửa tên
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setPicking(true)}>
-                  <ListPlusIcon aria-hidden="true" /> Gắn việc
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setLinking(true)}>
-                  <Link2Icon aria-hidden="true" /> Gắn thói quen
-                </DropdownMenuItem>
-                {split.up && split.up.options.length > 0 && (
-                  <DropdownMenuItem onClick={() => setReparenting(true)}>
-                    <ArrowUpIcon aria-hidden="true" /> {goal.parentId ? "Đổi" : "Nối"} mục tiêu {split.up.word}
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onClick={() => onPatch({ type: other })}>
-                  <ArrowDownUpIcon aria-hidden="true" /> Chuyển sang {other}
-                </DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" onClick={onRemove}>
-                  <Trash2Icon aria-hidden="true" /> Xóa
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </span>
-        )}
       </div>
-      <div className="relative">
-        {/* Sợi chỉ từ ô tích của mục tiêu xuống các mục tiêu con (nối tiếp trong ChildGoals) */}
-        {split.down?.children[goal.id]?.length ? <span aria-hidden="true" className="absolute inset-y-0 left-2.5 border-l-[1.5px] border-thread" /> : null}
-      {split.up && (
-        <ParentLine goal={goal} up={split.up} editing={reparenting} onDone={() => setReparenting(false)} onError={onError} />
-      )}
-      {goal.auto && goal.auto.length > 0 && (
-        <div className="mt-0.5 pl-7">
-          <AutoChips auto={goal.auto} />
-        </div>
-      )}
-      <div className="mt-1 pl-7 text-sm">
-        {tasks.length > 0 && (
-          <ul className="space-y-0.5" aria-label={`Việc của mục tiêu: ${goal.title}`}>
-            {tasks.map((t) => (
-              <li key={t.id} className="flex items-center gap-x-2">
-                <span className="flex size-10 shrink-0 items-center justify-center md:size-6">
-                  <Checkbox
-                    checked={t.done}
-                    onCheckedChange={() => onToggleTask(t)}
-                    aria-label={t.done ? `Bỏ đánh dấu xong: ${t.title}` : `Đánh dấu xong: ${t.title}`}
-                  />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <ItemLink to={itemRef("task", t.id)} className={`break-words ${t.done ? "text-ink-3" : ""}`}>
-                    {t.title || "(Chưa đặt tên)"}
-                  </ItemLink>
-                </span>
-                <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                  {t.done ? "xong" : t.plannedOn ? formatDay(t.plannedOn, true) : "chưa xếp ngày"}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Bỏ gắn “${t.title}” khỏi mục tiêu`}
-                  title="Bỏ gắn"
-                  onClick={() => unlink(t)}
-                  className="flex size-10 md:size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-surface-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
-                >
-                  <XIcon aria-hidden="true" className="size-3.5" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <TaskPicker
-          open={picking}
-          onOpenChange={setPicking}
-          goalTitle={goal.title}
-          openTasks={openTasks}
-          onPick={(id) => onLinkTask(id, goal.id)}
-          trigger={
-            <span className="text-sm">+ Gắn việc</span>
-          }
-        />
-      </div>
-      </div>
-      {split.down && <ChildGoals goal={goal} split={split.down} onError={onError} />}
-      {linking && (
-        <LinkHabit
-          goal={goal}
-          habits={habits}
-          onCancel={() => setLinking(false)}
-          onSave={async (h, t) => {
-            await onLink(h, t);
-            setLinking(false);
-          }}
-        />
-      )}
     </li>
   );
 }
 
-/** Gắn một thói quen + ngưỡng %: mục tiêu tự xong khi % thói quen trong kỳ ≥ ngưỡng (SPEC.md mục 5.3). */
-function LinkHabit({
-  goal,
-  habits,
-  onSave,
-  onCancel,
-}: {
-  goal: Goal;
-  habits: { id: string; name: string }[];
-  onSave: (habitId: string | null, threshold: number | null) => Promise<void>;
-  onCancel: () => void;
-}) {
-  const [habitId, setHabitId] = useState(goal.habitId ?? habits[0]?.id ?? "");
-  const [threshold, setThreshold] = useState(String(goal.threshold ?? DEFAULT_THRESHOLD));
-  const [saving, setSaving] = useState(false);
-  const save = async (h: string | null, t: number | null) => {
-    setSaving(true);
-    await onSave(h, t);
-    setSaving(false);
-  };
-  const value = Number(threshold);
-  const valid = Boolean(habitId) && Number.isInteger(value) && value >= 1 && value <= 100;
-
-  if (habits.length === 0) {
-    return <p className="mt-2 pl-7 text-xs text-muted-foreground">Chưa có thói quen nào trong kỳ này để gắn.</p>;
-  }
+function TaskLine({ task, today, onToggle }: { task: LinkedTask; today: string; onToggle: () => void }) {
+  const name = task.title || "(Chưa đặt tên)";
+  const note = !task.done && task.plannedOn ? plannedNote(task.plannedOn, today) : null;
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 pl-7 text-sm">
-      <span className="text-muted-foreground">Tự xong khi</span>
-      <NativeSelect
-        label="Thói quen"
-        value={habitId}
-        options={habits.map((h) => h.id)}
-        labels={Object.fromEntries(habits.map((h) => [h.id, h.name]))}
-        onChange={setHabitId}
-      />
-      <span className="text-muted-foreground">đạt ≥</span>
-      <Input
-        aria-label="Ngưỡng %"
-        type="number"
-        min={1}
-        max={100}
-        value={threshold}
-        onChange={(e) => setThreshold(e.target.value)}
-        className="w-20"
-      />
-      <span className="text-muted-foreground">%</span>
-      <Button type="button" disabled={!valid || saving} onClick={() => save(habitId, value)}>
-        {saving ? "Đang lưu…" : "Lưu"}
-      </Button>
-      {goal.habitId && (
-        <Button type="button" variant="ghost" onClick={() => save(null, null)} disabled={saving}>
-          Bỏ gắn
-        </Button>
-      )}
-      <Button type="button" variant="ghost" onClick={onCancel}>
-        Hủy
-      </Button>
-    </div>
-  );
-}
-
-/**
- * Chọn việc gắn vào mục tiêu (SPEC.md mục 5.3): popover có ô tìm kiếm tự focus, giữ mở để gắn liên tiếp
- * nhiều việc, dòng đang gắn hiện "Đang gắn…". Đóng bằng Esc / bấm ngoài, focus về nút mở.
- */
-function TaskPicker({
-  open,
-  onOpenChange,
-  goalTitle,
-  openTasks,
-  onPick,
-  trigger,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  goalTitle: string;
-  openTasks: { id: string; title: string }[];
-  onPick: (taskId: string) => Promise<boolean>;
-  trigger: React.ReactNode;
-}) {
-  const [query, setQuery] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [last, setLast] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const q = fold(query); // bỏ dấu: "don" khớp "Dọn" (rà soát 11/2026 P2)
-  const shown = openTasks.filter((t) => fold(t.title).includes(q));
-  return (
-    <Popover
-      open={open}
-      onOpenChange={(o) => {
-        onOpenChange(o);
-        if (!o) setQuery("");
-      }}
-    >
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            aria-label={`Gắn việc vào mục tiêu: ${goalTitle}`}
-            className="mt-0.5 inline-flex min-h-10 items-center rounded-md text-left text-ink-3 underline-offset-4 md:min-h-7 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring"
-          />
-        }
-      >
-        {trigger}
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 gap-2 p-2" aria-label={`Gắn việc vào mục tiêu: ${goalTitle}`}>
-        <Input
-          autoFocus
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          ref={inputRef}
-          aria-label={`Tìm việc để gắn vào: ${goalTitle}`}
-          placeholder="Tìm việc chưa gắn mục tiêu…"
-        />
-        {openTasks.length === 0 ? (
-          <p className="px-1 py-1 text-sm text-muted-foreground">Không còn việc nào chưa gắn mục tiêu. Thêm việc mới ở Tasks.</p>
-        ) : shown.length === 0 ? (
-          <p className="px-1 py-1 text-sm text-muted-foreground">Không có việc nào khớp “{query.trim()}”.</p>
-        ) : (
-          <ul className="max-h-56 space-y-0.5 overflow-y-auto" aria-label="Việc chưa gắn mục tiêu">
-            {shown.map((t) => (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={async () => {
-                    setBusy(t.id);
-                    const ok = await onPick(t.id);
-                    if (ok) setLast(t.title || "(Chưa đặt tên)"); // lỗi thì không báo "Đã gắn"
-                    inputRef.current?.focus(); // dòng vừa bấm đã biến mất → trả focus về ô tìm kiếm
-                    setBusy(null);
-                  }}
-                  className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm break-words outline-none hover:bg-surface-muted focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-60"
-                >
-                  <span className="min-w-0">{t.title || "(Chưa đặt tên)"}</span>
-                  {busy === t.id && <span className="shrink-0 text-xs text-muted-foreground">Đang gắn…</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p role="status" aria-live="polite" className="sr-only">
-          {last ? `Đã gắn: ${last}` : ""}
-        </p>
-      </PopoverContent>
-    </Popover>
+    <li className={line}>
+      <span className={slot}>
+        <Checkbox checked={task.done} onCheckedChange={onToggle} aria-label={`${task.done ? "Bỏ đánh dấu xong" : "Đánh dấu xong"}: ${name}`} />
+      </span>
+      <span className={`min-w-0 flex-1 py-2 text-[0.9375rem] break-words ${task.done ? "text-muted-foreground" : ""}`}>
+        <ItemLink to={itemRef("task", task.id)}>{name}</ItemLink>
+      </span>
+      {note && <span className={`shrink-0 pr-3 text-[0.8125rem] tabular-nums ${note.urgent ? "font-medium text-danger" : "text-muted-foreground"}`}>{note.text}</span>}
+    </li>
   );
 }

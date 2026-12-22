@@ -3,9 +3,10 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { linkTaskAction } from "@/app/actions/goals";
 import { completeTask, planTaskAction, reopenTaskAction, setTopAction } from "@/app/actions/tasks";
+import { workdayVN } from "@/lib/date";
 import type { Task } from "@/lib/types";
 
-type Patch = { id: string; status?: "Xong" | "Chưa làm" | "Đang làm"; plannedOn?: string | null; topOn?: string | null; goalIds?: string[] };
+type Patch = { id: string; status?: "Xong" | "Chưa làm" | "Đang làm"; doneOn?: string | null; plannedOn?: string | null; topOn?: string | null; goalIds?: string[] };
 
 /**
  * Tích xong + đặt Ngày làm, đổi UI ngay (optimistic). Lỗi → useOptimistic tự quay về dữ liệu server, chỉ cần báo lỗi.
@@ -20,6 +21,7 @@ export function usePlanTasks(initial: Task[]) {
         ? {
             ...t,
             ...(p.status && { status: p.status }),
+            ...(p.doneOn !== undefined && { doneOn: p.doneOn }),
             ...(p.plannedOn !== undefined && { plannedOn: p.plannedOn }),
             ...(p.topOn !== undefined && { topOn: p.topOn }),
             ...(p.goalIds && { goalIds: p.goalIds }),
@@ -41,30 +43,29 @@ export function usePlanTasks(initial: Task[]) {
     tasks,
     error,
     dismissError: () => setError(null),
-    complete: (t: Task) => run({ id: t.id, status: "Xong" }, () => completeTask(t.id), `Chưa đánh dấu xong “${t.title}”.`),
+    complete: (t: Task) => run({ id: t.id, status: "Xong", doneOn: workdayVN() }, () => completeTask(t.id), `Chưa đánh dấu xong “${t.title}”.`),
     /** Bỏ tích / Hoàn tác trên Today (rà soát 11/2026, P0): về Chưa làm. */
     reopen: (t: Task) => {
       // t là bản trước khi tích (Hoàn tác) hoặc việc đã xong (bỏ tích) → giữ "Đang làm" nếu trước đó đang làm
       const status = t.status === "Đang làm" ? "Đang làm" : "Chưa làm";
-      run({ id: t.id, status }, () => reopenTaskAction(t.id, status), `Chưa mở lại được “${t.title}”.`);
+      run({ id: t.id, status, doneOn: null }, () => reopenTaskAction(t.id, status), `Chưa mở lại được “${t.title}”.`);
     },
     // Dời sang ngày khác thì mất sao "3 việc" (SPEC.md mục 12.1); server giữ sao của ngày đã qua
     plan: (t: Task, day: string | null) =>
       run(
         { id: t.id, plannedOn: day, ...(t.topOn && t.topOn !== day && { topOn: null }) },
         () => planTaskAction(t.id, day),
-        `Chưa đổi Ngày làm của “${t.title}”.`,
+        `Chưa đổi được ngày làm của “${t.title}”.`,
       ),
-    /** Nối việc với mục tiêu / bỏ nối (`null`). */
+    /** Gắn việc vào mục tiêu / bỏ gắn (`null`). */
     link: (t: Task, goalId: string | null) =>
-      run({ id: t.id, goalIds: goalId ? [goalId] : [] }, () => linkTaskAction(t.id, goalId), `Chưa đổi mục tiêu của “${t.title}”.`),
+      run({ id: t.id, goalIds: goalId ? [goalId] : [] }, () => linkTaskAction(t.id, goalId), `Chưa đổi được mục tiêu của “${t.title}”.`),
     /** Gắn sao "3 việc" cho ngày `day` (Ngày làm theo luôn) / bỏ sao (`null`). */
     star: (t: Task, day: string | null) =>
       run(
         day ? { id: t.id, topOn: day, plannedOn: day } : { id: t.id, topOn: null },
         () => setTopAction(t.id, day),
-        day ? `Chưa thêm “${t.title}” vào 3 việc.` : `Chưa bỏ “${t.title}” khỏi 3 việc.`,
+        day ? `Chưa đánh dấu được “${t.title}” là việc quan trọng.` : `Chưa bỏ được dấu sao của “${t.title}”.`,
       ),
   };
 }
-

@@ -11,7 +11,7 @@ export function Moon({ value, size = 40, label, future = false, className = "" }
         <circle r={r - 1} fill="none" className="stroke-input-border" strokeWidth={100 / size} strokeDasharray="8 8" />
       ) : (
         <>
-          <circle r={r} className="fill-moon-empty" />
+          <circle r={r} className="fill-moon-empty stroke-input-border" strokeWidth={100 / size} />
           {k > 0 && (
             <path
               d={k === 1 ? `M0,${-r} A${r},${r} 0 1 1 0,${r} A${r},${r} 0 1 1 0,${-r}` : `M0,${-r} A${r},${r} 0 0 1 0,${r} A${r * Math.abs(1 - 2 * k)},${r} 0 0 ${k > 0.5 ? 1 : 0} 0,${-r}`}
@@ -19,6 +19,14 @@ export function Moon({ value, size = 40, label, future = false, className = "" }
               strokeWidth={150 / size}
               strokeLinejoin="round"
             />
+          )}
+          {/* Vài miệng hố mờ để nhìn ra là trăng, kể cả lúc chưa sáng; cỡ nhỏ thì bỏ cho khỏi bẩn */}
+          {size >= 32 && (
+            <g className="fill-foreground" opacity={0.08}>
+              <circle cx={-16} cy={-18} r={11} />
+              <circle cx={18} cy={6} r={8} />
+              <circle cx={-8} cy={22} r={6} />
+            </g>
           )}
         </>
       )}

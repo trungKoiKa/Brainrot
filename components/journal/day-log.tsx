@@ -1,13 +1,14 @@
 "use client";
 
-// Daily Log của một ngày trên Journal (SPEC.md mục 13.3): đọc, sửa tại chỗ, biến một dòng "Học được" thành ghi chú.
+// Nhật ký của một ngày (SPEC.md mục 13.3): đọc, viết, sửa tại chỗ, lưu một dòng "Học được" thành ghi chú.
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { FilePlusIcon, PencilIcon } from "lucide-react";
+import { toast } from "sonner";
 import { saveDailyLogAction, type CaptureState } from "@/app/actions/capture";
 import { deleteNoteAction, quickNoteAction } from "@/app/actions/knowledge";
 import { ItemLink } from "@/components/links/item-link";
 import { MentionText } from "@/components/links/mention-text";
-import { MentionTextarea } from "@/components/links/mention-textarea";
 import { Button } from "@/components/ui/button";
 import { undoToast } from "@/components/undo-toast";
 import { formatDay } from "@/lib/date";
@@ -15,43 +16,41 @@ import { focusSoon } from "@/lib/focus";
 import { learnedLines, noteFromLine, type LogText } from "@/lib/journal";
 import { itemRef } from "@/lib/links/types";
 import { readJson, writeJson } from "@/lib/local-store";
-
-const FIELDS = [
-  { key: "done", label: "Xong", placeholder: "Việc đã xong…" },
-  { key: "dropped", label: "Chưa xong", placeholder: "Định làm mà chưa xong, vì sao…" },
-  { key: "learned", label: "Học được", placeholder: "Một điều mới hiểu ra…" },
-] as const;
+import { LOG_LABEL, LogFields, isBlank } from "./log-fields";
 
 const EMPTY: LogText = { done: "", dropped: "", learned: "" };
+const KEYS = ["done", "dropped", "learned"] as const;
 const editButton = (day: string) => `[data-edit-day="${day}"]`;
 
-export function DayLog({ day, log, notes }: { day: string; log: LogText | null; /** Tên ghi chú đã chuẩn hoá → id */ notes: Record<string, string> }) {
+export function DayLog({ day, log, notes, today = false }: { day: string; log: LogText | null; /** Tên ghi chú đã chuẩn hoá → id */ notes: Record<string, string>; /** Hôm nay: chưa viết thì bày sẵn ô viết */ today?: boolean }) {
   const [editing, setEditing] = useState(false);
+  const writing = editing || (today && !log);
   // Đóng form xong mới trả con trỏ về nút Sửa: lúc lưu, React chỉ vẽ lại sau khi action kết thúc
-  const wasEditing = useRef(false);
+  const wasWriting = useRef(false);
   useEffect(() => {
-    if (wasEditing.current && !editing) focusSoon(editButton(day));
-    wasEditing.current = editing;
-  }, [editing, day]);
-  if (editing) return <LogForm day={day} log={log ?? EMPTY} onClose={() => setEditing(false)} />;
+    if (wasWriting.current && !writing) focusSoon(editButton(day));
+    wasWriting.current = writing;
+  }, [writing, day]);
+  if (writing) return <LogForm day={day} log={log ?? EMPTY} today={today} onClose={() => setEditing(false)} onCancel={editing ? () => setEditing(false) : undefined} />;
   const edit = (
-    <Button data-edit-day={day} variant="ghost" size="sm" className="-ml-2.5 text-muted-foreground max-md:h-10" aria-label={`${log ? "Sửa" : "Ghi"} nhật ký ngày ${formatDay(day, true)}`} onClick={() => setEditing(true)}>
-      {log ? "Sửa" : "Ghi nhật ký ngày này"}
+    <Button data-edit-day={day} variant="ghost" className="-ml-3 px-3 text-primary" aria-label={`${log ? "Sửa" : "Viết"} nhật ký ngày ${formatDay(day, true)}`} onClick={() => setEditing(true)}>
+      <PencilIcon aria-hidden="true" />
+      {log ? "Sửa" : "Viết cho ngày này"}
     </Button>
   );
-  if (!log) return <div className="md:-mt-1.5">{edit}</div>;
+  if (!log) return edit;
   return (
     <div>
-      <dl className="space-y-3">
-        {FIELDS.filter((f) => log[f.key]).map((f) => (
-          <div key={f.key}>
-            <dt className="text-xs text-ink-3">{f.label}</dt>
-            <dd className="mt-0.5 max-w-prose text-[0.9375rem] leading-relaxed text-pretty break-words whitespace-pre-line">
-              {f.key === "learned" ? <Learned day={day} text={log.learned} notes={notes} /> : <MentionText text={log[f.key]} />}
-            </dd>
+      <div className="space-y-3">
+        {KEYS.filter((k) => log[k]).map((k) => (
+          <div key={k}>
+            {LOG_LABEL[k] && <p className="text-[0.8125rem] text-muted-foreground">{LOG_LABEL[k]}</p>}
+            <div className="max-w-prose text-[0.9375rem] leading-relaxed text-pretty break-words whitespace-pre-line">
+              {k === "learned" ? <Learned day={day} text={log.learned} notes={notes} /> : <MentionText text={log[k]} />}
+            </div>
           </div>
         ))}
-      </dl>
+      </div>
       <div className="mt-1">{edit}</div>
     </div>
   );
@@ -66,7 +65,7 @@ function Learned({ day, text, notes }: { day: string; text: string; notes: Recor
       const note = noteFromLine(line);
       const res = await quickNoteAction({ ...note, learnedOn: day });
       if (!res.ok) return setError(res.error);
-      undoToast(`Đã tạo ghi chú “${note.title}”`, () =>
+      undoToast(`Đã lưu ghi chú “${note.title}”.`, () =>
         start(async () => {
           const undone = await deleteNoteAction(res.id);
           if (!undone.ok) setError(undone.error);
@@ -76,25 +75,26 @@ function Learned({ day, text, notes }: { day: string; text: string; notes: Recor
 
   return (
     <>
-      <ul className="space-y-1">
+      <ul>
         {learnedLines(text, notes).map(({ line, noteId }, i) => (
-          <li key={i} className="flex flex-wrap items-baseline gap-x-3">
+          <li key={i} className="flex flex-wrap items-center gap-x-3">
             <span className="min-w-0">
               <MentionText text={line} />
             </span>
             {noteId ? (
-              <ItemLink to={itemRef("note", noteId)} className="text-xs text-muted-foreground" aria-label={`Mở ghi chú: ${line}`}>
-                Đã có ghi chú
+              <ItemLink to={itemRef("note", noteId)} className="inline-flex min-h-8 items-center text-[0.8125rem] text-muted-foreground max-md:min-h-11" aria-label={`Mở ghi chú: ${line}`}>
+                Xem ghi chú
               </ItemLink>
             ) : (
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => toNote(line)}
-                aria-label={`Tạo ghi chú từ: ${line}`}
-                className="rounded-sm text-xs font-medium text-primary underline-offset-4 hover:underline disabled:opacity-50 max-md:min-h-10"
+                aria-label={`Lưu thành ghi chú: ${line}`}
+                className="inline-flex min-h-8 items-center gap-1 rounded-sm text-[0.8125rem] font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50 max-md:min-h-11"
               >
-                Tạo ghi chú
+                <FilePlusIcon aria-hidden="true" className="size-3.5" />
+                Lưu thành ghi chú
               </button>
             )}
           </li>
@@ -116,14 +116,16 @@ const asLog = (v: unknown): LogText | null => {
     : null;
 };
 
-function LogForm({ day, log, onClose }: { day: string; log: LogText; onClose: () => void }) {
-  // Bản nháp dùng chung khoá với Daily Log ở Today (components/today/quick-capture.tsx), nên gõ dở bên nào cũng còn
+function LogForm({ day, log, today, onClose, onCancel }: { day: string; log: LogText; today: boolean; onClose: () => void; /** Không có khi đây là ô viết bày sẵn của hôm nay */ onCancel?: () => void }) {
+  // Bản nháp dùng chung khoá với ô nhật ký ở Hôm nay, nên gõ dở bên nào cũng còn
   const draftKey = `daily-log-draft:${day}`;
+  const formRef = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<LogText>(log);
   const [restored, setRestored] = useState(false);
+  const same = (a: LogText) => KEYS.every((k) => a[k] === log[k]);
   useEffect(() => {
     const draft = readJson(draftKey, asLog);
-    if (!draft || FIELDS.every((f) => draft[f.key] === log[f.key])) return;
+    if (!draft || same(draft)) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setValues(draft);
     setRestored(true);
@@ -132,51 +134,58 @@ function LogForm({ day, log, onClose }: { day: string; log: LogText; onClose: ()
   const change = (key: keyof LogText, value: string) => {
     const next = { ...values, [key]: value };
     setValues(next);
-    writeJson(draftKey, FIELDS.every((f) => next[f.key] === log[f.key]) ? null : { ...next, exercised: false });
+    writeJson(draftKey, same(next) ? null : { ...next, exercised: false });
   };
   const [state, action, pending] = useActionState(async (prev: CaptureState, form: FormData) => {
     const next = await saveDailyLogAction(prev, form);
     if (next.ok) {
       writeJson(draftKey, null);
+      toast("Đã lưu nhật ký.");
       onClose();
     }
     return next;
   }, {});
-  const cancel = () => {
-    writeJson(draftKey, null);
-    onClose();
-  };
 
   return (
-    <form action={action} className="max-w-prose space-y-3" aria-label={`Nhật ký ngày ${formatDay(day)}`}>
+    <form
+      ref={formRef}
+      action={action}
+      onSubmit={(e) => {
+        if (!isBlank(values)) return;
+        e.preventDefault();
+        formRef.current?.querySelector("textarea")?.focus();
+      }}
+      className="max-w-prose space-y-4 text-[0.9375rem]"
+      aria-label={`Nhật ký ngày ${formatDay(day)}`}
+    >
       <input type="hidden" name="day" value={day} />
-      {FIELDS.map((f, i) => (
-        <label key={f.key} className="block space-y-1 text-sm">
-          <span className="text-muted-foreground">{f.label}</span>
-          <MentionTextarea
-            autoFocus={i === 0}
-            name={f.key}
-            value={values[f.key]}
-            onChange={(e) => change(f.key, e.target.value)}
-            placeholder={f.placeholder}
-            maxLength={2000}
-            className="min-h-16"
-          />
-        </label>
-      ))}
-      {restored && <p className="text-sm text-muted-foreground">Đã khôi phục phần gõ dở chưa lưu.</p>}
+      <LogFields values={values} onChange={change} question={today ? "Hôm nay thế nào?" : "Hôm đó thế nào?"} hideQuestion={today} autoFocus={Boolean(onCancel)} />
+      {restored && (
+        <p role="status" className="text-[0.8125rem] text-muted-foreground">
+          Đã lấy lại phần bạn viết dở lần trước.
+        </p>
+      )}
       {state.message && !state.ok && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-danger">
           {state.message}
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="submit" disabled={pending} className="max-md:h-10">
+        <Button type="submit" disabled={pending}>
           {pending ? "Đang lưu…" : "Lưu"}
         </Button>
-        <Button type="button" variant="ghost" className="max-md:h-10" onClick={cancel}>
-          Bỏ thay đổi
-        </Button>
+        {onCancel && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              writeJson(draftKey, null);
+              onCancel();
+            }}
+          >
+            Bỏ thay đổi
+          </Button>
+        )}
       </div>
     </form>
   );

@@ -1,12 +1,12 @@
 "use client";
 
-// Hộp ý tưởng (SPEC.md mục 13.3): ý tưởng ghi nhanh nằm chờ ở đây tới khi thành việc, thành ghi chú, hoặc bị xoá.
+// Ý tưởng (SPEC.md mục 13.3): ghi nhanh rồi để đó, tới khi thành việc, thành ghi chú, hoặc bị xoá.
 
-import { useActionState, useOptimistic, useState, useTransition } from "react";
-import { Trash2Icon } from "lucide-react";
+import { useActionState, useOptimistic, useRef, useState, useTransition } from "react";
+import { CircleCheckIcon, FileTextIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { addIdeaAction, type CaptureState } from "@/app/actions/capture";
 import { convertIdeaAction, deleteIdeaAction, restoreIdeaAction, undoConvertIdeaAction } from "@/app/actions/ideas";
-import { Card } from "@/components/card";
+import { Card, Empty } from "@/components/card";
 import { ErrorNotice } from "@/components/error-notice";
 import { MentionText } from "@/components/links/mention-text";
 import { Button } from "@/components/ui/button";
@@ -16,16 +16,15 @@ import { formatDay, toVNDate } from "@/lib/date";
 import { focusUndo } from "@/lib/focus";
 import { closeItem, ITEM_PARAM, openItem } from "@/lib/links/open";
 import { itemRef } from "@/lib/links/types";
+import { MAX_TEXT } from "@/lib/quick-capture";
 import type { Idea } from "@/lib/types";
-
-const FIRST = 5;
 
 export function IdeaInbox({ ideas: initial }: { ideas: Idea[] }) {
   const [ideas, remove] = useOptimistic(initial, (list, id: string) => list.filter((i) => i.id !== id));
   const [error, setError] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
   const [, start] = useTransition();
   const [draft, setDraft] = useState("");
+  const input = useRef<HTMLInputElement>(null);
   const [state, add, adding] = useActionState(async (prev: CaptureState, form: FormData) => {
     const next = await addIdeaAction(prev, form);
     if (next.ok) setDraft("");
@@ -46,7 +45,7 @@ export function IdeaInbox({ ideas: initial }: { ideas: Idea[] }) {
       if (!res.ok) return setError(res.error);
       const ref = itemRef(to, res.id);
       const undoConvert = undo(() => undoConvertIdeaAction(to, res.id, res.idea));
-      undoToast(to === "task" ? "Ý tưởng đã thành việc" : "Ý tưởng đã thành ghi chú", () => {
+      undoToast(to === "task" ? "Ý tưởng đã thành việc." : "Ý tưởng đã thành ghi chú.", () => {
         if (new URLSearchParams(window.location.search).get(ITEM_PARAM) === ref) closeItem(); // mục sắp mất → đóng ngăn của nó
         undoConvert();
       });
@@ -60,58 +59,65 @@ export function IdeaInbox({ ideas: initial }: { ideas: Idea[] }) {
       remove(idea.id);
       const res = await deleteIdeaAction(idea.id);
       if (!res.ok) return setError(res.error);
-      undoToast("Đã xoá ý tưởng", undo(() => restoreIdeaAction(res.idea)));
+      undoToast("Đã xoá ý tưởng.", undo(() => restoreIdeaAction(res.idea)));
       focusUndo();
     });
   };
 
-  const shown = all ? ideas : ideas.slice(0, FIRST);
   return (
-    <div id="y-tuong" className="scroll-mt-20">
-      <Card title="Hộp ý tưởng" action={ideas.length > 0 && <span className="text-sm text-muted-foreground tabular-nums">{ideas.length} đang chờ</span>}>
-        {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
-        <form action={add} className="flex max-w-xl gap-2">
-          <Input name="idea" aria-label="Ý tưởng mới" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ghi nhanh một ý tưởng…" maxLength={2000} autoComplete="off" className="max-md:h-10" />
-          <Button type="submit" variant="outline" disabled={adding || !draft.trim()} className="max-md:h-10">
-            {adding ? "Đang lưu…" : "Lưu"}
-          </Button>
-        </form>
-        {state.message && !state.ok && (
-          <p role="alert" className="mt-1 text-sm text-danger">
-            {state.message}
-          </p>
-        )}
+    <Card title="Vừa nghĩ ra điều gì?">
+      {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
+      <form
+        action={add}
+        onSubmit={(e) => {
+          if (draft.trim()) return;
+          e.preventDefault();
+          input.current?.focus();
+        }}
+        className="flex gap-2"
+      >
+        <Input ref={input} name="idea" aria-label="Ý tưởng mới" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ví dụ: rủ cả nhà đi biển mùa hè" maxLength={MAX_TEXT} autoComplete="off" className="flex-1" />
+        <Button type="submit" disabled={adding}>
+          <PlusIcon aria-hidden="true" />
+          Thêm
+        </Button>
+      </form>
+      {state.message && !state.ok && (
+        <p role="alert" className="mt-2 text-[0.9375rem] text-danger">
+          {state.message}
+        </p>
+      )}
+      <div className="mt-4">
         {ideas.length === 0 ? (
-          <p className="mt-3 text-sm text-pretty text-muted-foreground">Chưa có ý tưởng nào đang chờ. Ghi ở đây hoặc ở Today, lúc rảnh quay lại chuyển thành việc hay ghi chú.</p>
+          <Empty>Ý tưởng chợt đến thì ghi vào đây cho khỏi quên. Khi rảnh, bạn biến nó thành việc hoặc ghi chú.</Empty>
         ) : (
-          <ul className="mt-2">
-            {shown.map((idea) => (
-              <li key={idea.id} className="row-sep flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 py-2">
-                <p className="min-w-0 flex-1 basis-64 text-[0.9375rem] break-words whitespace-pre-line">
-                  <MentionText text={idea.text} />{" "}
-                  <span className="text-xs whitespace-nowrap text-ink-3">{formatDay(toVNDate(idea.createdTime), true)}</span>
-                </p>
-                <div className="flex shrink-0 items-center gap-1 max-md:-ml-2.5">
-                  <Button variant="ghost" size="sm" className="max-md:h-10" aria-label={`Thành việc: ${idea.text}`} onClick={() => convert(idea, "task")}>
+          <ul className="-mx-2">
+            {ideas.map((idea) => (
+              <li key={idea.id} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-2 py-2 hover:bg-surface-muted">
+                <div className="min-w-0 flex-1 basis-64">
+                  <p className="text-base break-words whitespace-pre-line">
+                    <MentionText text={idea.text} />
+                  </p>
+                  <p className="text-[0.8125rem] text-muted-foreground tabular-nums">Ghi ngày {formatDay(toVNDate(idea.createdTime), true)}</p>
+                </div>
+                <div className="flex flex-wrap items-center max-md:-ml-2.5">
+                  <Button variant="ghost" className="px-2.5 text-primary" aria-label={`Thành việc: ${idea.text}`} onClick={() => convert(idea, "task")}>
+                    <CircleCheckIcon aria-hidden="true" />
                     Thành việc
                   </Button>
-                  <Button variant="ghost" size="sm" className="max-md:h-10" aria-label={`Thành ghi chú: ${idea.text}`} onClick={() => convert(idea, "note")}>
+                  <Button variant="ghost" className="px-2.5 text-primary" aria-label={`Thành ghi chú: ${idea.text}`} onClick={() => convert(idea, "note")}>
+                    <FileTextIcon aria-hidden="true" />
                     Thành ghi chú
                   </Button>
-                  <Button variant="ghost" size="icon-sm" className="text-muted-foreground max-md:size-10" aria-label={`Xoá ý tưởng: ${idea.text}`} onClick={() => discard(idea)}>
-                    <Trash2Icon />
+                  <Button variant="ghost" size="icon" className="size-10 text-muted-foreground max-md:size-11" aria-label={`Xoá ý tưởng: ${idea.text}`} onClick={() => discard(idea)}>
+                    <Trash2Icon aria-hidden="true" />
                   </Button>
                 </div>
               </li>
             ))}
           </ul>
         )}
-        {ideas.length > FIRST && (
-          <Button variant="ghost" size="sm" className="-ml-2.5 text-muted-foreground max-md:h-10" onClick={() => setAll(!all)}>
-            {all ? "Thu gọn" : `Xem cả ${ideas.length} ý tưởng`}
-          </Button>
-        )}
-      </Card>
-    </div>
+      </div>
+    </Card>
   );
 }

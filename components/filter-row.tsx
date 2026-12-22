@@ -2,7 +2,7 @@
 
 import { TextTabs } from "@/components/text-tabs";
 
-/** Hàng lọc một lựa chọn ("Tất cả" + các giá trị). Dùng ở Tasks và Knowledge. */
+/** Hàng lọc một lựa chọn ("Tất cả" + các giá trị). Dùng ở Việc và Ghi chú. */
 export function FilterRow<T extends string>({ label, value, options, onChange }: { label: string; value: T | null; options: readonly T[]; onChange: (v: T | null) => void }) {
   return (
     <TextTabs<T | "">

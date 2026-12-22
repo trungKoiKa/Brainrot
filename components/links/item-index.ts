@@ -1,6 +1,6 @@
 "use client";
 
-// Danh sách mọi mục (chỉ tên) cho Ctrl+K và "Nối với…" (SPEC.md mục 13.1): tải khi cần, dùng lại tới khi dữ liệu đổi.
+// Danh sách mọi mục (chỉ tên) cho Ctrl+K và "Nhắc tới…" (SPEC.md mục 13.1): tải khi cần, dùng lại tới khi dữ liệu đổi.
 
 import { useEffect, useState } from "react";
 import { SESSION_EXPIRED_MESSAGE } from "./messages";
@@ -27,12 +27,12 @@ export function useItemIndex(open: boolean): { items: IndexItem[]; loading: bool
     (async () => {
       try {
         const res = await fetch("/api/index", { signal: abort.signal, cache: "no-store" });
-        if (!res.ok) return setError(res.status === 401 ? SESSION_EXPIRED_MESSAGE : "Chưa tải được danh sách.");
+        if (!res.ok) return setError(res.status === 401 ? SESSION_EXPIRED_MESSAGE : "Chưa tải được danh sách, thử lại sau ít phút.");
         cache = { stamp, items: (await res.json()) as IndexItem[] };
         setError(null);
         setLoaded(cache);
       } catch {
-        if (!abort.signal.aborted) setError("Chưa tải được danh sách.");
+        if (!abort.signal.aborted) setError("Chưa tải được danh sách, thử lại sau ít phút.");
       }
     })();
     return () => abort.abort();

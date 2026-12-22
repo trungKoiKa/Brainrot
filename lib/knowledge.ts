@@ -19,7 +19,8 @@ export type NoteInput = {
   title: string;
   /** Tên lĩnh vực của người dùng; null = không có */
   field: string | null;
-  level: KnowledgeLevel;
+  /** Mức hiểu không còn trên giao diện (v3). Bỏ trống = giữ giá trị đang có; ghi chú mới thì database tự đặt mặc định. */
+  level?: KnowledgeLevel;
   summary: string;
   source: string | null;
   learnedOn: string | null;
@@ -46,7 +47,7 @@ export function cleanSourceUrl(raw: string): string | null | { error: string } {
 export function parseNote(form: {
   title: unknown;
   field: unknown;
-  level: unknown;
+  level?: unknown;
   summary: unknown;
   source: unknown;
   learnedOn: unknown;
@@ -59,11 +60,11 @@ export function parseNote(form: {
   const field = text(form.field);
   if (field.length > MAX_FIELD_NAME) return { ok: false, error: "Lĩnh vực không hợp lệ." };
 
-  const level = text(form.level) || "Mới học";
-  if (!KNOWLEDGE_LEVELS.includes(level as KnowledgeLevel)) return { ok: false, error: "Mức hiểu không hợp lệ." };
+  const level = text(form.level);
+  if (level && !KNOWLEDGE_LEVELS.includes(level as KnowledgeLevel)) return { ok: false, error: "Mức hiểu không hợp lệ." };
 
   const summary = text(form.summary);
-  if (summary.length > MAX_TEXT) return { ok: false, error: `Tóm tắt tối đa ${MAX_TEXT} ký tự.` };
+  if (summary.length > MAX_TEXT) return { ok: false, error: `Nội dung ghi chú tối đa ${MAX_TEXT} ký tự.` };
 
   const source = cleanSourceUrl(text(form.source));
   if (source !== null && typeof source === "object") return { ok: false, error: source.error };
@@ -77,7 +78,7 @@ export function parseNote(form: {
 
   return {
     ok: true,
-    data: { title, field: field || null, level: level as KnowledgeLevel, summary, source, learnedOn: learnedOn || null, related },
+    data: { title, field: field || null, ...(level && { level: level as KnowledgeLevel }), summary, source, learnedOn: learnedOn || null, related },
   };
 }
 
@@ -97,18 +98,17 @@ export function sortNotes<T extends Pick<Knowledge, "learnedOn" | "createdTime">
   return [...notes].sort((a, b) => noteDay(b).localeCompare(noteDay(a)) || b.createdTime.localeCompare(a.createdTime));
 }
 
-export type NoteFilter = { field: string | null; level: string | null; query: string };
+export type NoteFilter = { field: string | null; query: string };
 
 /** Giá trị lọc "không có lĩnh vực" trong URL và chip lọc. */
 export const NO_FIELD = "Không có lĩnh vực";
 
-/** Lọc theo lĩnh vực, mức hiểu và chuỗi tìm (không dấu, khớp tên hoặc tóm tắt). */
-export function filterNotes<T extends Pick<Knowledge, "title" | "summary" | "field" | "level">>(notes: readonly T[], f: NoteFilter): T[] {
+/** Lọc theo lĩnh vực và chuỗi tìm (không dấu, khớp tên hoặc nội dung). */
+export function filterNotes<T extends Pick<Knowledge, "title" | "summary" | "field">>(notes: readonly T[], f: NoteFilter): T[] {
   const q = fold(f.query);
   return notes.filter(
     (n) =>
       (f.field === null || (n.field ?? NO_FIELD) === f.field) &&
-      (f.level === null || n.level === f.level) &&
       (q === "" || fold(n.title).includes(q) || fold(n.summary).includes(q)),
   );
 }

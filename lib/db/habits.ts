@@ -1,8 +1,11 @@
 // Thói quen (Goal, SPEC.md mục 5.3): đọc + ghi, lọc theo `userId`.
 
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "./client";
-import { goals, habitDays, habits } from "./schema";
+import { followRename } from "./mentions";
+import { dailyLogs, goals, habitDays, habits } from "./schema";
+import { LEGACY_EXERCISE } from "@/lib/habits";
+import { monthOf } from "@/lib/period";
 import type { Habit } from "@/lib/types";
 
 export async function listHabits(db: Db, userId: string): Promise<Habit[]> {
@@ -10,7 +13,6 @@ export async function listHabits(db: Db, userId: string): Promise<Habit[]> {
   return rows.map((h) => ({ id: h.id, name: h.name, from: h.fromMonth, to: h.toMonth, order: h.sort }));
 }
 
-/** Thêm thói quen, theo dõi từ tháng `from` (YYYY-MM-01). */
 /** Ảnh chụp một thói quen trước khi xoá — đủ để Hoàn tác (SPEC.md mục 3, Trung chốt 11/11/2026). */
 export type HabitSnapshot = {
   habit: { id: string; name: string; fromMonth: string; toMonth: string | null; sort: number };
@@ -62,15 +64,42 @@ export async function restoreHabit(db: Db, userId: string, snap: HabitSnapshot):
   }
 }
 
-export async function createHabit(db: Db, userId: string, name: string, from: string, order: number): Promise<void> {
-  await db.insert(habits).values({ userId, name, fromMonth: from, sort: order });
+/** Thêm thói quen, theo dõi từ ngày `from` (dữ liệu cũ: ngày 1 của tháng). Trả id. */
+export async function createHabit(db: Db, userId: string, name: string, from: string, order: number): Promise<string> {
+  const [h] = await db.insert(habits).values({ userId, name, fromMonth: from, sort: order }).returning({ id: habits.id });
+  return h.id;
+}
+
+/**
+ * Đổi tên. Ngày đã tích theo id nên không mất; riêng "Tập thể dục" còn ngày cũ chỉ nằm ở checkbox của Daily Log và được
+ * nhận ra bằng tên, nên chép các ngày đó sang habit_days trước khi đổi. Chỗ nhắc `[[tên cũ]]` đổi theo.
+ */
+export async function renameHabit(db: Db, userId: string, id: string, name: string): Promise<void> {
+  const mine = and(eq(habits.id, id), eq(habits.userId, userId));
+  const [h] = await db.select({ name: habits.name, from: habits.fromMonth, to: habits.toMonth }).from(habits).where(mine);
+  if (!h) throw new Error("Không tìm thấy thói quen");
+  if (h.name === name) return;
+
+  let legacy: string[] = [];
+  if (h.name === LEGACY_EXERCISE) {
+    const rows = await db
+      .select({ day: dailyLogs.day })
+      .from(dailyLogs)
+      .where(and(eq(dailyLogs.userId, userId), eq(dailyLogs.exercised, true)));
+    legacy = rows.map((r) => r.day).filter((d) => monthOf(d) >= monthOf(h.from) && (h.to === null || monthOf(d) <= monthOf(h.to)));
+    if (legacy.length) await db.insert(habitDays).values(legacy.map((day) => ({ habitId: id, day }))).onConflictDoNothing();
+  }
+  await db.update(habits).set({ name }).where(mine);
+  // Đã chép xong mới tắt checkbox cũ, để thói quen "Tập thể dục" tạo sau này không nhận nhầm các ngày đó
+  if (legacy.length) await db.update(dailyLogs).set({ exercised: false }).where(and(eq(dailyLogs.userId, userId), inArray(dailyLogs.day, legacy)));
+  await followRename(db, userId, h.name, name);
 }
 
 export async function setHabitOrder(db: Db, userId: string, id: string, order: number): Promise<void> {
   await db.update(habits).set({ sort: order }).where(and(eq(habits.id, id), eq(habits.userId, userId)));
 }
 
-/** Ngừng theo dõi sau tháng `to` (YYYY-MM-01); null = theo dõi lại. Lịch sử giữ nguyên. */
+/** Tạm dừng từ ngày `to` (dữ liệu cũ: ngày 1 = hết tháng đó); null = theo dõi tiếp. Lịch sử giữ nguyên. */
 export async function setHabitEnd(db: Db, userId: string, id: string, to: string | null): Promise<void> {
   await db.update(habits).set({ toMonth: to }).where(and(eq(habits.id, id), eq(habits.userId, userId)));
 }

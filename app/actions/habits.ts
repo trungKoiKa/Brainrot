@@ -1,14 +1,15 @@
 "use server";
 
-import { todayVN } from "@/lib/date";
-import { habitsForMonth, isHabitActive, MAX_HABIT_NAME } from "@/lib/habits";
+import { todayVN, workdayVN } from "@/lib/date";
+import { isHabitActive, isPaused, MAX_HABIT_NAME, nameClash, reorder } from "@/lib/habits";
 import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-db";
 import { getHabits } from "@/lib/db/data";
 import { setHabitDay } from "@/lib/db/daily-logs";
-import { createHabit, deleteHabit, restoreHabit, setHabitEnd, setHabitOrder, type HabitSnapshot } from "@/lib/db/habits";
+import { createHabit, deleteHabit, renameHabit, restoreHabit, setHabitEnd, setHabitOrder, type HabitSnapshot } from "@/lib/db/habits";
 import { isDay, isId } from "@/lib/ids";
 import { isMonthKey, monthOf } from "@/lib/period";
 import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
+import type { Habit } from "@/lib/types";
 
 export type HabitResult = OkResult;
 
@@ -27,54 +28,70 @@ export async function toggleHabitDayAction(day: string, habitId: string, on: boo
   return okOnly(await runWrite("toggleHabitDay", (db, userId) => setHabitDay(db, userId, day, habitId, on)));
 }
 
-export async function addHabitAction(month: string, rawName: string): Promise<HabitResult> {
+/**
+ * Ngày bắt đầu của thói quen thêm vào `month`: tháng này thì đúng hôm nay (không bị tính lỡ từ đầu tháng), tháng khác thì
+ * ngày 1. 0:00–3:59 ngày đầu tháng, Hôm nay còn ở tháng trước (`workdayVN`) nên lấy ngày của Hôm nay.
+ */
+const startDay = (month: string) => [todayVN(), workdayVN()].find((d) => monthOf(d) === month) ?? `${month}-01`;
+
+const cleanName = (raw: unknown) => (typeof raw === "string" ? raw.trim().replace(/\s+/g, " ") : "");
+const nameError = (name: string) => (!name ? "Nhập tên thói quen." : name.length > MAX_HABIT_NAME ? `Tên tối đa ${MAX_HABIT_NAME} ký tự.` : null);
+const clashError = (h: Habit) =>
+  isPaused(h, todayVN()) ? `“${h.name}” đang tạm dừng. Bấm “Theo dõi tiếp” ở trang Thói quen để dùng lại.` : `Bạn đã có thói quen “${h.name}”.`;
+
+/** Thêm thói quen, theo dõi từ `month` (YYYY-MM). Trả id để Hoàn tác. */
+export async function addHabitAction(month: string, rawName: string): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   if (!(await isSignedIn())) return EXPIRED;
-  const name = typeof rawName === "string" ? rawName.trim().replace(/\s+/g, " ") : "";
   if (!isMonthKey(month)) return { ok: false, error: "Tháng không hợp lệ." };
-  if (!name) return { ok: false, error: "Nhập tên thói quen." };
-  if (name.length > MAX_HABIT_NAME) return { ok: false, error: `Tên tối đa ${MAX_HABIT_NAME} ký tự.` };
+  const name = cleanName(rawName);
+  const bad = nameError(name);
+  if (bad) return { ok: false, error: bad };
 
   const habits = await getHabits();
-  if (habitsForMonth(habits, month).some((h) => h.name.toLowerCase() === name.toLowerCase())) {
-    return { ok: false, error: "Thói quen này đã có trong tháng." };
-  }
+  const from = startDay(month);
+  const clash = nameClash(habits, name, { from, to: null });
+  if (clash) return { ok: false, error: clashError(clash) };
   const order = Math.max(0, ...habits.map((h) => h.order)) + 1;
-  return okOnly(await runWrite("createHabit", (db, userId) => createHabit(db, userId, name, `${month}-01`, order)));
+  const r = await runWrite("createHabit", (db, userId) => createHabit(db, userId, name, from, order));
+  return r.ok ? { ok: true, id: r.value } : r;
 }
 
-/** Đổi chỗ thói quen với thói quen liền trên/dưới trong tháng `month`. */
-export async function moveHabitAction(month: string, id: string, direction: -1 | 1): Promise<HabitResult> {
+/** Đổi tên. Ngày đã tích lưu theo id nên giữ nguyên. */
+export async function renameHabitAction(id: string, rawName: string): Promise<HabitResult> {
   if (!(await isSignedIn())) return EXPIRED;
-  if (!isMonthKey(month) || !isId(id) || (direction !== -1 && direction !== 1)) return INVALID;
-  const list = habitsForMonth(await getHabits(), month);
-  const i = list.findIndex((h) => h.id === id);
-  const j = i + direction;
-  if (i === -1 || j < 0 || j >= list.length) return { ok: true };
-
-  // Đánh lại số thứ tự 1..n theo vị trí mới để không bị trùng số
-  const next = [...list];
-  [next[i], next[j]] = [next[j], next[i]];
-  return okOnly(
-    await runWrite("moveHabit", (db, userId) =>
-      Promise.all(next.flatMap((h, k) => (h.order === k + 1 ? [] : [setHabitOrder(db, userId, h.id, k + 1)]))),
-    ),
-  );
-}
-
-/**
- * Ngừng theo dõi **từ tháng sau** `month` (Đến tháng = month) — tháng đang xem vẫn còn thói quen này.
- * Nếu thói quen mới bắt đầu ở chính tháng sau thì không có gì để ngừng.
- */
-export async function stopHabitAction(month: string, id: string): Promise<HabitResult> {
-  if (!(await isSignedIn())) return EXPIRED;
-  if (!isMonthKey(month) || !isId(id)) return INVALID;
-  const habit = (await getHabits()).find((h) => h.id === id);
+  if (!isId(id)) return INVALID;
+  const name = cleanName(rawName);
+  const bad = nameError(name);
+  if (bad) return { ok: false, error: bad };
+  const habits = await getHabits();
+  const habit = habits.find((h) => h.id === id);
   if (!habit) return { ok: false, error: NOT_FOUND };
-  if (monthOf(habit.from) > month) return { ok: false, error: "Thói quen này chưa bắt đầu." };
-  return okOnly(await runWrite("stopHabit", (db, userId) => setHabitEnd(db, userId, id, `${month}-01`)));
+  if (habit.name === name) return { ok: true };
+  const clash = nameClash(habits, name, habit, id);
+  if (clash) return { ok: false, error: clashError(clash) };
+  return okOnly(await runWrite("renameHabit", (db, userId) => renameHabit(db, userId, id, name)));
 }
 
-const MONTH = /^\d{4}-\d{2}-01$/;
+/** Đưa thói quen `id` vào chỗ của `targetId` (thói quen liền trên / dưới trên màn hình). */
+export async function reorderHabitAction(id: string, targetId: string): Promise<HabitResult> {
+  if (!(await isSignedIn())) return EXPIRED;
+  if (!isId(id) || !isId(targetId)) return INVALID;
+  const changes = reorder(await getHabits(), id, targetId);
+  if (!changes.length) return { ok: true };
+  return okOnly(await runWrite("reorderHabit", (db, userId) => Promise.all(changes.map((c) => setHabitOrder(db, userId, c.id, c.order)))));
+}
+
+/** Tạm dừng từ ngày `to` (xem `pauseDay`) hoặc theo dõi tiếp (`null`). Lịch sử giữ nguyên. */
+export async function setHabitEndAction(id: string, to: string | null): Promise<HabitResult> {
+  if (!(await isSignedIn())) return EXPIRED;
+  if (!isId(id) || !(to === null || (isDay(to) && monthOf(to) <= monthOf(todayVN())))) return INVALID;
+  const habits = await getHabits();
+  const habit = habits.find((h) => h.id === id);
+  if (!habit) return { ok: false, error: NOT_FOUND };
+  const clash = to === null ? nameClash(habits, habit.name, { from: habit.from, to }, id) : undefined;
+  if (clash) return { ok: false, error: `Bạn đã có thói quen “${clash.name}” khác. Đổi tên một trong hai rồi theo dõi tiếp.` };
+  return okOnly(await runWrite("setHabitEnd", (db, userId) => setHabitEnd(db, userId, id, to)));
+}
 
 /** Xoá hẳn thói quen (SPEC.md mục 5.3, Trung chốt 11/11/2026); trả ảnh chụp để Hoàn tác. */
 export async function deleteHabitAction(id: string): Promise<{ ok: true; snapshot: HabitSnapshot } | { ok: false; error: string }> {
@@ -95,9 +112,8 @@ export async function restoreHabitAction(snap: HabitSnapshot): Promise<HabitResu
     typeof h.name === "string" &&
     h.name.trim().length > 0 &&
     h.name.length <= MAX_HABIT_NAME &&
-    typeof h.fromMonth === "string" &&
-    MONTH.test(h.fromMonth) &&
-    (h.toMonth === null || (typeof h.toMonth === "string" && MONTH.test(h.toMonth))) &&
+    isDay(h.fromMonth) &&
+    (h.toMonth === null || isDay(h.toMonth)) &&
     Number.isInteger(h.sort) &&
     Array.isArray(snap.days) &&
     snap.days.length <= 4000 &&

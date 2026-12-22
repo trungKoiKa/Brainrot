@@ -1,6 +1,6 @@
-// Kiểm tra dữ liệu form "Ghi nhanh" (SPEC.md mục 5.1). Hàm thuần, không gọi Notion → test được.
+// Kiểm tra dữ liệu form nhật ký và ý tưởng (SPEC.md mục 5.1). Hàm thuần, không gọi database → test được.
 
-/** Notion giới hạn 2000 ký tự cho một đoạn text trong rich_text. */
+/** Độ dài tối đa của mọi ô chữ dài. */
 export const MAX_TEXT = 2000;
 
 export type DailyLogInput = {
@@ -14,9 +14,9 @@ export type DailyLogInput = {
 export type Parsed<T> = { ok: true; data: T } | { ok: false; error: string };
 
 const FIELD_LABELS: Record<Exclude<keyof DailyLogInput, "exercised">, string> = {
-  done: "Xong",
-  dropped: "Chưa xong",
-  learned: "Học được",
+  done: "Hôm nay thế nào?",
+  dropped: "Còn gì dở dang?",
+  learned: "Học được gì?",
 };
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : "");
