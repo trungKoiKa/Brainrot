@@ -33,6 +33,8 @@ describe("parseDailyLog", () => {
   });
   it("trống hết → lỗi 'Chưa có gì để lưu'", () => {
     expect(parseDailyLog(form({ done: " ", learned: "" }))).toEqual({ ok: false, error: "Chưa có gì để lưu." });
+    // Sửa một ngày đã viết thì xoá trắng được
+    expect(parseDailyLog(form({ day: "2026-12-22", done: "", dropped: "", learned: "" })).ok).toBe(true);
   });
   it("một trường quá 2000 ký tự → lỗi nêu tên trường", () => {
     const r = parseDailyLog(form({ learned: "x".repeat(MAX_TEXT + 1) }));

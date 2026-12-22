@@ -32,7 +32,8 @@ export function parseDailyLog(form: FormData): Parsed<DailyLogInput> {
   for (const [key, label] of Object.entries(FIELD_LABELS) as [keyof typeof FIELD_LABELS, string][]) {
     if (data[key].length > MAX_TEXT) return { ok: false, error: `"${label}" dài quá ${MAX_TEXT} ký tự.` };
   }
-  if (!data.done && !data.dropped && !data.learned && !data.exercised) {
+  // Form sửa một ngày (có ô `day`) được để trống: đó là cách xoá những gì đã viết
+  if (!form.has("day") && !data.done && !data.dropped && !data.learned && !data.exercised) {
     return { ok: false, error: "Chưa có gì để lưu." };
   }
   return { ok: true, data };

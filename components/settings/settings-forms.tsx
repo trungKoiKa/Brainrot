@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
-import { ChevronRightIcon, PlusIcon } from "lucide-react";
+import { useActionState, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { ChevronDownIcon } from "lucide-react";
 import {
   changePasswordAction,
   createProjectAction,
@@ -13,68 +13,97 @@ import {
   type AccountState,
 } from "@/app/actions/account";
 import { createFieldAction, deleteFieldAction, renameFieldAction } from "@/app/actions/knowledge";
+import { AddLine } from "@/components/add-line";
 import { DeadlineField } from "@/components/deadline-field";
-import { Status } from "@/components/form-bits";
+import { fieldClass, Status } from "@/components/form-bits";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { PasswordInput } from "@/components/password-input";
+import { TextTabs } from "@/components/text-tabs";
 import { Input } from "@/components/ui/input";
+import { undoToast } from "@/components/undo-toast";
+import { useAddLine } from "@/components/use-add-line";
+import { focusSoon } from "@/lib/focus";
+import { reach } from "@/lib/reach";
+import { applyPage, storeTheme, type Theme } from "@/lib/theme";
 
 // Trùng MIN_PASSWORD_LENGTH ở lib/password.ts (file đó dùng node:crypto nên không import vào bundle trình duyệt)
 const MIN_PASSWORD_LENGTH = 8;
 // Một trường: nhãn → ô nhập → gợi ý, xếp dọc
 const label = "flex flex-col gap-1.5";
-const labelText = "font-medium";
-const hint = "text-[0.8125rem] text-muted-foreground";
+const labelText = "font-semibold";
+const hint = "text-[0.9375rem] text-muted-foreground";
 
-/** Một mục thu gọn sẵn trong khối Cài đặt: bấm tên mới bày nội dung. */
-export function Fold({ title, hint: note, children }: { title: string; hint?: string; children: React.ReactNode }) {
+/** Một dòng cài đặt: tên bên trái, giá trị hiện tại bên phải; bấm thì mở chỗ sửa ngay bên dưới. */
+export function SettingRow({ title, value, children }: { title: string; value?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Collapsible>
-      <CollapsibleTrigger className="group -mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-surface-muted">
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">{title}</span>
-          {note && <span className="block text-[0.8125rem] text-muted-foreground">{note}</span>}
-        </span>
-        <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-90" />
+    <Collapsible className="border-b border-line">
+      <CollapsibleTrigger className="group flex min-h-14 w-full items-center gap-4 py-2 text-left hover:text-primary">
+        <span className="min-w-[min(6rem,40vw)] break-words">{title}</span>
+        {value && <span className="ml-auto min-w-0 truncate text-muted-foreground">{value}</span>}
+        <ChevronDownIcon aria-hidden="true" className={`size-5 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-180 ${value ? "" : "ml-auto"}`} />
       </CollapsibleTrigger>
-      <CollapsibleContent className="pt-2 pb-4">{children}</CollapsibleContent>
+      <CollapsibleContent className="pt-2 pb-7">{children}</CollapsibleContent>
     </Collapsible>
   );
 }
 
-/** Tên hiển thị. Email chỉ để xem. */
-export function ProfileForm({ email, name }: { email: string | null; name: string }) {
-  const [state, action, pending] = useActionState<AccountState, FormData>(updateProfileAction, {});
+/** Tên hiển thị ở góc phải trên. */
+export function ProfileForm({ name }: { name: string }) {
+  const [state, action, pending] = useActionState<AccountState, FormData>((prev, form) => reach(() => updateProfileAction(prev, form)), {});
   return (
-    <form action={action} className="space-y-2 text-[0.9375rem]">
-      <label className={label}>
-        <span className={labelText}>Tên của bạn</span>
-        <span className="flex gap-2">
-          <Input name="name" defaultValue={name} maxLength={60} required autoComplete="name" className="flex-1" />
-          <Button type="submit" disabled={pending}>
-            {pending ? "Đang lưu…" : "Lưu"}
-          </Button>
-        </span>
-      </label>
+    <form action={action} className="max-w-md space-y-2">
+      <div className="flex gap-2">
+        <Input name="name" aria-label="Tên của bạn" defaultValue={name} maxLength={60} required autoComplete="name" className="min-w-0 flex-1" />
+        <Button type="submit" disabled={pending} className="h-12">
+          {pending ? "Đang lưu…" : "Lưu"}
+        </Button>
+      </div>
       <Status state={state} />
-      {email && (
-        <p className={hint}>
-          Đăng nhập bằng <span className="break-all">{email}</span>
-        </p>
-      )}
     </form>
+  );
+}
+
+const watchTheme = (changed: () => void) => {
+  const o = new MutationObserver(changed);
+  o.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => o.disconnect();
+};
+
+/** Nền sáng / tối. */
+export function ThemeChoice() {
+  const theme = useSyncExternalStore<Theme | "">(
+    watchTheme,
+    () => (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"),
+    () => "",
+  );
+  return (
+    <TextTabs
+      label="Nền"
+      value={theme}
+      options={[
+        { value: "light", label: "Sáng" },
+        { value: "dark", label: "Tối" },
+      ]}
+      onChange={(t) => {
+        if (!t) return;
+        storeTheme(t);
+        applyPage(t);
+      }}
+      className="ml-auto -mr-3"
+    />
   );
 }
 
 /** Đếm ngược tới một ngày, hiện ở đầu trang Hôm nay. */
 export function CountdownForm({ date: saved, label: savedLabel }: { date: string; label: string }) {
-  const [state, action, pending] = useActionState<AccountState, FormData>(updateCountdownAction, {});
+  const [state, action, pending] = useActionState<AccountState, FormData>((prev, form) => reach(() => updateCountdownAction(prev, form)), {});
   const [date, setDate] = useState(saved);
   return (
-    <form action={action} className="max-w-sm space-y-4 text-[0.9375rem]">
+    <form action={action} className="max-w-sm space-y-4">
       <label className={label}>
-        <span className={labelText}>Tên của ngày đó</span>
-        <Input name="targetLabel" defaultValue={savedLabel} maxLength={40} placeholder="Ví dụ: sinh nhật mẹ" autoComplete="off" />
+        <span className={labelText}>Tên ngày đó, hiện ở Hôm nay</span>
+        <Input name="targetLabel" defaultValue={savedLabel} maxLength={40} autoComplete="off" />
       </label>
       <div className={label}>
         <span className={labelText}>Ngày</span>
@@ -84,7 +113,7 @@ export function CountdownForm({ date: saved, label: savedLabel }: { date: string
           valueLabel=""
           value={date}
           onChange={setDate}
-          triggerClass="flex h-10 items-center justify-between rounded-lg border border-input bg-surface px-3 text-left max-md:h-11"
+          triggerClass={`${fieldClass} justify-between text-left ${date ? "" : "text-muted-foreground"}`}
         />
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -106,7 +135,7 @@ const EMPTY_PASSWORDS = { current: "", next: "", confirm: "" };
 export function PasswordForm() {
   const [v, setV] = useState(EMPTY_PASSWORDS);
   const [state, action, pending] = useActionState<AccountState, FormData>(async (prev, form) => {
-    const res = await changePasswordAction(prev, form);
+    const res = await reach(() => changePasswordAction(prev, form));
     if (res.ok) setV(EMPTY_PASSWORDS);
     return res;
   }, {});
@@ -114,16 +143,16 @@ export function PasswordForm() {
   const short = v.next.length > 0 && v.next.length < MIN_PASSWORD_LENGTH;
   const mismatch = v.confirm.length > 0 && v.confirm !== v.next;
   return (
-    <form action={action} className="max-w-sm space-y-4 text-[0.9375rem]">
+    <form action={action} className="max-w-sm space-y-4">
       <label className={label}>
         <span className={labelText}>Mật khẩu hiện tại</span>
-        <Input name="current" type="password" required autoComplete="current-password" value={v.current} onChange={set("current")} />
+        <PasswordInput name="current" required autoComplete="current-password" value={v.current} onChange={set("current")} />
       </label>
       <label className={label}>
         <span className={labelText}>Mật khẩu mới</span>
-        <Input
+        <PasswordInput
           name="next"
-          type="password"
+         
           required
           minLength={MIN_PASSWORD_LENGTH}
           autoComplete="new-password"
@@ -131,26 +160,24 @@ export function PasswordForm() {
           onChange={set("next")}
           aria-invalid={short || undefined}
           aria-describedby="pw-next-hint"
-         
         />
-        <span id="pw-next-hint" className={short ? "text-[0.8125rem] text-danger" : hint}>
+        <span id="pw-next-hint" className={short ? "text-[0.9375rem] text-danger" : hint}>
           Từ {MIN_PASSWORD_LENGTH} ký tự trở lên{short ? `, bạn mới gõ ${v.next.length}` : ""}.
         </span>
       </label>
       <label className={label}>
         <span className={labelText}>Nhập lại mật khẩu mới</span>
-        <Input
+        <PasswordInput
           name="confirm"
-          type="password"
+         
           required
           autoComplete="new-password"
           value={v.confirm}
           onChange={set("confirm")}
           aria-invalid={mismatch || undefined}
           aria-describedby="pw-confirm-hint"
-         
         />
-        <span id="pw-confirm-hint" role={mismatch ? "alert" : undefined} className="text-[0.8125rem] text-danger empty:hidden">
+        <span id="pw-confirm-hint" role={mismatch ? "alert" : undefined} className="text-[0.9375rem] text-danger empty:hidden">
           {mismatch ? "Chưa khớp với mật khẩu mới." : ""}
         </span>
       </label>
@@ -168,14 +195,13 @@ type ListState = { ok?: boolean; message?: string };
 type ListItem = { id: string; name: string; count: number };
 
 /**
- * Danh sách tên của riêng mình: thêm, đổi tên tại chỗ, xoá khi không còn mục nào gắn (còn thì server trả câu giải thích).
+ * Danh sách tên của riêng mình: dòng thêm ở đầu, bấm tên để đổi hoặc xoá. Còn mục gắn vào thì server không cho xoá và trả câu giải thích.
  * Dùng cho Dự án (SPEC.md mục 5.5) và Lĩnh vực (mục 5.6).
  */
 function NameListManager({
   items,
   noun,
   countNoun,
-  example,
   createAction,
   renameAction,
   deleteAction,
@@ -185,103 +211,112 @@ function NameListManager({
   noun: string;
   /** "việc" / "ghi chú" */
   countNoun: string;
-  /** Chữ mờ trong ô thêm */
-  example: string;
   createAction: (prev: ListState, form: FormData) => Promise<ListState>;
   renameAction: (id: string, name: string) => Promise<ListState>;
   deleteAction: (id: string) => Promise<ListState>;
 }) {
-  const [state, action, pending] = useActionState<ListState, FormData>(createAction, {});
+  const { line, add } = useAddLine();
   const [note, setNote] = useState<ListState>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [busy, startTransition] = useTransition();
+  const box = useRef<HTMLDivElement>(null);
 
   const run = (fn: () => Promise<ListState>) =>
     startTransition(async () => {
-      setNote(await fn());
+      setNote(await reach(fn));
     });
 
+  const create = (name: string) => {
+    const form = new FormData();
+    form.set("name", name);
+    return createAction({}, form);
+  };
+
+  /** Đóng ô sửa thì đưa con trỏ về đúng tên vừa sửa */
+  const close = (id: string) => {
+    setEditing(null);
+    focusSoon(`[data-name-id="${id}"]`);
+  };
+
   return (
-    <div className="space-y-3 text-[0.9375rem]">
-      <form action={action} className="flex gap-2" key={state.ok ? `ok-${state.message}` : "form"}>
-        <Input name="name" aria-label={`Tên ${noun} mới`} placeholder={example} maxLength={40} required autoComplete="off" className="min-w-0 flex-1" />
-        <Button type="submit" variant="secondary" disabled={pending}>
-          <PlusIcon aria-hidden="true" />
-          {pending ? "Đang thêm…" : "Thêm"}
-        </Button>
-      </form>
-      <Status state={note.message ? note : state} />
-      {items.length > 0 && (
-        <ul className="-mx-2">
-          {items.map((p) => (
-            <li key={p.id} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1 hover:bg-surface-muted">
-              {editing === p.id ? (
-                <form
-                  className="flex min-w-0 flex-1 flex-wrap gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
+    <div ref={box}>
+      <AddLine
+        label={`Thêm ${noun}`}
+        {...line}
+        maxLength={40}
+        onSubmit={() =>
+          add(async (name) => {
+            const res = await reach(() => create(name));
+            setNote(res.ok ? res : {});
+            return res.ok ? null : (res.message ?? "Chưa thêm được.");
+          })
+        }
+      />
+      <ul>
+        {items.map((p) => (
+          <li key={p.id} className="border-b border-line">
+            {editing === p.id ? (
+              <form
+                className="flex flex-wrap items-center gap-2 py-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  run(async () => {
+                    const res = await renameAction(p.id, draft);
+                    if (res.ok) close(p.id);
+                    return res;
+                  });
+                }}
+              >
+                <Input autoFocus aria-label={`Tên ${noun}`} value={draft} maxLength={40} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Escape" && close(p.id)} className="max-md:basis-full md:min-w-40 md:flex-1" />
+                <Button type="submit" disabled={busy}>
+                  Lưu
+                </Button>
+                <Button type="button" variant="ghost" onClick={() => close(p.id)}>
+                  Huỷ
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={busy}
+                  aria-label={`Xoá ${noun} ${p.name}`}
+                  onClick={() =>
                     run(async () => {
-                      const res = await renameAction(p.id, draft);
-                      if (res.ok) setEditing(null);
+                      const res = await deleteAction(p.id);
+                      if (res.ok) {
+                        setEditing(null);
+                        box.current?.querySelector("input")?.focus();
+                        undoToast(`Đã xoá ${noun} “${p.name}”`, () => run(() => create(p.name)));
+                        return {};
+                      }
                       return res;
-                    });
-                  }}
+                    })
+                  }
+                  className="text-danger hover:bg-danger-soft hover:text-danger"
                 >
-                  <Input
-                    autoFocus
-                    aria-label={`Đổi tên ${noun} ${p.name}`}
-                    value={draft}
-                    maxLength={40}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
-                    className="min-w-40 flex-1"
-                   
-                  />
-                  <Button type="submit" disabled={busy}>
-                    Lưu
-                  </Button>
-                  <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
-                    Hủy
-                  </Button>
-                </form>
-              ) : (
-                <>
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words">{p.name}</span>
-                    <span className="block text-[0.8125rem] text-muted-foreground tabular-nums">
-                      {p.count > 0 ? `${p.count} ${countNoun}` : `Chưa có ${countNoun}`}
-                    </span>
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => {
-                      setEditing(p.id);
-                      setDraft(p.name);
-                      setNote({});
-                    }}
-                    aria-label={`Đổi tên ${noun} ${p.name}`}
-                    className="px-3 text-primary"
-                  >
-                    Đổi tên
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={busy}
-                    aria-label={`Xoá ${noun} ${p.name}`}
-                    onClick={() => run(() => deleteAction(p.id))}
-                    className="px-3 text-danger hover:bg-danger-soft hover:text-danger"
-                  >
-                    Xoá
-                  </Button>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+                  Xoá
+                </Button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                data-name-id={p.id}
+                aria-label={`Sửa ${noun} ${p.name}`}
+                onClick={() => {
+                  setEditing(p.id);
+                  setDraft(p.name);
+                  setNote({});
+                }}
+                className="flex min-h-12.5 w-full items-center gap-4 py-2 text-left hover:text-primary"
+              >
+                <span className="min-w-0 flex-1 break-words">{p.name}</span>
+                {p.count > 0 && <span className="text-[0.9375rem] whitespace-nowrap text-muted-foreground tabular-nums">{`${p.count} ${countNoun}`}</span>}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Status state={note} />
     </div>
   );
 }
@@ -293,7 +328,6 @@ export function ProjectManager({ projects }: { projects: { id: string; name: str
       items={projects.map((p) => ({ id: p.id, name: p.name, count: p.tasks }))}
       noun="dự án"
       countNoun="việc"
-      example="Ví dụ: Sửa nhà"
       createAction={createProjectAction}
       renameAction={renameProjectAction}
       deleteAction={deleteProjectAction}
@@ -308,7 +342,6 @@ export function FieldManager({ fields }: { fields: { id: string; name: string; n
       items={fields.map((f) => ({ id: f.id, name: f.name, count: f.notes }))}
       noun="lĩnh vực"
       countNoun="ghi chú"
-      example="Ví dụ: Nấu ăn"
       createAction={createFieldAction}
       renameAction={renameFieldAction}
       deleteAction={deleteFieldAction}
@@ -318,9 +351,9 @@ export function FieldManager({ fields }: { fields: { id: string; name: string; n
 
 /** Xoá tài khoản + toàn bộ dữ liệu: gõ lại email và nhập mật khẩu; không hoàn tác được (SPEC.md mục 4C). */
 export function DeleteAccountForm() {
-  const [state, action, pending] = useActionState<AccountState, FormData>(deleteAccountAction, {});
+  const [state, action, pending] = useActionState<AccountState, FormData>((prev, form) => reach(() => deleteAccountAction(prev, form)), {});
   return (
-    <form action={action} className="max-w-sm space-y-4 text-[0.9375rem]">
+    <form action={action} className="max-w-sm space-y-4">
       <p className="text-muted-foreground">
         <strong className="font-semibold text-foreground">Toàn bộ</strong> việc, thói quen, mục tiêu, nhật ký và ghi chú của bạn sẽ mất hẳn, không lấy lại được.
       </p>
@@ -330,7 +363,7 @@ export function DeleteAccountForm() {
       </label>
       <label className={label}>
         <span className={labelText}>Mật khẩu</span>
-        <Input name="password" type="password" required autoComplete="current-password" />
+        <PasswordInput name="password" required autoComplete="current-password" />
       </label>
       <Status state={state} />
       {/* Nút "nguy hiểm" của thư viện: chữ đỏ trên nền đỏ nhạt, đủ tương phản ở cả hai theme (rà soát A3) */}

@@ -4,7 +4,7 @@
 import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import { fields, knowledge, knowledgeLinks } from "./schema";
-import type { KnowledgeLevel, NoteInput } from "@/lib/knowledge";
+import { MAX_RELATED, type KnowledgeLevel, type NoteInput } from "@/lib/knowledge";
 import { followRename } from "./mentions";
 import type { Knowledge } from "@/lib/types";
 
@@ -71,6 +71,9 @@ async function fieldId(db: Db, userId: string, name: string | null): Promise<str
 
 // ---------- Ghi chú ----------
 
+export const FIELD_GONE = "Lĩnh vực này không còn nữa.";
+export const RELATED_FULL = `Mỗi ghi chú nối được tối đa ${MAX_RELATED} ghi chú khác.`;
+
 const ownNote = (userId: string, id: string) => and(eq(knowledge.id, id), eq(knowledge.userId, userId));
 
 export async function listKnowledge(db: Db, userId: string): Promise<Knowledge[]> {
@@ -124,6 +127,26 @@ async function setRelated(db: Db, userId: string, id: string, relatedIds: readon
     .onConflictDoNothing();
 }
 
+/** Nối hoặc bỏ nối đúng một cặp ghi chú: bấm liền nhiều cặp thì lần sau không đè lần trước như khi gửi cả danh sách. */
+export async function relateNote(db: Db, userId: string, id: string, other: string, on: boolean): Promise<void> {
+  const owned = await db
+    .select({ id: knowledge.id })
+    .from(knowledge)
+    .where(and(eq(knowledge.userId, userId), inArray(knowledge.id, [id, other])));
+  if (owned.length !== 2) throw new Error("Không tìm thấy ghi chú");
+  const pair = id < other ? { fromId: id, toId: other } : { fromId: other, toId: id };
+  if (!on) {
+    await db.delete(knowledgeLinks).where(and(eq(knowledgeLinks.fromId, pair.fromId), eq(knowledgeLinks.toId, pair.toId)));
+    return;
+  }
+  const [linked] = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(knowledgeLinks)
+    .where(or(eq(knowledgeLinks.fromId, id), eq(knowledgeLinks.toId, id)));
+  if (Number(linked.n) >= MAX_RELATED) throw new Error(RELATED_FULL);
+  await db.insert(knowledgeLinks).values(pair).onConflictDoNothing();
+}
+
 export async function createNote(db: Db, userId: string, input: NoteInput): Promise<string> {
   const [row] = await db
     .insert(knowledge)
@@ -141,22 +164,26 @@ export async function createNote(db: Db, userId: string, input: NoteInput): Prom
   return row.id;
 }
 
-export async function updateNote(db: Db, userId: string, id: string, input: NoteInput): Promise<void> {
+/** Chỉ đổi những trường có trong `input`; ngăn chi tiết lưu từng ô nên các ô khác phải giữ nguyên. */
+export async function updateNote(db: Db, userId: string, id: string, input: Partial<NoteInput>): Promise<void> {
   const [old] = await db.select({ title: knowledge.title }).from(knowledge).where(ownNote(userId, id));
   if (!old) throw new Error("Không tìm thấy ghi chú");
+  const newField = await fieldId(db, userId, input.field ?? null);
+  if (input.field && !newField) throw new Error(FIELD_GONE);
   await db
     .update(knowledge)
     .set({
-      title: input.title,
-      fieldId: await fieldId(db, userId, input.field),
+      // Luôn có một trường để lệnh ghi không rỗng khi chỉ đổi ghi chú liên quan
+      title: input.title ?? old.title,
+      fieldId: input.field === undefined ? undefined : newField,
       level: input.level,
       summary: input.summary,
       sourceUrl: input.source,
       learnedOn: input.learnedOn,
     })
     .where(ownNote(userId, id));
-  await setRelated(db, userId, id, input.related);
-  await followRename(db, userId, old.title, input.title);
+  if (input.related) await setRelated(db, userId, id, input.related);
+  if (input.title !== undefined) await followRename(db, userId, old.title, input.title);
 }
 
 /** Xoá thật (liên kết đi theo nhờ ON DELETE CASCADE). Hoàn tác bằng `restoreNote` với ảnh chụp phía client. */

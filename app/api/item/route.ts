@@ -10,6 +10,6 @@ export async function GET(request: Request) {
   const ref = new URL(request.url).searchParams.get("ref");
   return withUser("GET /api/item", async (db, userId) => {
     const item = parseRef(ref) ? buildItem(ref, await loadLinkData(db, userId)) : null;
-    return item ? apiJson(item) : apiJson({ error: NOT_FOUND }, 404);
+    return item ? apiJson({ ...item, owner: userId }) : apiJson({ error: NOT_FOUND }, 404);
   });
 }

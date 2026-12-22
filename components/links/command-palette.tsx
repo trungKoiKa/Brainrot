@@ -5,16 +5,18 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
-import { ArrowRightIcon, LightbulbIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { addIdeaAction } from "@/app/actions/capture";
-import { createTaskAction, planTaskAction } from "@/app/actions/tasks";
+import { createTaskAction, deleteTaskAction } from "@/app/actions/tasks";
+import { Button } from "@/components/ui/button";
 import { UNDO_MS, undoToast } from "@/components/undo-toast";
 import { workdayVN } from "@/lib/date";
 import { openItem } from "@/lib/links/open";
+import { KIND_LABEL } from "@/lib/links/types";
 import { fold } from "@/lib/text";
 import { clearItemIndex, searchIndex, useItemIndex } from "./item-index";
-import { KindIcon } from "./kind-icon";
+import { reach } from "@/lib/reach";
 
 const PAGES = [
   { href: "/today", label: "Hôm nay", also: "today" },
@@ -40,7 +42,7 @@ const subscribe = (cb: () => void) => {
 /** Mở bảng tìm nhanh từ nút ở khung trang. */
 export const openPalette = () => setPalette(true);
 
-type Row = { key: string; icon: React.ReactNode; text: React.ReactNode; hint?: string; run: () => void };
+type Row = { key: string; text: string; /** Loại mục, chữ nhạt ở bên phải */ kind?: string; done?: boolean; run: () => void };
 
 export function CommandPalette() {
   const open = useSyncExternalStore(
@@ -64,12 +66,12 @@ export function CommandPalette() {
   return (
     <Dialog.Root open={open} onOpenChange={setPalette}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/20 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-black/50" />
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/60 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <Dialog.Popup
           initialFocus={inputRef}
-          className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-xl bg-raised text-foreground shadow-xl ring-1 ring-foreground/10 transition-opacity duration-150 outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 max-md:top-4"
+          className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(38.75rem,calc(100vw-1.5rem))] -translate-x-1/2 flex-col overflow-hidden rounded-sm bg-background text-foreground transition-opacity duration-150 outline-none data-ending-style:opacity-0 data-starting-style:opacity-0 max-md:top-4 max-md:max-h-[48dvh]"
         >
-          <Dialog.Title className="sr-only">Tìm nhanh</Dialog.Title>
+          <Dialog.Title className="sr-only">Tìm</Dialog.Title>
           <PaletteBody inputRef={inputRef} />
         </Dialog.Popup>
       </Dialog.Portal>
@@ -82,7 +84,8 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
   const router = useRouter();
   const { items, loading, error } = useItemIndex(true);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  /** null = chưa di chuyển, lấy dòng đầu tiên */
+  const [active, setActive] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const text = query.trim();
@@ -97,106 +100,79 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
     start(async () => {
       const form = new FormData();
       form.set("title", text);
-      const res = await createTaskAction({}, form);
+      form.set("plannedOn", workdayVN());
+      const res = await reach(() => createTaskAction({}, form));
       if (!res.ok) return setProblem(res.message ?? "Chưa thêm được việc.");
-      const newId = res.id;
+      const newId = "id" in res ? res.id : undefined;
       setPalette(false);
-      toast("Đã thêm, chưa xếp ngày", {
-        description: text.length > 80 ? `${text.slice(0, 79)}…` : text,
-        duration: UNDO_MS,
-        action: newId
-          ? {
-              label: "Làm hôm nay",
-              onClick: async () => {
-                const planned = await planTaskAction(newId, workdayVN());
-                if (!planned.ok) return toast.error(`Chưa xếp được vào hôm nay. ${planned.error}`);
-                undoToast("Đã xếp vào hôm nay", async () => {
-                  const undo = await planTaskAction(newId, null);
-                  if (!undo.ok) toast.error(`Chưa hoàn tác được. ${undo.error}`);
-                });
-              },
-            }
-          : undefined,
-      });
+      undoToast(`Đã thêm “${text}” vào hôm nay`, newId ? () => void reach(() => deleteTaskAction(newId)) : undefined);
     });
 
   const addIdea = () =>
     start(async () => {
       const form = new FormData();
       form.set("idea", text);
-      const res = await addIdeaAction({}, form);
+      const res = await reach(() => addIdeaAction({}, form));
       if (!res.ok) return setProblem(res.message ?? "Chưa lưu được ý tưởng.");
       setPalette(false);
       toast("Đã lưu ý tưởng.", { duration: UNDO_MS, action: { label: "Xem", onClick: () => router.push("/journal?tab=ideas") } });
     });
 
-  const rows: Row[] = [
-    ...(q
-      ? searchIndex(items, text, 8).map((i) => ({
-          key: i.ref,
-          icon: <KindIcon kind={i.kind} />,
-          text: <span className={i.done ? "text-muted-foreground" : ""}>{i.title}</span>,
-          hint: i.hint,
-          run: done(() => openItem(i.ref)),
-        }))
-      : []),
-    ...PAGES.filter((p) => fold(p.label).includes(q) || (q.length > 1 && p.also.includes(q))).map((p) => ({
-      key: p.href,
-      icon: <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0 text-ink-3" />,
-      text: `Mở ${p.label}`,
-      run: done(() => router.push(p.href)),
-    })),
-    ...(text
-      ? [
-          { key: "task", icon: <PlusIcon aria-hidden="true" className="size-4 shrink-0 text-ink-3" />, text: `Thêm việc: “${text}”`, run: addTask },
-          { key: "idea", icon: <LightbulbIcon aria-hidden="true" className="size-4 shrink-0 text-ink-3" />, text: `Ghi ý tưởng: “${text}”`, run: addIdea },
-        ]
-      : []),
-  ];
-  const at = Math.min(active, rows.length - 1);
+  const found: Row[] = text
+    ? [
+        ...searchIndex(items, text, 8).map((i) => ({ key: i.ref, text: i.title, kind: KIND_LABEL[i.kind], done: i.done, run: done(() => openItem(i.ref)) })),
+        ...PAGES.filter((p) => fold(p.label).includes(q) || (q.length > 1 && p.also.includes(q))).map((p) => ({ key: p.href, text: p.label, kind: "Trang", run: done(() => router.push(p.href)) })),
+      ]
+    : [];
+  // Chưa gõ gì thì chỉ có ô tìm: năm trang chính đã nằm sẵn trên màn hình
+  const rows: Row[] = text ? [...found, { key: "task", text: `Thêm việc hôm nay: “${text}”`, run: addTask }, { key: "idea", text: `Ghi ý tưởng: “${text}”`, run: addIdea }] : [];
+  // Không tìm thấy gì thì dòng "Thêm việc hôm nay" được chọn sẵn, đúng như chữ trong ô tìm; thêm nhầm thì có Hoàn tác
+  const at = Math.min(active ?? 0, rows.length - 1);
+  const note = problem ?? error ?? (!text ? null : loading ? "Đang tải danh sách…" : found.length ? null : `Không tìm thấy “${text.length > 60 ? `${text.slice(0, 59)}…` : text}”.`);
 
   return (
     <>
-      <div className="flex items-center gap-3 border-b border-line px-4">
-        <SearchIcon aria-hidden="true" className="size-4 shrink-0 text-ink-3" />
+      <div className="flex items-center border-b-2 border-primary">
         <input
           ref={inputRef}
           role="combobox"
-          aria-expanded="true"
+          aria-expanded={rows.length > 0}
           aria-controls={`${id}-list`}
           aria-activedescendant={rows[at] ? `${id}-${at}` : undefined}
-          aria-label="Tìm hoặc thêm nhanh"
-          placeholder="Tìm mọi thứ, hoặc gõ để thêm việc…"
+          aria-label="Tìm hoặc thêm việc"
+          placeholder="Tìm hoặc thêm việc"
           value={query}
           maxLength={2000}
           autoComplete="off"
           spellCheck={false}
           onChange={(e) => {
             setQuery(e.target.value);
-            setActive(0);
+            setActive(null);
             setProblem(null);
           }}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing) return;
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
-              if (rows.length) setActive((at + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length);
+              if (rows.length) setActive(e.key === "ArrowDown" ? (at + 1) % rows.length : (at + rows.length - 1) % rows.length);
             } else if (e.key === "Enter") {
               e.preventDefault();
-              // Danh sách chưa về thì dòng đầu là "Thêm việc": Enter lúc này sẽ tạo nhầm việc
+              // Danh sách chưa về thì chưa biết có gì khớp
               if (!pending && !loading) rows[at]?.run();
             }
           }}
-          className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+          className="h-16.5 min-w-0 flex-1 bg-transparent px-5 text-[1.3125rem] outline-none placeholder:text-muted-foreground placeholder:opacity-100"
         />
-        <kbd className="shrink-0 text-[0.8125rem] text-muted-foreground max-md:hidden">Esc</kbd>
+        <Dialog.Close render={<Button variant="ghost" size="icon" aria-label="Đóng" className="mr-1.5 md:hidden" />}>
+          <XIcon className="size-6" />
+        </Dialog.Close>
       </div>
-      {(problem || error || loading) && (
-        <p role={problem || error ? "alert" : "status"} className={`px-4 pt-3 text-[0.9375rem] ${problem || error ? "text-danger" : "text-muted-foreground"}`}>
-          {problem ?? error ?? "Đang tải danh sách…"}
+      {note && (
+        <p role={problem || error ? "alert" : "status"} className={`px-5 pt-3 ${problem || error ? "text-danger" : "text-muted-foreground"}`}>
+          {note}
         </p>
       )}
-      <ul id={`${id}-list`} role="listbox" aria-label="Kết quả" className="min-h-0 overflow-y-auto p-2">
+      <ul id={`${id}-list`} role="listbox" aria-label="Kết quả" className={`min-h-0 overflow-y-auto ${rows.length ? "py-1.5" : ""}`}>
         {rows.map((r, i) => (
           <li
             key={r.key}
@@ -206,11 +182,10 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
             ref={i === at ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
             onPointerMove={() => setActive(i)}
             onClick={() => !pending && r.run()}
-            className={`flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-[0.9375rem] max-md:min-h-11 ${i === at ? "bg-selected" : ""}`}
+            className={`flex min-h-12 cursor-pointer items-center justify-between gap-4 px-5 py-2.5 ${i === at ? "bg-accent-soft shadow-[inset_3px_0_0_var(--primary)]" : ""} ${r.key === "task" && i > 0 ? "border-t border-line" : ""}`}
           >
-            {r.icon}
-            <span className="min-w-0 flex-1 truncate">{r.text}</span>
-            {r.hint && <span className="max-w-40 shrink-0 truncate text-[0.8125rem] text-muted-foreground">{r.hint}</span>}
+            <span className={`min-w-0 truncate ${r.done ? "text-muted-foreground line-through" : ""}`}>{r.text}</span>
+            {r.kind && <span className="shrink-0 text-muted-foreground">{r.kind}</span>}
           </li>
         ))}
       </ul>

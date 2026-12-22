@@ -1,7 +1,7 @@
 // Thói quen (SPEC.md mục 5.3). Hàm thuần; tháng là "YYYY-MM", ngày là "YYYY-MM-DD" (giờ VN).
 import { addDays } from "./date";
 import type { Habit } from "./types";
-import { daysOfMonth, monthOf } from "./period";
+import { daysOfMonth, monthOf, shiftMonth, type Period } from "./period";
 
 /** Thói quen có sẵn cột checkbox riêng trong Daily Log từ v0.1 — ngày cũ chỉ tích checkbox vẫn tính là đã làm. */
 export const LEGACY_EXERCISE = "Tập thể dục";
@@ -114,22 +114,6 @@ export function rangeStats(habits: Habit[], doneByDay: Record<string, string[]>,
   });
 }
 
-/** Câu kết đầu trang Thói quen: "Tháng 12: đều nhất là Đọc sách, 18/22 ngày". Không có thói quen nào → null. */
-export function habitHeadline(label: string, rows: HabitRow[]): string | null {
-  if (rows.length === 0) return null;
-  // Thói quen mới 1/1 ngày không thắng thói quen 18/22: chỉ so những cái đã theo dõi từ nửa thời gian trở lên
-  const most = Math.max(...rows.map((r) => r.tracked));
-  const [best] = rows
-    .filter((r) => r.count > 0 && r.tracked * 2 >= most)
-    .sort((a, b) => b.count / b.tracked - a.count / a.tracked || b.count - a.count);
-  const top = best ?? rows.find((r) => r.count > 0);
-  if (!top) return `${label}: chưa tích ngày nào`;
-  // Mới một, hai ngày thì so sánh "đều nhất" chưa có nghĩa
-  if (rows.length > 1 && most < 3) return `${label}: đã tích ${rows.reduce((n, r) => n + r.count, 0)} lần`;
-  const score = `${top.count}/${top.tracked} ngày`;
-  return rows.length === 1 ? `${label}: ${top.habit.name} ${score}` : `${label}: đều nhất là ${top.habit.name}, ${score}`;
-}
-
 /**
  * Thói quen khác đã dùng tên này trong những tháng chồng lên khoảng [from, to]. Ngày đã làm được ghép theo tên trong từng
  * tháng, nên hai thói quen trùng tên trùng tháng sẽ lẫn lịch sử của nhau.
@@ -172,4 +156,17 @@ export function habitPeriodPct(habit: Habit, doneByDay: Record<string, string[]>
   const counted = countedDays(habit, all, days, today);
   const count = counted.filter((d) => all.has(d)).length;
   return counted.length ? { pct: Math.round((count / counted.length) * 100), count, tracked: counted.length } : null;
+}
+
+/**
+ * Số ngày đã làm của từng tháng trong kỳ (Quý: 3 số, Năm: 12 số). `null`: tháng chưa tới hoặc không theo dõi, để trống chứ
+ * không ghi 0.
+ */
+export function monthCounts(habit: Habit, doneByDay: Record<string, string[]>, period: Period, today: string): { month: string; count: number | null }[] {
+  const months: string[] = [];
+  for (let m = monthOf(period.start); m <= monthOf(period.end); m = shiftMonth(m, 1)) months.push(m);
+  return months.map((month) => ({
+    month,
+    count: month > monthOf(today) || !isHabitActive(habit, month) ? null : (habitPeriodPct(habit, doneByDay, `${month}-01`, lastDayOf(month), today)?.count ?? 0),
+  }));
 }

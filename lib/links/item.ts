@@ -1,14 +1,15 @@
 // Một mục và mọi thứ nối tới nó (SPEC.md mục 13.1). Hàm thuần: dữ liệu do lib/db/links.ts tải sẵn cho một người dùng.
-import { addDays, daysBetween, formatDay, toVNDate } from "@/lib/date";
-import { goalChain, goalProgress as moonOf, goalProgressText, isGoalDone, parentOptions, type Goal } from "@/lib/goals";
-import { doneHabits, streaks } from "@/lib/habits";
-import { weekdayName } from "@/lib/journal";
+import { addDays, formatDay, toVNDate } from "@/lib/date";
+import { goalMark } from "@/lib/goal-mark";
+import { CHILD_LEVEL, goalChain, goalHabits, isGoalDone, parentOptions, type Goal } from "@/lib/goals";
+import { doneHabits, habitPeriodPct, isPaused, streaks } from "@/lib/habits";
+import { learnedLines, weekdayName } from "@/lib/journal";
 import { noteDay, sortNotes } from "@/lib/knowledge";
-import { daysOfMonth, goalsHref, monthLabel, monthOf, periodLabel, periodOf } from "@/lib/period";
+import { LEVELS, LEVEL_LABEL, childPeriods, goalsHref, monthLabel, monthOf, periodLabel, periodOf, shiftMonth, type Level } from "@/lib/period";
 import type { Reflection } from "@/lib/reflections";
 import type { DailyLog, Habit, Knowledge, Task } from "@/lib/types";
 import { mentionKey, mentionsIn } from "./mentions";
-import { itemRef, parseRef, type IndexItem, type ItemFact, type ItemRef, type ItemSection, type ItemText, type LinkRow, type RealKind } from "./types";
+import { KIND_LABEL, itemRef, parseRef, type IndexItem, type ItemFact, type ItemRef, type ItemSection, type ItemText, type LinkRow, type RealKind } from "./types";
 
 export type LinkData = {
   tasks: Task[];
@@ -28,27 +29,35 @@ export type ItemDetail = {
   ref: ItemRef;
   kind: RealKind;
   title: string;
-  /** Cha gần nhất trước (việc: mục tiêu của nó rồi các cha) */
+  /** Việc: mục tiêu của nó. Mục tiêu: cha gần nhất trước, rồi các cha trên nữa. */
   chain: LinkRow[];
   facts: ItemFact[];
   texts: ItemText[];
   /** Chỉ mục có dữ liệu */
   sections: ItemSection[];
-  /** Mở mục này ở trang của nó */
-  pageHref: string;
+  /** Dự án, lĩnh vực, ngày: trang có đủ mọi thứ của mục này */
+  pageHref?: string;
   task?: Task;
   note?: Knowledge;
   goal?: Goal;
   habit?: Habit;
+  /** Thói quen: id của thói quen đang theo dõi liền trên / dưới, để đổi thứ tự */
+  order?: { up?: string; down?: string };
   log?: DailyLog | null;
+  /** Người đang xem, do /api/item điền: để tìm đúng bản nháp nhật ký của họ trong trình duyệt */
+  owner?: string;
   day?: string;
-  /** Vầng trăng ở đầu ngăn (mục tiêu, thói quen); chưa có gì để tính thì không có */
-  progress?: { value: number; text: string };
+  /** Ngày: từng dòng "Học được" kèm ghi chú đã lưu từ dòng đó */
+  learned?: { line: string; noteId: string | null }[];
+  /** Mục tiêu: chia nhỏ xuống cấp dưới, các kỳ con và kỳ chọn sẵn. Tuần thì không có. */
+  smaller?: { level: Level; word: string; periods: { key: string; label: string }[]; defaultKey: string };
   options: {
     projects: string[];
     fields: string[];
-    goals: { id: string; label: string }[];
+    goals: { id: string; title: string; hint: string }[];
     parents: { id: string; title: string }[];
+    /** Mục tiêu: thói quen dùng để đo được */
+    habits: { id: string; title: string }[];
     notes: { id: string; title: string }[];
     tasks: { id: string; title: string }[];
   };
@@ -64,11 +73,13 @@ const HABIT_DAYS = 28;
 const isDone = (t: Task) => t.status === "Xong";
 const named = (title: string) => title.trim() || "(Chưa đặt tên)";
 /** "Tuần 52", "Tháng 12/2026" */
-const shortPeriod = (g: Pick<Goal, "level" | "start">) => periodLabel(periodOf(g.level, g.start)).split(" · ")[0];
+const shortPeriod = (g: Pick<Goal, "level" | "start">) => periodLabel(periodOf(g.level, g.start));
 
 // ---------- Dòng liên kết ----------
 
 const taskRow = (t: Task): LinkRow => ({ ref: itemRef("task", t.id), kind: "task", title: named(t.title), ...(t.project && { hint: t.project }), done: isDone(t) });
+/** Trong ngăn chi tiết: chỉ ô tích và tên, không kèm dự án */
+const taskLine = (t: Task): LinkRow => ({ ...taskRow(t), hint: undefined });
 const goalRow = (g: Goal): LinkRow => ({ ref: itemRef("goal", g.id), kind: "goal", title: named(g.title), hint: shortPeriod(g), done: isGoalDone(g) });
 const noteRow = (n: Knowledge): LinkRow => ({ ref: itemRef("note", n.id), kind: "note", title: named(n.title), ...(n.field && { hint: n.field }) });
 const habitRow = (h: Habit): LinkRow => ({ ref: itemRef("habit", h.id), kind: "habit", title: named(h.name) });
@@ -137,8 +148,8 @@ function backlinks(d: LinkData, names: Map<string, ItemRef>, ref: ItemRef): Link
       return; // mỗi mục một dòng
     }
   };
-  for (const t of d.tasks) check([t.note], toVNDate(t.createdTime), () => taskRow(t));
-  for (const n of d.notes) check([n.summary], noteDay(n), () => noteRow(n));
+  for (const t of d.tasks) check([t.note], toVNDate(t.createdTime), () => ({ ...taskRow(t), hint: KIND_LABEL.task }));
+  for (const n of d.notes) check([n.summary], noteDay(n), () => ({ ...noteRow(n), hint: KIND_LABEL.note }));
   for (const l of d.logs) if (l.date) check([l.done, l.dropped, l.learned], l.date, () => ({ ...dayRow(l.date!), hint: "Nhật ký" }));
   for (const r of d.reflections) {
     const p = periodOf(r.level, r.start);
@@ -149,38 +160,52 @@ function backlinks(d: LinkData, names: Map<string, ItemRef>, ref: ItemRef): Link
 
 // ---------- Tiến độ ----------
 
-/** Số việc đã xong của mục tiêu; đã xong (tích tay hoặc tự xong) thì trăng tròn. Chưa có việc nào thì không vẽ. */
-function goalProgress(g: Goal, tasks: readonly Task[], smaller: readonly Goal[]): Pick<ItemDetail, "progress"> {
-  const steps = [tasks.map((t) => ({ done: isDone(t) })), smaller.map((c) => ({ done: isGoalDone(c) }))] as const;
-  const text = goalProgressText(g, ...steps, "mục tiêu nhỏ hơn");
-  return text ? { progress: { value: moonOf(g, ...steps), text } } : {};
+/** Cùng con số với lề trang Mục tiêu: "1/5", "14/25 ngày". Chưa có gì để đếm thì không có dòng này. */
+function goalProgress(g: Goal, tasks: readonly Task[], smaller: readonly Goal[]): ItemFact[] {
+  const mark = goalMark(g, [...smaller.map((c) => ({ done: isGoalDone(c) })), ...tasks.map((t) => ({ done: isDone(t) }))]);
+  return mark ? [{ label: "Tiến độ", value: `${mark.big}${mark.small}${mark.note ? ` ${mark.note}` : ""}` }] : [];
+}
+
+/** Các kỳ con để chia nhỏ mục tiêu, chọn sẵn kỳ đang diễn ra. */
+function smallerPeriods(g: Goal, today: string): ItemDetail["smaller"] {
+  const level = CHILD_LEVEL[g.level];
+  if (!level) return undefined;
+  const periods = childPeriods(periodOf(g.level, g.start)).filter((p) => p.level === level);
+  return {
+    level,
+    word: LEVEL_LABEL[level].toLowerCase(),
+    periods: periods.map((p) => ({ key: p.key, label: periodLabel(p) })),
+    defaultKey: (periods.find((p) => p.start <= today && today <= p.end) ?? periods[0]).key,
+  };
 }
 
 /**
  * Số ngày đã làm trong 28 ngày gần nhất. Chỉ tính từ lần tích đầu tiên (thói quen mới không bị coi là lỡ những ngày trước
- * đó), hôm nay chưa tích thì chưa tính, thói quen đã dừng thì tính tới tháng cuối.
+ * đó), hôm nay chưa tích thì chưa tính, thói quen đã tạm dừng thì tính tới ngày dừng.
  */
-function habitProgress(h: Habit, done: ReadonlySet<string>, today: string): Pick<ItemDetail, "progress"> {
+function habitProgress(h: Habit, done: ReadonlySet<string>, today: string): ItemFact[] {
   const first = [...done].sort()[0];
-  if (!first) return {};
+  if (!first) return [];
   const from = [first, addDays(today, 1 - HABIT_DAYS)].sort()[1];
-  const last = [today, ...(h.to ? daysOfMonth(monthOf(h.to)).slice(-1) : [])].sort()[0];
-  const to = last === today && !done.has(today) ? addDays(today, -1) : last;
-  const total = daysBetween(from, to) + 1;
-  if (total < 1) return {};
-  const n = [...done].filter((day) => day >= from && day <= to).length;
-  return { progress: { value: n / total, text: `${n}/${total} ngày gần đây` } };
+  const byDay = Object.fromEntries([...done].map((day) => [day, [h.name]]));
+  const stat = habitPeriodPct(h, byDay, from, today, today);
+  return stat ? [{ label: "Đã làm", value: `${stat.count}/${stat.tracked} ngày gần đây` }] : [];
 }
+
+/** Ngày bắt đầu tạm nghỉ; dữ liệu cũ lưu ngày 1 của tháng = theo dõi hết tháng đó. */
+const pausedFrom = (to: string) => (to.endsWith("-01") ? `${shiftMonth(monthOf(to), 1)}-01` : to);
 
 // ---------- Chi tiết một mục ----------
 
 const section = (title: string, rows: LinkRow[], max: number): ItemSection[] => (rows.length ? [{ title, rows: rows.slice(0, max) }] : []);
 
+/** Mục tiêu đang chạy (kỳ chứa hôm nay, chưa xong), tuần đứng trước, cộng mục tiêu đang gắn. */
 function goalOptions(d: LinkData, keep: readonly string[]): ItemDetail["options"]["goals"] {
-  const current = new Set([periodOf("month", d.today).start, periodOf("week", d.today).start]);
+  const running = (g: Goal) => !isGoalDone(g) && g.title.trim() !== "" && periodOf(g.level, d.today).start === g.start;
   return d.goals
-    .filter((g) => keep.includes(g.id) || ((g.level === "month" || g.level === "week") && !g.done && g.title.trim() !== "" && current.has(g.start)))
-    .map((g) => ({ id: g.id, label: `${named(g.title)} · ${shortPeriod(g)}` }));
+    .filter((g) => keep.includes(g.id) || running(g))
+    .sort((a, b) => LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level))
+    .map((g) => ({ id: g.id, title: named(g.title), hint: shortPeriod(g) }));
 }
 
 /**
@@ -201,34 +226,23 @@ export function buildItem(raw: unknown, d: LinkData): ItemDetail | null {
     chain: [] as LinkRow[],
     facts: [] as ItemFact[],
     texts: [] as ItemText[],
-    options: { projects: d.projects, fields: d.fields, goals: [], parents: [], notes: [], tasks: [] } as ItemDetail["options"],
+    options: { projects: d.projects, fields: d.fields, goals: [], parents: [], habits: [], notes: [], tasks: [] } as ItemDetail["options"],
   };
   const mentioned = () => section("Được nhắc tới ở", backlinks(d, names, ref), MAX_BACKLINKS);
   const text = (label: string, value: string): ItemText[] => (value.trim() ? [{ label, text: value }] : []);
-  const dayFact = (label: string, day: string | null, tone?: "danger"): ItemFact[] =>
-    day ? [{ label, value: dayTitle(day), ref: itemRef("day", day), ...(tone && { tone }) }] : [];
+  const dayFact = (label: string, day: string | null): ItemFact[] => (day ? [{ label, value: dayTitle(day), ref: itemRef("day", day) }] : []);
 
   switch (kind) {
     case "task": {
       const t = d.tasks.find((x) => x.id === id);
       if (!t) return null;
       const goal = d.goals.find((g) => t.goalIds.includes(g.id));
-      const siblings = goal
-        ? section("Việc cùng mục tiêu", d.tasks.filter((x) => x.id !== t.id && x.goalIds.includes(goal.id)).sort(openFirst).map(taskRow), MAX_DERIVED)
-        : [];
-      const late = !isDone(t) && t.deadline !== null && t.deadline < d.today;
       return {
         ...base,
         title: named(t.title),
-        chain: goal ? [goal, ...goalChain(d.goals, goal.id)].map(goalRow) : [],
-        facts: [
-          ...(t.project ? [{ label: "Dự án", value: t.project, ref: itemRef("project", t.project) }] : []),
-          ...dayFact("Hạn chót", t.deadline, late ? "danger" : undefined),
-          ...(isDone(t) ? dayFact("Xong ngày", t.doneOn) : dayFact("Làm ngày", t.plannedOn)),
-        ],
-        texts: text("Ghi chú", t.note),
-        sections: [...mentioned(), ...siblings],
-        pageHref: t.project ? `/tasks?${new URLSearchParams({ project: t.project })}` : "/tasks",
+        chain: goal ? [goalRow(goal)] : [],
+        facts: isDone(t) ? dayFact("Xong ngày", t.doneOn) : [],
+        sections: mentioned(),
         task: t,
         options: { ...base.options, goals: goalOptions(d, t.goalIds) },
       };
@@ -236,8 +250,6 @@ export function buildItem(raw: unknown, d: LinkData): ItemDetail | null {
     case "goal": {
       const g = d.goals.find((x) => x.id === id);
       if (!g) return null;
-      const habit = d.habits.find((h) => h.id === g.habitId);
-      const pct = g.auto?.find((a) => a.kind === "habit")?.pct ?? null;
       const mine = d.tasks.filter((t) => g.taskIds.includes(t.id));
       const children = d.goals.filter((c) => c.parentId === g.id).sort((a, b) => a.start.localeCompare(b.start));
       return {
@@ -246,22 +258,20 @@ export function buildItem(raw: unknown, d: LinkData): ItemDetail | null {
         chain: goalChain(d.goals, g.id).map(goalRow),
         facts: [
           { label: "Thời gian", value: periodLabel(periodOf(g.level, g.start)) },
-          ...(habit
-            ? [{ label: "Thói quen", value: `${habit.name}${g.threshold !== null ? ` (cần ${g.threshold}% số ngày${pct !== null ? `, đang được ${pct}%` : ""})` : ""}`, ref: itemRef("habit", habit.id) }]
-            : []),
+          ...goalProgress(g, mine, children.filter((c) => c.title.trim())),
         ],
         sections: [
           ...section("Mục tiêu nhỏ hơn", children.map(goalRow), MAX_DIRECT),
-          ...section("Việc của mục tiêu này", [...mine].sort(openFirst).map(taskRow), MAX_DIRECT),
+          ...section("Việc của mục tiêu này", [...mine].sort(openFirst).map(taskLine), MAX_DIRECT),
           ...mentioned(),
         ],
-        pageHref: goalsHref(periodOf(g.level, g.start)),
-        ...goalProgress(g, mine, d.goals.filter((c) => c.parentId === g.id && c.title.trim())),
         goal: g,
+        smaller: smallerPeriods(g, d.today),
         options: {
           ...base.options,
           parents: parentOptions(d.goals, g).map((p) => ({ id: p.id, title: p.title })),
-          tasks: d.tasks.filter((t) => !isDone(t) && !g.taskIds.includes(t.id)).map((t) => ({ id: t.id, title: named(t.title) })),
+          habits: goalHabits(d.habits, periodOf(g.level, g.start), [g.habitId]).map((h) => ({ id: h.id, title: h.name })),
+          tasks: d.tasks.filter((t) => !isDone(t) && t.goalIds.length === 0).map((t) => ({ id: t.id, title: named(t.title) })),
         },
       };
     }
@@ -281,7 +291,6 @@ export function buildItem(raw: unknown, d: LinkData): ItemDetail | null {
           ...section("Ghi chú liên quan", others.filter((x) => n.related.includes(x.id)).map(noteRow), MAX_DIRECT),
           ...mentioned(),
         ],
-        pageHref: n.field ? `/knowledge?${new URLSearchParams({ field: n.field })}` : "/knowledge",
         note: n,
         options: { ...base.options, notes: others.map((x) => ({ id: x.id, title: x.title })) },
       };
@@ -291,20 +300,22 @@ export function buildItem(raw: unknown, d: LinkData): ItemDetail | null {
       if (!h) return null;
       const done = new Set(d.logs.flatMap((l) => (l.date && doneHabits(l).includes(h.name) ? [l.date] : [])));
       const { current, best } = streaks(done, d.today);
+      const running = d.habits.filter((x) => !isPaused(x, d.today));
+      const at = running.indexOf(h);
       const linked = d.goals.filter((g) => g.habitId === h.id).sort((a, b) => b.start.localeCompare(a.start));
       return {
         ...base,
         title: named(h.name),
         facts: [
+          ...habitProgress(h, done, d.today),
           ...(current > 1 ? [{ label: "Đang giữ", value: `${current} ngày liền` }] : []),
           ...(best > 1 && best > current ? [{ label: "Lâu nhất", value: `${best} ngày liền` }] : []),
           { label: "Bắt đầu", value: monthLabel(monthOf(h.from)) },
-          ...(h.to ? [{ label: "Dừng sau", value: monthLabel(monthOf(h.to)) }] : []),
+          ...(h.to && at < 0 ? [{ label: "Tạm nghỉ", value: `từ ${formatDay(pausedFrom(h.to))}` }] : []),
         ],
         sections: [...section("Giúp cho mục tiêu", linked.map(goalRow), MAX_DIRECT), ...mentioned()],
-        pageHref: "/habits",
-        ...habitProgress(h, done, d.today),
         habit: h,
+        order: at < 0 ? {} : { up: running[at - 1]?.id, down: running[at + 1]?.id },
       };
     }
     case "project": {
@@ -317,9 +328,9 @@ export function buildItem(raw: unknown, d: LinkData): ItemDetail | null {
         title: id,
         facts: [{ label: "Việc", value: `${open.length} chưa xong, ${done.length} đã xong` }],
         sections: [
-          ...section("Việc chưa xong", open.map(taskRow), MAX_DIRECT),
+          ...section("Việc chưa xong", open.map(taskLine), MAX_DIRECT),
           ...mentioned(),
-          ...section("Vừa xong", done.map(taskRow), MAX_DERIVED),
+          ...section("Vừa xong", done.map(taskLine), MAX_DERIVED),
         ],
         pageHref: `/tasks?${new URLSearchParams({ project: id })}`,
       };
@@ -342,11 +353,12 @@ export function buildItem(raw: unknown, d: LinkData): ItemDetail | null {
       return {
         ...base,
         title: dayTitle(id),
-        texts: log ? [...text("Nhật ký", log.done), ...text("Còn dở", log.dropped), ...text("Học được", log.learned)] : [],
+        texts: log ? [...text("Nhật ký", log.done), ...text("Còn dở", log.dropped)] : [],
+        learned: learnedLines(log?.learned ?? "", Object.fromEntries(d.notes.map((n) => [mentionKey(n.title), n.id]))),
         sections: [
-          ...section("Việc xong", d.tasks.filter((t) => isDone(t) && t.doneOn === id).map(taskRow), MAX_DIRECT),
-          ...section("Việc định làm", open.filter((t) => t.plannedOn === id).map(taskRow), MAX_DIRECT),
-          ...section("Hạn chót ngày này", open.filter((t) => t.deadline === id && t.plannedOn !== id).map(taskRow), MAX_DIRECT),
+          ...section("Việc xong", d.tasks.filter((t) => isDone(t) && t.doneOn === id).map(taskLine), MAX_DIRECT),
+          ...section("Việc định làm", open.filter((t) => t.plannedOn === id).map(taskLine), MAX_DIRECT),
+          ...section("Đến hạn ngày này", open.filter((t) => t.deadline === id && t.plannedOn !== id).map(taskLine), MAX_DIRECT),
           ...section("Ghi chú", sortNotes(d.notes.filter((n) => noteDay(n) === id)).map(noteRow), MAX_DIRECT),
           ...section("Thói quen đã làm", d.habits.filter((h) => habitsDone.includes(h.name)).map(habitRow), MAX_DIRECT),
         ],

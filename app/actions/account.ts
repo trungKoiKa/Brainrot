@@ -8,8 +8,9 @@ import type { Db } from "@/lib/db/client";
 import { deleteUser, getPasswordHash, getProfileRow, getUserEmail, setPasswordHash, updateProfile } from "@/lib/db/account";
 import { MAX_PROJECT_NAME, createProject, deleteProject, renameProject } from "@/lib/db/projects";
 import { isDay, isId } from "@/lib/ids";
-import { MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from "@/lib/password";
+import { hashPassword, verifyPassword } from "@/lib/password";
 import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
+import { passwordProblem } from "@/lib/sign-up";
 
 export type AccountState = { ok?: boolean; message?: string };
 
@@ -70,12 +71,13 @@ export async function changePasswordAction(_prev: AccountState, form: FormData):
   const current = String(form.get("current") ?? "");
   const next = String(form.get("next") ?? "");
   const confirm = String(form.get("confirm") ?? "");
-  if (next.length < MIN_PASSWORD_LENGTH) return { ok: false, message: `Mật khẩu mới tối thiểu ${MIN_PASSWORD_LENGTH} ký tự.` };
   if (next !== confirm) return { ok: false, message: "Hai lần nhập mật khẩu mới không khớp." };
   if (next === current) return { ok: false, message: "Mật khẩu mới phải khác mật khẩu hiện tại." };
   return write(
     "changePassword",
     async (db, userId) => {
+      const problem = passwordProblem(next, (await getUserEmail(db, userId)) ?? "");
+      if (problem) throw new UserError(problem);
       if (!(await verifyPassword(current, await getPasswordHash(db, userId)))) {
         await slowDown();
         throw new UserError("Mật khẩu hiện tại không đúng.");
@@ -145,5 +147,5 @@ export async function deleteAccountAction(_prev: AccountState, form: FormData): 
   );
   if (!result.ok) return result;
   (await cookies()).delete(SESSION_COOKIE);
-  redirect("/login");
+  redirect("/login?out=xoa");
 }

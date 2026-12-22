@@ -2,7 +2,7 @@
 import { daysBetween } from "./date";
 import { habitPeriodPct } from "./habits";
 import type { Habit } from "./types";
-import { LEVEL_LABEL, monthOf, monthsOfWeek, periodOf, type Level, type Period } from "./period";
+import { LEVEL_LABEL, monthOf, monthsOfWeek, periodOf, weekName, type Level, type Period } from "./period";
 
 export type GoalType = "Ưu tiên" | "Thường";
 export const GOAL_TYPES: GoalType[] = ["Ưu tiên", "Thường"];
@@ -29,10 +29,16 @@ export type Goal = {
 };
 
 export type AutoInfo =
-  | { kind: "habit"; habit: string; pct: number | null; threshold: number }
+  | { kind: "habit"; habit: string; /** Số ngày đã làm, và số ngày cả kỳ cần làm để đạt ngưỡng */ count: number; need: number }
   | { kind: "tasks"; done: number; total: number };
 
 export const DEFAULT_THRESHOLD = 80;
+export const BAD_PERCENT = "Số phần trăm phải từ 1 đến 100.";
+/** Số phần trăm người dùng gõ; không phải số nguyên từ 1 đến 100 → null. */
+export function parsePercent(text: string): number | null {
+  const n = Number(text);
+  return Number.isInteger(n) && n >= 1 && n <= 100 ? n : null;
+}
 
 /** Xong = tích tay hoặc tự xong. */
 export const isGoalDone = (g: Goal) => g.done || g.autoDone === true;
@@ -52,10 +58,9 @@ export function autoStatus(
   const habit = goal.habitId ? ctx.habits.find((h) => h.id === goal.habitId) : undefined;
   if (habit && goal.threshold !== null) {
     const stat = habitPeriodPct(habit, ctx.doneByDay, ctx.period.start, ctx.period.end, ctx.today);
-    const pct = stat?.pct ?? null;
-    auto.push({ kind: "habit", habit: habit.name, pct, threshold: goal.threshold });
-    const from = habit.from > ctx.period.start ? habit.from : ctx.period.start;
-    const need = ((daysBetween(from, ctx.period.end) + 1) * goal.threshold) / 100;
+    const from = habit.from > ctx.period.start && habit.from <= ctx.period.end ? habit.from : ctx.period.start;
+    const need = Math.ceil(((daysBetween(from, ctx.period.end) + 1) * goal.threshold) / 100);
+    auto.push({ kind: "habit", habit: habit.name, count: stat?.count ?? 0, need });
     if (stat && (ctx.period.end < ctx.today ? stat.pct >= goal.threshold : stat.count >= need)) autoDone = true;
   }
 
@@ -75,40 +80,17 @@ export const goalsOf = (goals: Goal[], p: Period) => goals.filter((g) => g.level
 /** Loại mục tiêu không còn hiện trên giao diện (v3), nhưng mục tiêu cũ đánh "Ưu tiên" vẫn xếp đầu; còn lại giữ thứ tự tạo. */
 export const sortGoals = (goals: readonly Goal[]) => [...goals].sort((a, b) => GOAL_TYPES.indexOf(a.type) - GOAL_TYPES.indexOf(b.type));
 
-type Step = { done: boolean };
+/** Thói quen gắn được vào mục tiêu của kỳ: có theo dõi ở ít nhất một tháng của kỳ, hoặc đang gắn sẵn (`keep`). */
+export const goalHabits = (habits: readonly Habit[], p: Period, keep: readonly (string | null)[]) =>
+  habits
+    .filter((h) => (monthOf(h.from) <= monthOf(p.end) && (h.to === null || monthOf(h.to) >= monthOf(p.start))) || keep.includes(h.id))
+    .map((h) => ({ id: h.id, name: h.name }));
 
-/**
- * Phần sáng của vầng trăng (0..1): tích tay thì tròn; gắn thói quen thì theo % thói quen; còn lại là phần việc và mục
- * tiêu nhỏ hơn đã xong. Chưa gắn gì thì rỗng.
- */
-export function goalProgress(goal: Pick<Goal, "done" | "auto" | "autoDone">, tasks: readonly Step[], children: readonly Step[]): number {
-  if (goal.done || goal.autoDone) return 1;
-  const habit = goal.auto?.find((a) => a.kind === "habit");
-  if (habit) return (habit.pct ?? 0) / 100;
-  const steps = [...tasks, ...children];
-  return steps.length ? steps.filter((s) => s.done).length / steps.length : 0;
-}
-
-/** "2/5 việc", "5 việc" khi chưa xong việc nào (không ghi 0/5). */
-const countText = (steps: readonly Step[], unit: string) => {
-  const done = steps.filter((s) => s.done).length;
-  return `${done ? `${done}/` : ""}${steps.length} ${unit}`;
-};
-
-/** Số đi cạnh vầng trăng; null khi chưa có gì để đếm. `childUnit`: "mục tiêu tháng". */
-export function goalProgressText(goal: Pick<Goal, "done" | "auto" | "autoDone">, tasks: readonly Step[], children: readonly Step[], childUnit: string): string | null {
-  if (goal.done) return "Đã xong";
-  const habit = goal.auto?.find((a) => a.kind === "habit");
-  if (habit && goal.autoDone) return `${habit.habit} ${habit.pct}% số ngày, đã đạt`;
-  if (habit) return habit.pct ? `${habit.habit} ${habit.pct}% số ngày, cần ${habit.threshold}%` : `${habit.habit}, cần ${habit.threshold}% số ngày`;
-  const parts = [...(tasks.length ? [countText(tasks, "việc")] : []), ...(children.length ? [countText(children, childUnit)] : [])];
-  return parts.join(", ") || null;
-}
-
-/** Tên kỳ ngắn: "2026", "Quý 4", "Tháng 12", "Tuần 51". */
+/** Tên kỳ ngắn: "2026", "Quý 4", "Tháng 12", "Tuần 14–20/12". */
 export function periodName(level: Level, start: string): string {
-  const { key } = periodOf(level, start);
+  const { key, end } = periodOf(level, start);
   if (level === "year") return key;
+  if (level === "week") return weekName(start, end);
   return `${LEVEL_LABEL[level]} ${Number(level === "month" ? key.slice(5) : key.slice(6))}`;
 }
 

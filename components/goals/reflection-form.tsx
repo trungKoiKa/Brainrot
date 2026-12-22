@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState, useTransition } from "react";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import { saveReflectionAction } from "@/app/actions/reflections";
-import { Card } from "@/components/card";
 import { Status, type FormStatus } from "@/components/form-bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,11 +12,10 @@ import { MentionTextarea } from "@/components/links/mention-textarea";
 import type { Level } from "@/lib/period";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { MAX_MOTTO, REFLECTION_QUESTIONS, type Reflection, type ReflectionFields } from "@/lib/reflections";
-import { readJson, writeJson } from "@/lib/local-store";
+import { reach } from "@/lib/reach";
+import { readJson, reflectionDraftKey, writeJson } from "@/lib/local-store";
 
 const EMPTY: ReflectionFields = { wentWell: "", lesson: "", grateful: "", nextFocus: "", motto: "" };
-
-const draftKey = (level: Level, periodKey: string) => `reflection-draft:${level}:${periodKey}`;
 
 /** Bản nháp đang gõ (SPEC.md mục 5.3): lưu trong trình duyệt theo kỳ, hỏng/tắt lưu trữ thì bỏ qua. */
 const asDraft = (v: unknown): ReflectionFields | null =>
@@ -26,29 +24,21 @@ const readDraft = (key: string) => readJson(key, asDraft);
 const writeDraft = (key: string, v: ReflectionFields | null) => writeJson(key, v);
 const same = (a: ReflectionFields, b: ReflectionFields) => (Object.keys(EMPTY) as (keyof ReflectionFields)[]).every((k) => a[k] === b[k]);
 
-/** "Nhìn lại tuần này": thu gọn sau một nút, bấm mới hiện (v3). */
-export function ReflectionBlock({ level, periodKey, name, initial }: { level: Level; periodKey: string; /** "tuần này", "tháng 11" */ name: string; initial: Reflection | null }) {
+/** "Nhìn lại tuần này": một dòng ở cuối trang, bấm mới mở ra. */
+export function ReflectionBlock({ userId, level, periodKey, name, initial }: { userId: string; level: Level; periodKey: string; /** "tuần này", "tháng 11" */ name: string; initial: Reflection | null }) {
   const [open, setOpen] = useState(false);
-  if (!open) {
-    return (
-      <Button variant="secondary" className="self-start" aria-expanded={false} onClick={() => setOpen(true)}>
-        {initial ? `Đọc lại phần nhìn lại ${name}` : `Nhìn lại ${name}`}
-        <ChevronDownIcon aria-hidden="true" />
-      </Button>
-    );
-  }
+  const id = useId();
   return (
-    <Card
-      title={`Nhìn lại ${name}`}
-      action={
-        <Button variant="ghost" aria-expanded onClick={() => setOpen(false)}>
-          Thu gọn
-        </Button>
-      }
-    >
-      {/* key theo bản ghi → lưu lần đầu xong thì form nạp lại từ server */}
-      <ReflectionForm key={initial?.id ?? "new"} level={level} periodKey={periodKey} initial={initial} />
-    </Card>
+    <section aria-label={`Nhìn lại ${name}`} className="mt-4">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="flex min-h-13.5 w-full items-center text-left hover:text-primary">
+        <ChevronRightIcon aria-hidden="true" strokeWidth={2.6} className={`mr-5 size-6 shrink-0 transition-transform ${open ? "rotate-90" : ""}`} />
+        Nhìn lại {name}
+      </button>
+      <div id={id} hidden={!open} className="pt-1 pb-6 md:pl-11">
+        {/* key theo bản ghi → lưu lần đầu xong thì form nạp lại từ server */}
+        {open && <ReflectionForm key={initial?.id ?? "new"} userId={userId} level={level} periodKey={periodKey} initial={initial} />}
+      </div>
+    </section>
   );
 }
 
@@ -56,9 +46,9 @@ export function ReflectionBlock({ level, periodKey, name, initial }: { level: Le
  * Hai câu, thêm châm ngôn ở cấp Năm. 1 bản ghi / kỳ: đã có thì hiện sẵn, lưu = cập nhật. `values` luôn đủ mọi trường, kể
  * cả hai câu cũ không còn hỏi, nên lưu lại không làm mất câu trả lời cũ. Lỗi thì chữ đã gõ vẫn còn.
  */
-function ReflectionForm({ level, periodKey, initial }: { level: Level; periodKey: string; initial: ReflectionFields | null }) {
+function ReflectionForm({ userId, level, periodKey, initial }: { userId: string; level: Level; periodKey: string; initial: ReflectionFields | null }) {
   const saved = initial ?? EMPTY;
-  const storeKey = draftKey(level, periodKey);
+  const storeKey = reflectionDraftKey(userId, level, periodKey);
   const [values, setValues] = useState<ReflectionFields>(saved);
   const [restored, setRestored] = useState(false);
   // Đã có bản lưu → xem câu trả lời, bấm "Sửa" mới mở ô nhập; lưu xong quay về chế độ xem
@@ -94,19 +84,19 @@ function ReflectionForm({ level, periodKey, initial }: { level: Level; periodKey
         <dl className="flex flex-col gap-4">
           {level === "year" && values.motto.trim() && (
             <div>
-              <dt className="text-[0.8125rem] text-muted-foreground">Câu nhắc mình cả năm</dt>
+              <dt className="text-[0.9375rem] text-muted-foreground">Câu nhắc mình cả năm</dt>
               <dd className="mt-0.5 break-words">{values.motto}</dd>
             </div>
           )}
           {answers.map((q) => (
             <div key={q.key} className="min-w-0">
-              <dt className="text-[0.8125rem] text-muted-foreground">{q.label}</dt>
-              <dd className="mt-0.5 max-w-[65ch] text-[0.9375rem] break-words whitespace-pre-line">{values[q.key].trim() ? <MentionText text={values[q.key].trim()} /> : <span className="text-muted-foreground">Chưa viết</span>}</dd>
+              <dt className="text-[0.9375rem] text-muted-foreground">{q.label}</dt>
+              <dd className="mt-0.5 max-w-[65ch] break-words whitespace-pre-line">{values[q.key].trim() ? <MentionText text={values[q.key].trim()} /> : <span className="text-muted-foreground">Chưa viết</span>}</dd>
             </div>
           ))}
         </dl>
         <Button
-          variant="secondary"
+          variant="outline"
           onClick={() => {
             setStatus({});
             setEditing(true);
@@ -124,7 +114,7 @@ function ReflectionForm({ level, periodKey, initial }: { level: Level; periodKey
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const res = await saveReflectionAction(level, periodKey, values);
+          const res = await reach(() => saveReflectionAction(level, periodKey, values));
           if (res.ok) {
             writeDraft(storeKey, null);
             setRestored(false);
@@ -136,22 +126,22 @@ function ReflectionForm({ level, periodKey, initial }: { level: Level; periodKey
       }}
     >
       {level === "year" && (
-        <label className="flex flex-col gap-1.5 text-[0.9375rem]">
+        <label className="flex flex-col gap-1.5">
           <span className="font-semibold">Câu nhắc mình cả năm</span>
-          <Input value={values.motto} onChange={set("motto")} maxLength={MAX_MOTTO} placeholder="Ví dụ: Chậm mà đều" />
+          <Input value={values.motto} onChange={set("motto")} maxLength={MAX_MOTTO} />
         </label>
       )}
       {REFLECTION_QUESTIONS.filter((q) => !q.old).map((q) => (
         // Không bọc bằng <label>: ô chữ có thêm nút "Nối với…"
-        <div key={q.key} className="flex min-w-0 flex-col gap-1.5 text-[0.9375rem]">
+        <div key={q.key} className="flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`${formId}-${q.key}`} className="font-semibold">
             {q.label}
           </label>
-          <MentionTextarea id={`${formId}-${q.key}`} value={values[q.key]} onChange={set(q.key)} maxLength={MAX_TEXT} className="min-h-24 px-3 py-2.5 leading-relaxed" />
+          <MentionTextarea id={`${formId}-${q.key}`} value={values[q.key]} onChange={set(q.key)} maxLength={MAX_TEXT} className="min-h-24 py-2.5" />
         </div>
       ))}
       <div className="flex flex-wrap items-center gap-3">
-        {restored && !status.message && <p role="status" className="text-[0.8125rem] text-muted-foreground">Đã mở lại phần bạn viết dở.</p>}
+        {restored && !status.message && <p role="status" className="text-[0.9375rem] text-muted-foreground">Đã mở lại phần bạn viết dở.</p>}
         <Status state={status} />
         {initial && (
           <Button type="button" variant="ghost" disabled={pending} onClick={() => {

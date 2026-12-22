@@ -18,7 +18,7 @@ export function ItemLink({ to, className = "", children, ...rest }: { to: ItemRe
         e.preventDefault();
         openItem(to);
       }}
-      className={`rounded-sm underline-offset-4 decoration-thread hover:underline ${className}`}
+      className={`rounded-sm underline-offset-4 hover:underline ${className}`}
     >
       {children}
     </a>

@@ -1,115 +1,148 @@
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { ChevronRightIcon } from "lucide-react";
-import { Card, Empty } from "@/components/card";
-import { DayLog } from "@/components/journal/day-log";
+import { OpenDay, TodayLog } from "@/components/journal/day-log";
 import { IdeaInbox } from "@/components/journal/idea-inbox";
+import { LOG_LABEL } from "@/components/journal/log-labels";
 import { RecordHeader } from "@/components/journal/record-header";
 import { ItemLink } from "@/components/links/item-link";
-import { buttonVariants } from "@/components/ui/button";
+import { MentionText } from "@/components/links/mention-text";
+import { MarginSection } from "@/components/margin-section";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDay, longDateVN, weekdayShort, workdayClock, workdayVN } from "@/lib/date";
+import { formatDay, weekdayShort, workdayVN } from "@/lib/date";
 import { getAllDailyLogs, getHabits, getIdeas, getKnowledge, getTasks } from "@/lib/db/data";
-import { buildJournal, dayName, daySummary, firstDay, oldestMonth, type JournalDay } from "@/lib/journal";
-import { mentionKey } from "@/lib/links/mentions";
+import { buildJournal, dayName, daySummary, firstDay, oldestMonth, weekdayName, type JournalDay } from "@/lib/journal";
 import { itemRef } from "@/lib/links/types";
 import { monthLabel, monthOf, shiftMonth } from "@/lib/period";
+import { requireUserId } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Ghi chép" };
+export async function generateMetadata({ searchParams }: PageProps<"/journal">): Promise<Metadata> {
+  return { title: (await searchParams).tab === "ideas" ? "Ý tưởng" : "Nhật ký" };
+}
 
-// SPEC.md mục 13.3. Thẻ Nhật ký: viết cho hôm nay rồi xem lại những ngày trước. Thẻ Ý tưởng: `?tab=ideas`.
+// SPEC.md mục 13.3. Nhật ký: viết cho hôm nay rồi xem lại những ngày trước. Ý tưởng: `?tab=ideas`.
 export default function JournalPage({ searchParams }: PageProps<"/journal">) {
   return (
-    <>
+    <div className="slim">
       <RecordHeader />
-      <Suspense
-        fallback={
-          <div className="flex flex-col gap-6">
-            <Skeleton className="h-56 rounded-2xl" />
-            <Skeleton className="h-96 rounded-2xl" />
-          </div>
-        }
-      >
+      <Suspense fallback={<Loading />}>
         <Content searchParams={searchParams} />
       </Suspense>
-    </>
+    </div>
   );
 }
+
+function Loading() {
+  return (
+    <div role="status" aria-label="Đang tải" className="flex flex-col gap-9 pt-10">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="grid gap-x-8.5 gap-y-3 md:grid-cols-[9.375rem_minmax(0,1fr)]">
+          <Skeleton className="h-10 w-16 md:h-15" />
+          <Skeleton className="h-15" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const dayNumber = (day: string) => Number(day.slice(8));
 
 async function Content({ searchParams }: Pick<PageProps<"/journal">, "searchParams">) {
   await connection();
   const { tab, month } = await searchParams;
-  if (tab === "ideas") return <IdeaInbox ideas={await getIdeas()} />;
-
   const today = workdayVN();
-  const [logs, tasks, habits, notes] = await Promise.all([getAllDailyLogs(), getTasks(), getHabits(), getKnowledge()]);
+  if (tab === "ideas") return <IdeaInbox ideas={await getIdeas()} today={today} />;
+
+  const [userId, logs, tasks, habits, notes] = await Promise.all([requireUserId(), getAllDailyLogs(), getTasks(), getHabits(), getKnowledge()]);
   const first = firstDay(logs, tasks, notes);
   const oldest = oldestMonth(month, today, first);
   const entries = buildJournal({ from: `${oldest}-01`, to: today, logs, tasks, habits, notes, always: today });
   const days = entries.filter((e) => e.type === "day");
   const now = days.find((d) => d.day === today);
-  const past = days.filter((d) => d.day !== today);
-  // Ngày trống không bày ra giữa danh sách, chỉ gom vào "Viết bù". Trước ngày có dữ liệu đầu tiên thì không kể.
-  const blank = entries.flatMap((e) => (e.type === "gap" ? e.days : [])).filter((d) => first !== null && d >= first);
-  const titles = Object.fromEntries(notes.map((n) => [mentionKey(n.title), n.id]));
+  // Ngày không viết gì, không xong việc nào (kể cả chỉ tích thói quen) không bày ra giữa danh sách, chỉ gom vào "Viết bù".
+  // Trước ngày có dữ liệu đầu tiên thì không kể.
+  const worth = (d: JournalDay) => d.log !== null || d.items.some((i) => i.kind !== "habit");
+  const past = days.filter((d) => d.day !== today && worth(d));
+  const blank = entries.flatMap((e) => (e.type === "gap" ? e.days : e.day !== today && !worth(e) ? [e.day] : [])).filter((d) => first !== null && d >= first);
   const older = first && monthOf(first) < oldest ? shiftMonth(oldest, -1) : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div id={today} className="scroll-mt-20">
-        <Card title={now?.log ? "Hôm nay" : "Hôm nay thế nào?"} action={<span className="text-[0.8125rem] text-muted-foreground">{longDateVN(workdayClock())}</span>}>
-          <DayLog key={today} day={today} log={now?.log ?? null} notes={titles} today />
+    <>
+      <div id={today} className="scroll-mt-4">
+        <MarginSection mark={dayNumber(today)} note="Hôm nay" tone="ink" label={`Hôm nay, ${weekdayName(today)} ${formatDay(today)}`} className="pt-0! md:pt-0!">
+          <TodayLog key={today} userId={userId} day={today} log={now?.log ?? null} />
           {now && <Summary entry={now} />}
-        </Card>
+        </MarginSection>
       </div>
-      <Card title="Những ngày trước">
-        {past.length === 0 ? (
-          <Empty>Những ngày bạn đã viết sẽ nằm ở đây, muốn xem lại lúc nào cũng được.</Empty>
-        ) : (
-          <ol className="flex flex-col gap-6">
-            {past.map((e) => (
-              <li key={e.day} id={e.day} className="grid scroll-mt-20 gap-x-6 gap-y-1 md:grid-cols-[7rem_minmax(0,1fr)]">
-                <h3 className="leading-snug max-md:flex max-md:items-baseline max-md:gap-2">
-                  <ItemLink to={itemRef("day", e.day)} className="font-semibold max-md:inline-flex max-md:min-h-11 max-md:items-center">
-                    {dayName(e.day, today)}
-                  </ItemLink>
-                  <span className="block text-[0.8125rem] font-normal text-muted-foreground tabular-nums">{formatDay(e.day)}</span>
-                </h3>
-                <div className="min-w-0">
-                  <DayLog day={e.day} log={e.log} notes={titles} />
-                  <Summary entry={e} />
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-        {(older || blank.length > 0) && (
-          <div className="mt-6 flex flex-col items-start gap-2">
-            {older && (
-              <Link href={`/journal?month=${older}`} scroll={false} className={buttonVariants({ variant: "secondary" })}>
-                Xem thêm {monthLabel(older).toLowerCase()}
-              </Link>
-            )}
-            {blank.length > 0 && <Blank days={blank} />}
-          </div>
-        )}
-      </Card>
+      {past.map((e, i) => (
+        <Fragment key={e.day}>
+          {/* Số ngày ở lề không nói tháng, nên sang tháng khác thì có tên tháng đứng trước */}
+          {monthOf(e.day) !== monthOf(past[i - 1]?.day ?? today) && <h2 className="display pt-12 text-[2.0625rem] md:pt-16 md:text-[2.125rem]">{monthName(monthOf(e.day), today)}</h2>}
+          <PastDay entry={e} today={today} line={i > 0} />
+        </Fragment>
+      ))}
+      {(older || blank.length > 0) && (
+        <div className="flex flex-col items-start pt-6 md:pl-[11.5rem]">
+          {older && (
+            <Link href={`/journal?month=${older}`} scroll={false} className="flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">
+              Xem thêm {monthName(older, today).toLowerCase()}
+            </Link>
+          )}
+          {blank.length > 0 && <Blank days={blank} />}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** "Tháng 11"; khác năm nay thì kèm năm. */
+const monthName = (key: string, today: string) => (key.slice(0, 4) === today.slice(0, 4) ? monthLabel(key).split("/")[0] : monthLabel(key));
+
+function PastDay({ entry: { day, log, items }, today, line }: { entry: JournalDay; today: string; /** Kẻ dòng phía trên; ngày đầu nằm ngay dưới ô viết nên không cần */ line: boolean }) {
+  return (
+    <div id={day} className="scroll-mt-4">
+      <MarginSection
+        mark={
+          <ItemLink to={itemRef("day", day)} aria-label={`${formatDay(day, true)}, xem và sửa`} className="relative no-underline! before:absolute before:-inset-x-2 before:-inset-y-3">
+            {dayNumber(day)}
+          </ItemLink>
+        }
+        note={dayName(day, today)}
+      >
+        <div className={`${line ? "border-t border-line" : ""} ${log ? "pt-4" : "pt-0.5"}`}>
+          {log && (
+            <OpenDay day={day}>
+              <div className="flex max-w-[46em] flex-col gap-2 pb-2 text-pretty break-words whitespace-pre-line">
+                {(["done", "dropped", "learned"] as const).map(
+                  (k) =>
+                    log[k] && (
+                      <p key={k}>
+                        {LOG_LABEL[k] && <b className="font-semibold">{LOG_LABEL[k]}: </b>}
+                        <MentionText text={log[k]} />
+                      </p>
+                    ),
+                )}
+              </div>
+            </OpenDay>
+          )}
+          <Summary entry={{ day, items }} />
+        </div>
+      </MarginSection>
     </div>
   );
 }
 
 /** Việc xong, thói quen, ghi chú của ngày gói trong một dòng; bấm mở ngăn chi tiết để xem từng thứ. */
-function Summary({ entry }: { entry: JournalDay }) {
-  const text = daySummary(entry.items);
+function Summary({ entry: { day, items } }: { entry: Pick<JournalDay, "day" | "items"> }) {
+  const text = daySummary(items);
   if (!text) return null;
   return (
     <p>
-      <ItemLink to={itemRef("day", entry.day)} className="inline-flex min-h-8 items-center gap-1 text-[0.8125rem] text-muted-foreground max-md:min-h-11">
+      <ItemLink to={itemRef("day", day)} className="inline-flex min-h-11 items-center text-[0.9375rem] text-muted-foreground hover:text-foreground">
         {text}
-        <ChevronRightIcon aria-hidden="true" className="size-3.5" />
       </ItemLink>
     </p>
   );
@@ -119,15 +152,15 @@ function Summary({ entry }: { entry: JournalDay }) {
 function Blank({ days }: { days: string[] }) {
   return (
     <Collapsible>
-      <CollapsibleTrigger className="group flex min-h-10 items-center gap-1.5 rounded-md text-[0.9375rem] font-semibold text-primary max-md:min-h-11">
-        <ChevronRightIcon aria-hidden="true" className="size-4 transition-transform group-data-panel-open:rotate-90" />
+      <CollapsibleTrigger className="group flex min-h-11 items-center gap-1.5 font-semibold text-primary">
         Viết bù cho ngày đã qua
+        <ChevronRightIcon aria-hidden="true" className="size-5 transition-transform group-data-panel-open:rotate-90" />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <ul className="flex flex-wrap gap-2 pt-1">
+        <ul className="-ml-3 flex flex-wrap">
           {days.map((d) => (
             <li key={d}>
-              <ItemLink to={itemRef("day", d)} className="inline-flex min-h-10 items-center px-3 text-[0.9375rem] tabular-nums hover:bg-surface-muted max-md:min-h-11">
+              <ItemLink to={itemRef("day", d)} className="flex min-h-11 items-center px-3 tabular-nums hover:bg-accent-soft">
                 {weekdayShort(d)} {formatDay(d, true)}
               </ItemLink>
             </li>

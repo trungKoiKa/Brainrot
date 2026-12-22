@@ -1,6 +1,6 @@
 // Hồ sơ, mật khẩu và xoá tài khoản (Cài đặt, SPEC.md mục 4): đọc + ghi, lọc theo `userId`.
 
-import { eq } from "drizzle-orm";
+import { eq, gte, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import { users } from "./schema";
 
@@ -13,6 +13,18 @@ export async function getProfileRow(db: Db, userId: string): Promise<Profile | n
     .from(users)
     .where(eq(users.id, userId));
   return row ?? null;
+}
+
+/** Tạo tài khoản. Email đã có người dùng → null (ràng buộc unique lo cả trường hợp hai người bấm cùng lúc). */
+export async function createUser(db: Db, u: { email: string; passwordHash: string }): Promise<string | null> {
+  const [row] = await db.insert(users).values(u).onConflictDoNothing({ target: users.email }).returning({ id: users.id });
+  return row?.id ?? null;
+}
+
+/** Số tài khoản tạo trong 24 giờ qua, để chặn việc tạo hàng loạt. */
+export async function newUsersToday(db: Db): Promise<number> {
+  const [row] = await db.select({ n: sql<number>`count(*)` }).from(users).where(gte(users.createdAt, new Date(Date.now() - 24 * 60 * 60_000)));
+  return Number(row.n);
 }
 
 export type ProfilePatch = { name: string; targetDate: string | null; targetLabel: string };
@@ -36,8 +48,6 @@ export async function setPasswordHash(db: Db, userId: string, hash: string): Pro
   const res = await db.update(users).set({ passwordHash: hash }).where(eq(users.id, userId)).returning({ id: users.id });
   if (!res.length) throw new Error("Không tìm thấy tài khoản");
 }
-
-// ---------- Dự án (Cài đặt, SPEC.md mục 3B) ----------
 
 /** Xoá người dùng; mọi bảng dữ liệu có ON DELETE CASCADE nên đi theo. */
 export async function deleteUser(db: Db, userId: string): Promise<void> {

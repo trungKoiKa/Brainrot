@@ -8,7 +8,7 @@ import { createField, createNote, listKnowledge, renameField, updateNote } from 
 import { loadIndex, loadLinkData } from "./links";
 import { createProject, renameProject } from "./projects";
 import { DEFAULT_USER_ID, users } from "./schema";
-import { createTask, GOAL_GONE, listTasks, markTaskDone, updateDoneTask, updateTask } from "./tasks";
+import { createTask, GOAL_GONE, listTasks, markTaskDone, patchTask, PROJECT_GONE } from "./tasks";
 import { createTestDb } from "./test-db";
 import { buildItem } from "@/lib/links/item";
 
@@ -28,13 +28,13 @@ const newTask = (title: string, goalId?: string) => ({ title, project: null, pri
 const noteIn = (title: string, summary = "") => ({ title, field: null, level: "Mới học" as const, summary, source: null, learnedOn: null, related: [] });
 const taskOf = async (id: string, who = ME) => (await listTasks(db, who)).find((t) => t.id === id)!;
 const noteOf = async (id: string, who = ME) => (await listKnowledge(db, who)).find((n) => n.id === id)!;
-const edit = (title: string, note: string) => ({ title, note, project: null, priority: null, deadline: null, plannedOn: null, status: "Chưa làm" as const });
+const edit = (title: string, note: string) => ({ title, note });
 
 describe("đổi tên thì chỗ nhắc đổi theo", () => {
   it("sửa ở việc, ghi chú, nhật ký, nhìn lại; không đụng chữ thường và người khác", async () => {
     const id = await createNote(db, ME, noteIn("Đệ quy (C++)"));
     const t = await createTask(db, ME, newTask("Ôn tập"));
-    await updateTask(db, ME, t, edit("Ôn tập", "Đệ quy (C++) xem [[đệ quy (c++)]] và [[Đệ quy]]"));
+    await patchTask(db, ME, t, edit("Ôn tập", "Đệ quy (C++) xem [[đệ quy (c++)]] và [[Đệ quy]]"));
     const n = await createNote(db, ME, noteIn("Khác", "[[Đệ quy (C++)]]"));
     await saveDailyLog(db, ME, "2026-12-01", { done: "[[Đệ quy (C++)]]", dropped: "", learned: "a [[Đệ quy (C++)]] b", exercised: null });
     await saveReflection(db, ME, "week", "2026-11-30", { wentWell: "", lesson: "[[Đệ quy (C++)]]", grateful: "", nextFocus: "", motto: "" });
@@ -53,7 +53,7 @@ describe("đổi tên thì chỗ nhắc đổi theo", () => {
     const b = await createNote(db, ME, noteIn("trùng tên"));
     const long = await createNote(db, ME, noteIn("Dài", `[[Trùng tên]]${"x".repeat(1980)}`));
     const short = await createNote(db, ME, noteIn("Ngắn", "[[Trùng tên]]"));
-    await updateTask(db, ME, a, edit("Tên khác hẳn", ""));
+    await patchTask(db, ME, a, edit("Tên khác hẳn", ""));
     expect((await noteOf(short)).summary).toBe("[[Trùng tên]]"); // còn ghi chú b mang tên này
     await updateNote(db, ME, b, noteIn("Mảng a[0]"));
     expect((await noteOf(short)).summary).toBe("[[Trùng tên]]");
@@ -96,9 +96,24 @@ describe("thêm và sửa việc", () => {
     const id = await createTask(db, ME, newTask("Xong rồi"));
     await markTaskDone(db, ME, id);
     const { doneOn } = await taskOf(id);
-    await updateDoneTask(db, ME, id, { title: "Xong hẳn", note: "ghi" });
+    await patchTask(db, ME, id, { title: "Xong hẳn", note: "ghi" });
     expect(await taskOf(id)).toMatchObject({ title: "Xong hẳn", note: "ghi", status: "Xong", doneOn });
-    await expect(updateDoneTask(db, other, id, { title: "x", note: "" })).rejects.toThrow();
+    await expect(patchTask(db, other, id, { title: "x", note: "" })).rejects.toThrow();
+  });
+
+  it("sửa từng ô: ô không gửi giữ nguyên, null là bỏ, dự án phải là của mình", async () => {
+    await createProject(db, ME, "Vườn");
+    await createProject(db, other, "Của bạn");
+    const id = await createTask(db, ME, { ...newTask("Tưới cây"), priority: "Cao", plannedOn: "2026-12-22" });
+    await patchTask(db, ME, id, { project: "Vườn", deadline: "2026-12-25" });
+    await patchTask(db, ME, id, { note: "sáng sớm" });
+    expect(await taskOf(id)).toMatchObject({ title: "Tưới cây", project: "Vườn", deadline: "2026-12-25", note: "sáng sớm", priority: "Cao", plannedOn: "2026-12-22" });
+    await expect(patchTask(db, ME, id, { project: "Của bạn", deadline: null })).rejects.toThrow(PROJECT_GONE);
+    expect(await taskOf(id)).toMatchObject({ project: "Vườn", deadline: "2026-12-25" });
+    await patchTask(db, ME, id, { project: null, deadline: null });
+    expect(await taskOf(id)).toMatchObject({ project: null, deadline: null, note: "sáng sớm" });
+    await patchTask(db, ME, id, {});
+    await expect(patchTask(db, other, id, { deadline: "2026-12-30" })).rejects.toThrow();
   });
 
   it("Ngày xong đổi lúc 4:00 giờ Việt Nam", async () => {

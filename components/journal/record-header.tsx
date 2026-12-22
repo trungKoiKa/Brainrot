@@ -3,7 +3,6 @@
 import { Suspense, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { PageHeader } from "@/components/page-header";
 
 const TABS = [
   { id: "journal", href: "/journal", label: "Nhật ký" },
@@ -12,15 +11,12 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-/** Đầu trang chung của Ghi chép: ba thẻ là ba link thật, nên Back và gửi link đều đúng thẻ. */
+/** Đầu trang chung của Ghi chép: ba tên trang chữ lớn, cũng là ba link thật nên Back và gửi link đều đúng chỗ. */
 export function RecordHeader() {
   return (
-    <>
-      <PageHeader title="Ghi chép" subtitle="Nơi cất những gì đã qua, đã học và chợt nghĩ ra." />
-      <Suspense fallback={<Tabs current={null} />}>
-        <CurrentTabs />
-      </Suspense>
-    </>
+    <Suspense fallback={<Tabs current={null} />}>
+      <CurrentTabs />
+    </Suspense>
   );
 }
 
@@ -42,23 +38,17 @@ function CurrentTabs() {
 
 function Tabs({ current }: { current: TabId | null }) {
   return (
-    <nav aria-label="Các phần của Ghi chép" className="mb-6">
-      <ul className="flex flex-wrap gap-1 text-[0.9375rem]">
+    <nav aria-label="Ghi chép" className="mb-4 md:mb-7">
+      {/* Điện thoại: cỡ chữ theo bề ngang màn để ba tên luôn vừa một hàng, kể cả 320px */}
+      <ul className="display flex flex-wrap gap-x-[0.55em] text-[clamp(1.5rem,calc((100vw-2rem)/11.3),2.375rem)] md:text-[3.25rem]">
         {TABS.map((t) => {
           const on = t.id === current;
-          return (
-            <li key={t.id}>
-              <Link
-                href={t.href}
-                aria-current={on ? "page" : undefined}
-                className={`flex min-h-10 items-center rounded-full px-4 transition-colors max-md:min-h-11 ${
-                  on ? "bg-selected font-semibold text-primary" : "font-medium text-muted-foreground hover:bg-selected/60 hover:text-foreground"
-                }`}
-              >
-                {t.label}
-              </Link>
-            </li>
+          const link = (
+            <Link href={t.href} aria-current={on ? "page" : undefined} className={`flex min-h-11 items-center whitespace-nowrap transition-colors ${on ? "" : "text-input-border hover:text-foreground"}`}>
+              {t.label}
+            </Link>
           );
+          return <li key={t.id}>{on ? <h1>{link}</h1> : link}</li>;
         })}
       </ul>
     </nav>

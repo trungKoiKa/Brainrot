@@ -1,38 +1,49 @@
-// Mục tiêu (SPEC.md mục 5.3): "Tôi đang hướng tới đâu?" Tuần / Tháng / Quý / Năm cùng một kiểu danh sách.
+// Mục tiêu (SPEC.md mục 5.4): "Tôi đang hướng tới đâu?" Tuần / Tháng / Quý / Năm cùng một kiểu danh sách.
 
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Card } from "@/components/card";
 import { GoalPanel, type GoalItem } from "@/components/goals/goal-panel";
-import { LinkTabs, PeriodNav } from "@/components/goals/period-nav";
+import { requireUserId } from "@/lib/session";
 import { ReflectionBlock } from "@/components/goals/reflection-form";
-import { PageHeader } from "@/components/page-header";
+import { LinkTabs, PeriodHeader } from "@/components/period-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayVN } from "@/lib/date";
-import { getGoals, getHabits, getReflections, getTasks } from "@/lib/db/data";
+import { getGoals, getReflections, getTasks } from "@/lib/db/data";
 import { resolveGoals } from "@/lib/db/goal-status";
-import { CHILD_LEVEL, goalProgress, goalsOf, isGoalDone, PARENT_LEVEL, parentOptions, periodName, sortGoals, type Goal } from "@/lib/goals";
-import { childPeriods, goalsHref, LEVEL_LABEL, LEVELS, monthOf, parsePeriod, periodLabel, periodOf, shiftPeriod, type Level, type Period } from "@/lib/period";
+import { goalMark } from "@/lib/goal-mark";
+import { goalsOf, isGoalDone, PARENT_LEVEL, parentOptions, periodName, sortGoals, type Goal } from "@/lib/goals";
+import { goalsHref, LEVEL_LABEL, LEVELS, parsePeriod, periodOf, periodTitle, shiftPeriod, type Level } from "@/lib/period";
 import { reflectionOf } from "@/lib/reflections";
 
 export const metadata: Metadata = { title: "Mục tiêu" };
 
 export default function GoalsPage({ searchParams }: PageProps<"/goals">) {
   return (
-    <>
-      <PageHeader title="Mục tiêu" subtitle="Viết điều bạn muốn đạt được, rồi thêm các việc giúp bạn tới đó." />
-      <Suspense
-        fallback={
-          <div className="flex flex-col gap-6">
-            <Skeleton className="h-10 w-72 max-w-full rounded-full" />
-            <Skeleton className="h-96 rounded-2xl" />
-          </div>
-        }
-      >
+    <div>
+      <Suspense fallback={<Loading />}>
         <GoalsContent searchParams={searchParams} />
       </Suspense>
-    </>
+    </div>
+  );
+}
+
+function Loading() {
+  return (
+    <div aria-hidden="true">
+      <Skeleton className="mb-9 h-11 w-64 max-w-full md:h-14" />
+      {[0, 1].map((i) => (
+        <div key={i} className="lane-grid pt-7.5 max-md:grid-cols-[3.875rem_minmax(0,1fr)] max-md:gap-x-3.5 md:mt-2.5">
+          <Skeleton className="h-9 w-12 md:mt-3 md:h-12 md:w-18" />
+          <Skeleton className="h-7 w-3/5 md:mt-2" />
+          <div className="mt-3 max-md:col-span-full md:col-start-2">
+            {[0, 1, 2].map((j) => (
+              <div key={j} className="h-12.5 border-b border-line" />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -49,9 +60,9 @@ async function GoalsContent({ searchParams }: Pick<PageProps<"/goals">, "searchP
   const period = (typeof params.period === "string" && parsePeriod(level, params.period)) || current;
   const isCurrent = period.key === current.key;
 
-  const [all, habits, reflections, tasks] = await Promise.all([getGoals(), getHabits(), getReflections(), getTasks()]);
+  const [userId, all, reflections, tasks] = await Promise.all([requireUserId(), getGoals(), getReflections(), getTasks()]);
 
-  // Mục tiêu của kỳ, mục tiêu nhỏ hơn, và con của chúng (để biết trăng của mục tiêu nhỏ hơn đầy tới đâu)
+  // Mục tiêu của kỳ, mục tiêu nhỏ hơn, và con của chúng (để biết mục tiêu nhỏ hơn đã tới đâu)
   const named = all.filter((g) => g.title.trim());
   const below = (list: Goal[]) => {
     const ids = new Set(list.map((g) => g.id));
@@ -62,12 +73,7 @@ async function GoalsContent({ searchParams }: Pick<PageProps<"/goals">, "searchP
   const resolved = await resolveGoals([...mine, ...children, ...below(children)]);
   const childrenOf = (id: string) => resolved.filter((g) => g.parentId === id);
   const taskById = new Map(tasks.map((t) => [t.id, t]));
-  const tasksOf = (g: Goal) =>
-    g.taskIds.flatMap((id) => {
-      const t = taskById.get(id);
-      return t ? [{ id, title: t.title, plannedOn: t.plannedOn, done: t.status === "Xong", doing: t.status === "Đang làm" }] : [];
-    });
-  const steps = (id: string) => childrenOf(id).map((g) => ({ done: isGoalDone(g) }));
+  const tasksOf = (g: Goal) => g.taskIds.flatMap((id) => taskById.get(id) ?? []);
 
   const items: GoalItem[] = resolved.slice(0, mine.length).map((goal) => ({
     goal,
@@ -76,57 +82,48 @@ async function GoalsContent({ searchParams }: Pick<PageProps<"/goals">, "searchP
       id: c.id,
       title: c.title,
       done: isGoalDone(c),
-      value: goalProgress(c, tasksOf(c), steps(c.id)),
+      mark: goalMark(c, [...childrenOf(c.id).map((g) => ({ done: isGoalDone(g) })), ...tasksOf(c).map((t) => ({ done: t.status === "Xong" }))]),
+      byHand: !c.habitId && childrenOf(c.id).length === 0 && tasksOf(c).length === 0,
       period: periodName(c.level, c.start),
     })),
   }));
 
   const upLevel = PARENT_LEVEL[level];
-  const downLevel = CHILD_LEVEL[level];
-  const downPeriods = childPeriods(period).filter((p) => p.level === downLevel);
   const reflection = reflectionOf(reflections, period);
   const motto = level === "year" ? reflection?.motto.trim() : "";
-  const nameOf = (p: Period) => (p.key === current.key ? (level === "year" ? "năm nay" : `${word(level)} này`) : `${level === "year" ? "năm " : ""}${periodName(level, p.start).toLowerCase()}`);
-  const name = nameOf(period);
+  const title = periodTitle(period, today);
+  const name = title.toLowerCase();
+  const past = period.end < today;
+  const after = shiftPeriod(period, 1);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        {/* Đổi cấp giữ ngữ cảnh: đang xem tháng 10 → bấm Năm ra năm 2026 */}
-        <LinkTabs label="Xem mục tiêu theo" items={TABS.map((l) => ({ href: goalsHref(periodOf(l, isCurrent ? today : period.start)), label: LEVEL_LABEL[l], on: l === level }))} />
-        <PeriodNav label={periodLabel(period)} word={word(level)} prev={goalsHref(shiftPeriod(period, -1))} next={goalsHref(shiftPeriod(period, 1))} now={isCurrent ? null : goalsHref(current)} />
-      </div>
-      {motto && <p className="text-[0.9375rem] text-pretty text-muted-foreground">“{motto}”</p>}
+    <>
+      <PeriodHeader
+        page="Mục tiêu"
+        title={title}
+        word={word(level)}
+        prev={goalsHref(shiftPeriod(period, -1))}
+        next={goalsHref(shiftPeriod(period, 1))}
+        now={isCurrent ? null : goalsHref(current)}
+        // Đổi cấp giữ ngữ cảnh: đang xem tháng 10 → bấm Năm ra năm 2026
+        aside={<LinkTabs label="Xem mục tiêu theo" items={TABS.map((l) => ({ href: goalsHref(periodOf(l, isCurrent ? today : period.start)), label: LEVEL_LABEL[l], on: l === level }))} />}
+      />
+      {motto && <p className="text-pretty text-muted-foreground">“{motto}”</p>}
 
-      <Card title={`Mục tiêu ${name}`}>
-        <GoalPanel
-          key={goalsHref(period)}
-          level={level}
-          periodKey={period.key}
-          name={name}
-          today={today}
-          future={period.start > today}
-          initial={items}
-          // Thói quen gắn được: có theo dõi ở ít nhất một tháng của kỳ
-          habits={habits
-            .filter((h) => monthOf(h.from) <= monthOf(period.end) && (h.to === null || monthOf(h.to) >= monthOf(period.start)))
-            .map((h) => ({ id: h.id, name: h.name }))}
-          openTasks={tasks.filter((t) => t.status !== "Xong" && t.goalIds.length === 0 && t.title.trim()).map((t) => ({ id: t.id, title: t.title }))}
-          up={upLevel && { word: word(upLevel), options: parentOptions(named, period).map((g) => ({ id: g.id, title: g.title })) }}
-          down={
-            downLevel && {
-              level: downLevel,
-              word: word(downLevel),
-              periods: downPeriods.map((p) => ({ key: p.key, label: periodLabel(p) })),
-              defaultKey: (downPeriods.find((p) => p.start <= today && today <= p.end) ?? downPeriods[0]).key,
-            }
-          }
-          carryTo={period.end < today ? nameOf(shiftPeriod(period, 1)) : null}
-        />
-      </Card>
-
-      {/* Kỳ chưa tới thì chưa có gì để nhìn lại */}
-      {(period.start <= today || reflection) && <ReflectionBlock key={goalsHref(period)} level={level} periodKey={period.key} name={name} initial={reflection} />}
-    </div>
+      <GoalPanel
+        key={goalsHref(period)}
+        level={level}
+        periodKey={period.key}
+        name={name}
+        ask={past ? null : `${title} bạn muốn đạt được điều gì?`}
+        today={today}
+        initial={items}
+        openTasks={tasks.filter((t) => t.status !== "Xong" && t.goalIds.length === 0 && t.title.trim()).map((t) => ({ id: t.id, title: t.title }))}
+        up={upLevel && { word: word(upLevel), options: parentOptions(named, period).map((g) => ({ id: g.id, title: g.title, period: `${g.level === "year" ? "Năm " : ""}${periodName(g.level, g.start)}` })) }}
+        carryTo={past ? { name: periodTitle(after, today).toLowerCase(), has: goalsOf(named, after).map((g) => g.title.trim().toLowerCase()) } : null}
+        // Có gì để nhìn lại mới hiện: kỳ đã bắt đầu và có mục tiêu, kỳ đã qua, hoặc đã viết rồi
+        footer={(reflection || past || (period.start <= today && mine.length > 0)) && <ReflectionBlock key="reflection" userId={userId} level={level} periodKey={period.key} name={name} initial={reflection} />}
+      />
+    </>
   );
 }

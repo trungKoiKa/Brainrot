@@ -6,7 +6,7 @@ import { goals, goalTasks, projects, tasks } from "./schema";
 import type { Task } from "@/lib/types";
 import { workdayVN } from "@/lib/date";
 import { MAX_TOP } from "@/lib/today";
-import type { NewTask, TaskUpdate } from "@/lib/task-form";
+import type { NewTask } from "@/lib/task-form";
 import { followRename } from "./mentions";
 
 export async function listTasks(db: Db, userId: string): Promise<Task[]> {
@@ -87,18 +87,18 @@ export async function setTaskPlannedOn(db: Db, userId: string, id: string, day: 
   if (!res.length) throw new Error("Không tìm thấy task");
 }
 
-export const TOP_FULL = "Đã đủ 3 việc cho ngày này.";
+export const TOP_FULL = "Mỗi ngày chỉ chọn 3 việc quan trọng. Bỏ một việc trước đã.";
 
 /**
  * Gắn / bỏ sao "3 việc" (SPEC.md mục 12.1). Gắn cho ngày `day` thì Ngày làm cũng thành `day` (việc trễ được kéo về).
- * Ngày đó đã đủ 3 việc khác → lỗi TOP_FULL. `day` null = bỏ sao, giữ Ngày làm.
+ * Ngày đó đã đủ 3 việc khác chưa xong → lỗi TOP_FULL. `day` null = bỏ sao, giữ Ngày làm.
  */
 export async function setTaskTop(db: Db, userId: string, id: string, day: string | null): Promise<void> {
   if (day) {
     const [{ n }] = await db
       .select({ n: count() })
       .from(tasks)
-      .where(and(eq(tasks.userId, userId), eq(tasks.topOn, day), ne(tasks.id, id)));
+      .where(and(eq(tasks.userId, userId), eq(tasks.topOn, day), ne(tasks.id, id), ne(tasks.status, "Xong")));
     if (n >= MAX_TOP) throw new Error(TOP_FULL);
   }
   const res = await db
@@ -132,43 +132,22 @@ export async function createTask(db: Db, userId: string, input: NewTask): Promis
 
 export const GOAL_GONE = "Mục tiêu này không còn nữa.";
 
-/** Việc đã xong chỉ sửa tên và ghi chú; giữ Ngày xong, dự án và liên kết. */
-export async function updateDoneTask(db: Db, userId: string, id: string, input: { title: string; note: string }): Promise<void> {
+/** Ngăn chi tiết: ô nào đổi thì gửi ô đó. `null` = để trống. */
+export type TaskPatch = { title?: string; note?: string; deadline?: string | null; project?: string | null };
+
+export const PROJECT_GONE = "Dự án này không còn nữa.";
+
+/** Sửa đúng những ô có trong `patch`, việc đã xong cũng sửa được: trạng thái, Ngày xong và các ô khác giữ nguyên. */
+export async function patchTask(db: Db, userId: string, id: string, { title, note, deadline, project }: TaskPatch): Promise<void> {
   const [old] = await db.select({ title: tasks.title }).from(tasks).where(ownTask(userId, id));
   if (!old) throw new Error("Không tìm thấy task");
-  await db.update(tasks).set({ title: input.title, note: input.note }).where(ownTask(userId, id));
-  await followRename(db, userId, old.title, input.title);
+  const newProject = project === undefined ? undefined : await projectId(db, userId, project);
+  if (project && !newProject) throw new Error(PROJECT_GONE);
+  const set = { ...(title !== undefined && { title }), ...(note !== undefined && { note }), ...(deadline !== undefined && { deadline }), ...(newProject !== undefined && { projectId: newProject }) };
+  if (Object.keys(set).length === 0) return;
+  await db.update(tasks).set(set).where(ownTask(userId, id));
+  if (title !== undefined) await followRename(db, userId, old.title, title);
 }
-
-/** Form sửa chỉ cho Chưa làm / Đang làm → task mở lại thì bỏ Ngày xong (SPEC.md mục 3). `goalId` undefined = không đụng tới. */
-export async function updateTask(db: Db, userId: string, id: string, input: TaskUpdate): Promise<void> {
-  const [old] = await db.select({ title: tasks.title }).from(tasks).where(ownTask(userId, id));
-  if (!old) throw new Error("Không tìm thấy task");
-  await db
-    .update(tasks)
-    .set({
-      title: input.title,
-      projectId: await projectId(db, userId, input.project),
-      priority: input.priority,
-      deadline: input.deadline,
-      plannedOn: input.plannedOn,
-      status: input.status,
-      doneOn: null,
-      note: input.note,
-    })
-    .where(ownTask(userId, id));
-
-  if (input.goalId !== undefined) {
-    await db.delete(goalTasks).where(eq(goalTasks.taskId, id));
-    if (input.goalId) {
-      const [goal] = await db.select({ id: goals.id }).from(goals).where(and(eq(goals.id, input.goalId), eq(goals.userId, userId)));
-      if (goal) await db.insert(goalTasks).values({ goalId: goal.id, taskId: id });
-    }
-  }
-  await followRename(db, userId, old.title, input.title);
-}
-
-// ---------- Daily Log, thói quen, ý tưởng ----------
 
 /** Ảnh chụp một task để hoàn tác xoá (SPEC.md mục 3): chèn lại **đúng id**, giữ cả liên kết mục tiêu. */
 export type TaskSnapshot = {
@@ -213,5 +192,3 @@ export async function restoreTask(db: Db, userId: string, s: TaskSnapshot): Prom
     if (mine.length) await db.insert(goalTasks).values(mine.map((g) => ({ goalId: g.id, taskId: s.id })));
   }
 }
-
-// ---------- Hồ sơ (Cài đặt, SPEC.md mục 3) ----------

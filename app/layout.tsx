@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, Lexend } from "next/font/google";
+import { Archivo, Phudu } from "next/font/google";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-// Chữ đọc: Be Vietnam Pro (dấu tiếng Việt rõ). Tiêu đề: Lexend. Không dùng chữ mono (DESIGN.md → Chữ).
-const sans = Be_Vietnam_Pro({
-  variable: "--font-sans-main",
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
-});
-const heading = Lexend({ variable: "--font-heading-main", subsets: ["latin", "vietnamese"], weight: ["500", "600"] });
+// Chữ đọc: Archivo. Số ngày và tên trang: Phudu, chữ dựng theo biển hiệu và lịch in ở Việt Nam (DESIGN.md → Chữ).
+const sans = Archivo({ variable: "--font-sans-main", subsets: ["latin", "vietnamese"] });
+const heading = Phudu({ variable: "--font-heading-main", subsets: ["latin", "vietnamese"], weight: ["700", "800"] });
 
 export const metadata: Metadata = {
   title: { default: "Brainrot", template: "%s · Brainrot" },

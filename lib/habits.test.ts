@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  doneHabits, habitHeadline, habitPeriodPct, habitsForMonth, isHabitActive, isPaused, nameClash, pauseDay, rangeStats, reorder, streaks, toggleHabit,
+  doneHabits, habitPeriodPct, habitsForMonth, isHabitActive, isPaused, monthCounts, nameClash, pauseDay, rangeStats, reorder, streaks, toggleHabit,
 } from "./habits";
 import type { Habit } from "./types";
-import { daysOfMonth, shiftMonth, weeksOfMonth } from "./period";
+import { daysOfMonth, parsePeriod, periodOf, periodTitle, shiftMonth, weeksOfMonth } from "./period";
 
 const habit = (name: string, o: Partial<Habit> = {}): Habit => ({
   id: name, name, from: "2026-10-01", to: null, order: 1, ...o,
@@ -145,22 +145,31 @@ describe("ngày bắt đầu và ngày tạm dừng (v3)", () => {
   });
 });
 
-describe("câu kết, trùng tên, thứ tự", () => {
-  const days = daysOfMonth("2026-12");
-  const ticks = (names: Record<string, number>) => Object.fromEntries(days.map((d, i) => [d, Object.keys(names).filter((n) => i < names[n])]));
-
-  it("habitHeadline: đều nhất; thói quen mới 1/1 ngày không thắng", () => {
-    const old = [habit("Đọc sách"), habit("Thiền", { order: 2 })];
-    const fresh = habit("Mới", { from: "2026-12-21", order: 3 });
-    const done = ticks({ "Đọc sách": 18, Thiền: 5 });
-    done["2026-12-21"] = ["Mới"];
-    expect(habitHeadline("Tháng 12", rangeStats([...old, fresh], done, days, "2026-12-22"))).toBe("Tháng 12: đều nhất là Đọc sách, 18/21 ngày");
-    expect(habitHeadline("Tháng 12", rangeStats([old[0]], done, days, "2026-12-22"))).toBe("Tháng 12: Đọc sách 18/21 ngày");
-    expect(habitHeadline("Tuần này", rangeStats(old, {}, days, "2026-12-22"))).toBe("Tuần này: chưa tích ngày nào");
-    expect(habitHeadline("Tuần này", [])).toBeNull();
-    expect(habitHeadline("Tuần này", rangeStats(old, { "2026-12-21": ["Đọc sách", "Thiền"] }, ["2026-12-21", "2026-12-22"], "2026-12-22"))).toBe("Tuần này: đã tích 2 lần");
+describe("quý, năm và tên kỳ", () => {
+  const today = "2026-12-22";
+  it("monthCounts: tháng trước khi bắt đầu và tháng chưa tới để trống, tháng đang theo dõi mà chưa làm là 0", () => {
+    const h = habit("Chạy", { from: "2026-10-15" });
+    const done = { "2026-10-15": ["Chạy"], "2026-10-20": ["Chạy"], "2026-12-22": ["Chạy"] };
+    expect(monthCounts(h, done, periodOf("quarter", today), today).map((m) => m.count)).toEqual([2, 0, 1]);
+    expect(monthCounts(h, done, periodOf("year", today), today).slice(8).map((m) => m.count)).toEqual([null, 2, 0, 1]);
+    expect(monthCounts(h, done, periodOf("quarter", today), "2026-10-20").map((m) => m.count)).toEqual([2, null, null]);
+    expect(monthCounts({ ...h, to: "2026-10-31" }, done, periodOf("quarter", today), today).map((m) => m.count)).toEqual([2, null, null]);
   });
 
+  it("periodTitle", () => {
+    const title = (level: "week" | "month" | "quarter" | "year", key: string) => periodTitle(parsePeriod(level, key)!, today);
+    expect(title("week", "2026-W52")).toBe("Tuần này");
+    expect(title("week", "2026-W51")).toBe("Tuần 14–20/12");
+    expect(title("week", "2026-W53")).toBe("Tuần 28/12–3/1");
+    expect(title("month", "2026-12")).toBe("Tháng 12");
+    expect(title("month", "2025-03")).toBe("Tháng 3/2025");
+    expect(title("quarter", "2026-Q4")).toBe("Quý 4");
+    expect(title("quarter", "2025-Q1")).toBe("Quý 1/2025");
+    expect(title("year", "2025")).toBe("Năm 2025");
+  });
+});
+
+describe("trùng tên, thứ tự", () => {
   it("nameClash: chỉ khi trùng tên và trùng tháng", () => {
     const list = [habit("Chạy", { to: "2026-11-10" })];
     expect(nameClash(list, "chạy", { from: "2026-11-20", to: null })?.id).toBe("Chạy");

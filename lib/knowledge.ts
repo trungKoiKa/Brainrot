@@ -13,6 +13,8 @@ export const MAX_FIELD_NAME = 40;
 export const MAX_SOURCE_URL = 500;
 /** Số ghi chú "liên quan tới" tối đa của một ghi chú (đủ dùng, giữ graph đọc được) */
 export const MAX_RELATED = 20;
+/** Trần ở máy chủ: liên kết tính hai chiều, nên một ghi chú có thể được nhiều ghi chú khác trỏ tới hơn mức chọn được */
+export const MAX_RELATED_STORED = 500;
 
 
 export type NoteInput = {
@@ -27,7 +29,7 @@ export type NoteInput = {
   related: string[];
 };
 
-const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const text = (v: unknown) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : "");
 
 /** Chỉ nhận http/https: link hiện ra là thẻ <a>, không cho `javascript:` hay scheme lạ. */
 export function cleanSourceUrl(raw: string): string | null | { error: string } {
@@ -74,12 +76,24 @@ export function parseNote(form: {
 
   const related = [...new Set(text(form.related).split(",").map((s) => s.trim()).filter(Boolean))];
   if (related.some((id) => !isId(id))) return { ok: false, error: "Ghi chú liên quan không hợp lệ." };
-  if (related.length > MAX_RELATED) return { ok: false, error: `Tối đa ${MAX_RELATED} ghi chú liên quan.` };
+  if (related.length > MAX_RELATED_STORED) return { ok: false, error: "Quá nhiều ghi chú liên quan." };
 
   return {
     ok: true,
     data: { title, field: field || null, ...(level && { level: level as KnowledgeLevel }), summary, source, learnedOn: learnedOn || null, related },
   };
+}
+
+/** Vài trường của ghi chú, dạng chữ như ô nhập gửi lên. */
+export type NotePatch = Partial<Record<"title" | "field" | "summary" | "source" | "learnedOn" | "related", string>>;
+
+/** Kiểm tra từng trường như `parseNote`, chỉ trả lại những trường có gửi lên. */
+export function parseNotePatch(patch: NotePatch): Parsed<Partial<NoteInput>> {
+  const p = parseNote({ title: "-", field: "", summary: "", source: "", learnedOn: "", related: "", ...patch });
+  if (!p.ok) return p;
+  const { title, field, summary, source, learnedOn, related } = p.data;
+  const sent = Object.entries({ title, field, summary, source, learnedOn, related }).filter(([key]) => patch[key as keyof NotePatch] !== undefined);
+  return sent.length ? { ok: true, data: Object.fromEntries(sent) } : { ok: false, error: "Không có gì để lưu." };
 }
 
 /** Tên lĩnh vực: gọn khoảng trắng, không rỗng, ≤ 40 ký tự. */

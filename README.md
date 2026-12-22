@@ -3,17 +3,17 @@
 Web gom **việc, mục tiêu, thói quen và ghi chú kiến thức** về một chỗ. Mở ra là biết hôm nay làm gì, tuần này đang ra
 sao, đang hướng tới mục tiêu nào, đã học được gì.
 
-- **Bản đang chạy:** <https://brainrot-blue.vercel.app> (mỗi người một tài khoản email + mật khẩu, không có trang tự đăng ký)
-- **Phiên bản:** v3 "Dễ dùng" (22/12/2026): năm mục tiếng Việt, 3 bước đầu cho người mới, thói quen có trang riêng
+- **Bản đang chạy:** <https://brainrot-blue.vercel.app> (ai cũng tự đăng ký được bằng email + mật khẩu)
+- **Phiên bản:** v4 "Lịch bloc" (22/12/2026): giao diện mới theo tờ lịch treo tường, có trang tạo tài khoản
 - **Ngôn ngữ / múi giờ:** giao diện tiếng Việt, mọi phép tính ngày theo Asia/Ho_Chi_Minh
 
 > Dự án cá nhân của một sinh viên năm 4 PTIT, viết cùng AI agent. Repo private.
 
 | Hôm nay (sáng) | Thói quen cả năm (sáng) |
 |---|---|
-| ![Hôm nay: việc hôm nay, thói quen 7 ngày, mục tiêu tuần này](docs/audits/2026-12-de-dung/today-light.png) | ![Thói quen: mỗi tháng một vầng trăng](docs/audits/2026-12-de-dung/habits-year-light.png) |
+| ![Hôm nay: tờ lịch, thói quen, việc cần làm](docs/audits/2026-12-lich-bloc/today-light.png) | ![Thói quen: mỗi tháng một con số](docs/audits/2026-12-lich-bloc/habits-year-light.png) |
 | **Mục tiêu tháng (tối)** | **Thói quen theo tháng (tối)** |
-| ![Mục tiêu tháng, việc và mục tiêu tuần bên dưới](docs/audits/2026-12-de-dung/goals-month-dark.png) | ![Lịch tháng của từng thói quen](docs/audits/2026-12-de-dung/habits-month-dark.png) |
+| ![Mục tiêu tháng, việc và mục tiêu tuần bên dưới](docs/audits/2026-12-lich-bloc/goals-month-dark.png) | ![Lịch tháng của một thói quen](docs/audits/2026-12-lich-bloc/habits-month-dark.png) |
 
 _Ảnh chụp tài khoản demo (`npm run demo:seed`), 1440×900._
 
@@ -36,14 +36,14 @@ _Ảnh chụp tài khoản demo (`npm run demo:seed`), 1440×900._
 
 | Trang | Câu hỏi nó trả lời | Nội dung chính |
 |---|---|---|
-| **Hôm nay** | Giờ làm gì? | Việc hôm nay, thói quen 7 ngày, mục tiêu tuần; buổi tối có nhật ký và chọn việc ngày mai. Tài khoản mới có 3 bước đầu |
-| **Việc** | Còn những gì? | Kho việc duy nhất, xem tất cả hoặc theo tuần; mỗi việc cho biết giúp mục tiêu nào |
-| **Thói quen** | Tôi có đều không? | Tích theo tuần và tháng; quý và năm vẽ bằng vầng trăng đầy dần |
+| **Hôm nay** | Giờ làm gì? | Tờ lịch, việc hôm nay, thói quen hôm nay; buổi tối có nhật ký và chọn việc ngày mai. Tài khoản mới có 3 bước đầu |
+| **Việc** | Còn những gì? | Mọi việc chưa xong, xếp theo ngày |
+| **Thói quen** | Tôi có đều không? | Tích theo tuần và tháng; quý và năm là số ngày đã làm mỗi tháng |
 | **Mục tiêu** | Tôi đang hướng tới đâu? | Tuần → Tháng → Quý → Năm, mỗi mục tiêu kèm việc và mục tiêu nhỏ hơn; tự xong theo việc hoặc thói quen |
 | **Ghi chép** | Đã qua thế nào, học được gì? | Nhật ký, ghi chú, ý tưởng |
 | **Cài đặt** | | Tên, đếm ngược, dự án, lĩnh vực, mật khẩu, xoá tài khoản |
 
-**Mô hình nghiệp vụ:** một chuỗi **Mục tiêu → Việc → Ngày**. Việc xếp vào ngày bằng "Làm ngày nào" (khác "Hạn chót" là ngày phải xong).
+**Mô hình nghiệp vụ:** một chuỗi **Mục tiêu → Việc → Ngày**. Việc xếp vào ngày bằng "Làm ngày nào" (khác "Hạn" là ngày phải xong).
 
 **Nối các màn:** bấm tên bất kỳ mục nào mở **ngăn chi tiết** với mọi thứ liên quan; gõ `[[Tên]]` trong ô chữ dài để nối sang
 mục khác; **Ctrl+K** tìm mọi thứ hoặc thêm việc, ý tưởng ở bất kỳ màn nào.
@@ -56,7 +56,7 @@ Chi tiết hành vi từng màn: [`SPEC.md`](SPEC.md) mục 5.
 | Phần | Dùng |
 |---|---|
 | Framework | Next.js 16 (App Router, Server Components, Server Actions) · React 19 · TypeScript strict |
-| Giao diện | Tailwind CSS v4 · shadcn/ui + [ReUI](https://reui.io) · tiến độ vẽ bằng SVG (`components/moon.tsx`) |
+| Giao diện | Tailwind CSS v4 · shadcn/ui + [ReUI](https://reui.io) · chữ Phudu và Archivo, không dùng thư viện biểu đồ |
 | Dữ liệu | Drizzle ORM · Neon Postgres |
 | Đăng nhập | Tự viết: mật khẩu băm scrypt, cookie phiên ký HMAC (`lib/auth.ts`, `lib/session.ts`), không dùng auth library |
 | Kiểm thử | Vitest; truy vấn database chạy trên PGlite (Postgres trong bộ nhớ) |
@@ -154,17 +154,17 @@ thật 1440×900 ở cả hai theme trên tài khoản demo (`SPEC.md` mục 8).
 ## Cấu trúc thư mục
 
 ```
-app/(app)/<màn>/   Trang sau đăng nhập: today, tasks, goals, journal, knowledge, brain, dashboard, settings
-                   (page.tsx chỉ đọc dữ liệu và ghép thẻ; error.tsx báo "Không lấy được dữ liệu")
-app/login/         Đăng nhập
+app/(app)/<màn>/   Trang sau đăng nhập: today, tasks, habits, goals, journal, knowledge, settings
+                   (page.tsx chỉ đọc dữ liệu và ghép màn; error.tsx báo "Không lấy được dữ liệu")
+app/login/, app/signup/   Đăng nhập, tạo tài khoản
 app/actions/       Server Actions: kiểm tra đăng nhập → kiểm tra đầu vào → runWrite() (lib/db/actions-db.ts)
 proxy.ts           Chặn route khi chưa đăng nhập (Next 16: tên mới của middleware)
 lib/db/            Mọi truy vấn Postgres (server-only), mỗi màn một file; schema, migrations; mọi hàm lọc theo userId
-lib/               Hàm thuần có test đặt cạnh: date (giờ VN), today, period, goals, habits, focus, knowledge, text…;
+lib/               Hàm thuần có test đặt cạnh: date (giờ VN), today, period, goals, habits, lunar (âm lịch), knowledge, text…;
                    links/ (liên kết giữa các mục)
 app/api/           Hai route chỉ đọc cho ngăn chi tiết và Ctrl+K (userId lấy từ cookie)
 components/<màn>/  Giao diện riêng từng màn; file nằm thẳng trong components/ là thứ dùng chung
-                   (card, pill, readout, deadline-field…); ui/ (shadcn), reui/ (ReUI)
+                   (app-shell, page-header, margin-section, add-line, text-tabs…); ui/ (shadcn), reui/ (ReUI)
 hooks/             Hook dùng chung
 scripts/           set-password.mjs (user:password), seed-demo.mjs (demo:seed)
 docs/              Hướng dẫn, quyết định kỹ thuật, plan, SPEC cũ, rà soát và ảnh chụp
@@ -176,9 +176,9 @@ docs/              Hướng dẫn, quyết định kỹ thuật, plan, SPEC cũ,
 |---|---|
 | [`SPEC.md`](SPEC.md) | **Nguồn sự thật duy nhất** về phạm vi và hành vi sản phẩm; mục 11 là nhật ký quyết định |
 | [`docs/huong-dan.md`](docs/huong-dan.md) | Hướng dẫn sử dụng hằng ngày / tuần / tháng và luồng dữ liệu bên trong |
-| [`DESIGN.md`](DESIGN.md) · [`PRODUCT.md`](PRODUCT.md) | Hệ thống giao diện ("Sợi chỉ") và bản ghi sản phẩm cho skill thiết kế Impeccable |
+| [`DESIGN.md`](DESIGN.md) · [`PRODUCT.md`](PRODUCT.md) | Hệ thống giao diện ("Lịch bloc") và bản ghi sản phẩm cho skill thiết kế Impeccable |
 | [`docs/decisions/`](docs/decisions/) | Quyết định kỹ thuật lâu dài (Postgres + Drizzle + userId, đăng nhập email/mật khẩu, màu lĩnh vực…) |
-| [`docs/plans/`](docs/plans/) | Plan từng phiên bản: `active/` đang chạy, `completed/` đã xong (v0.1 → v2) |
+| [`docs/plans/`](docs/plans/) | Plan từng phiên bản: `active/` đang chạy, `completed/` đã xong (v0.1 → v4) |
 | [`docs/specs/archive/`](docs/specs/archive/) | SPEC các bản cũ v0.1 → v1.0, giữ nguyên văn |
 | [`docs/audits/`](docs/audits/) | Rà soát UI / UX / a11y / hiệu năng 11/2026 và ảnh chụp bằng chứng |
 | [`AGENTS.md`](AGENTS.md) | Quy tắc cho AI agent (Claude Code, Codex…); `CLAUDE.md` chỉ import file này |
@@ -188,7 +188,7 @@ docs/              Hướng dẫn, quyết định kỹ thuật, plan, SPEC cũ,
 | Hiện tượng | Nguyên nhân thường gặp |
 |---|---|
 | Trang "Không lấy được dữ liệu" | Không đọc được database: sai `DATABASE_URL`, mất mạng, hoặc Neon đang khởi động lại sau khi ngủ |
-| Đăng nhập báo sai email hoặc mật khẩu | Chưa tạo tài khoản / quên mật khẩu → `npm run user:password -- <email>` đặt lại |
+| Đăng nhập báo sai email hoặc mật khẩu | Chưa tạo tài khoản → `/signup`; quên mật khẩu → `npm run user:password -- <email>` đặt lại |
 | Đăng nhập bị khoá tạm | Sai mật khẩu 5 lần trong 15 phút → đợi 15 phút |
 | Lỗi thiếu bảng / cột | Chưa chạy `npm run db:migrate` cho database đó |
 | `user:password` báo lỗi cú pháp khi import `.ts` | Node cũ hơn 22.18 → nâng Node |
@@ -196,7 +196,7 @@ docs/              Hướng dẫn, quyết định kỹ thuật, plan, SPEC cũ,
 
 ## Quy trình đóng góp
 
-1. Yêu cầu mới → viết vào `SPEC.md` (kèm câu hỏi cần chốt), được duyệt rồi mới lập plan ở `docs/plans/active/`.
+1. Việc dài nhiều bước thì có plan ở `docs/plans/active/`; đổi hành vi sản phẩm thì sửa `SPEC.md` trong cùng PR.
 2. Mỗi bước một nhánh; `npm run lint`, `npm test`, `npm run build` sạch; thay đổi giao diện có ảnh 1440×900 hai theme.
 3. Commit message ngắn, tiếng Anh: `feat: ...`, `fix: ...`, `docs: ...`.
 4. Mở PR vào `main`, merge bằng merge commit và **giữ nhánh** (`gh pr merge --merge`, không `--delete-branch`).

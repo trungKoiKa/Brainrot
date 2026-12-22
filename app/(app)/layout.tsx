@@ -4,10 +4,10 @@ import { AppShell } from "@/components/app-shell";
 import { CommandPalette } from "@/components/links/command-palette";
 import { DataStamp } from "@/components/links/data-stamp";
 import { ItemDrawer } from "@/components/links/item-drawer";
-import { SidebarAccount } from "@/components/sidebar-account";
+import { AccountMenu } from "@/components/account-menu";
 import { getProfile } from "@/lib/db/data";
 
-// Layout cho các trang sau đăng nhập (route group "(app)" không đổi URL). Chân sidebar đọc tên của từng người
+// Layout cho các trang sau đăng nhập (route group "(app)" không đổi URL). Menu ở góc đọc tên của từng người
 // → nằm trong Suspense riêng để phần còn lại của khung vẫn prerender được.
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -34,7 +34,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 async function Account() {
   await connection();
   const profile = await getProfile();
-  return <SidebarAccount name={profile.name} />;
+  return <AccountMenu name={profile.name} />;
 }
 
 const now = () => Date.now();

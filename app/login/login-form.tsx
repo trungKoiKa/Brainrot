@@ -6,10 +6,12 @@ import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/password-input";
+import { reach } from "@/lib/reach";
 import { login, type LoginState } from "./actions";
 
 export function LoginForm({ next }: { next: string }) {
-  const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
+  const [state, action, pending] = useActionState<LoginState, FormData>((prev, form) => reach(() => login(prev, form)), {});
 
   return (
     <form action={action}>
@@ -22,7 +24,7 @@ export function LoginForm({ next }: { next: string }) {
         </Field>
         <Field>
           <FieldLabel htmlFor="password">Mật khẩu</FieldLabel>
-          <Input id="password" name="password" type="password" required autoComplete="current-password" />
+          <PasswordInput id="password" name="password" required autoComplete="current-password" />
         </Field>
         {state.error && (
           <Alert variant="destructive">
@@ -30,7 +32,7 @@ export function LoginForm({ next }: { next: string }) {
             <AlertDescription>{state.error}</AlertDescription>
           </Alert>
         )}
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} className="h-13.5">
           {pending ? "Đang kiểm tra…" : "Đăng nhập"}
         </Button>
       </FieldGroup>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOME_PATH, safeNextPath } from "./next-path";
+import { HOME_PATH, logInHref, safeNextPath, signUpHref } from "./next-path";
 
 describe("safeNextPath", () => {
   it("giữ đường dẫn trong app kèm query", () => {
@@ -17,6 +17,11 @@ describe("safeNextPath", () => {
       "/\n/evil.example",
       "/ /evil.example",
       "/%09/evil.example".replace("%09", "\t"),
+      "/.//evil.example",
+      "/..//evil.example",
+      "/a/..//evil.example",
+      "/%2e//evil.example",
+      "/x/%2e%2e//evil.example/today",
       "tasks",
       "",
       null,
@@ -30,5 +35,15 @@ describe("safeNextPath", () => {
   it("/ và /login về trang mặc định", () => {
     expect(safeNextPath("/")).toBe(HOME_PATH);
     expect(safeNextPath("/login?next=/x")).toBe(HOME_PATH);
+  });
+});
+
+describe("link giữa Đăng nhập và Tạo tài khoản", () => {
+  it("giữ trang đang định mở", () => {
+    expect(signUpHref("/goals?level=week")).toBe("/signup?next=%2Fgoals%3Flevel%3Dweek");
+    expect(logInHref("/tasks")).toBe("/login?next=%2Ftasks");
+  });
+  it("không mang theo trang mặc định hoặc địa chỉ lạ", () => {
+    for (const next of [undefined, "", "/today", "//evil.example", ["/a", "/b"]]) expect(signUpHref(next)).toBe("/signup");
   });
 });
