@@ -350,7 +350,7 @@ xoá dữ liệu.
 
 ## 16. v5 (Trung yêu cầu 22/12/2026)
 
-Trung: chưa ưng font, thích font của Vinamilk; nâng web lên hàng đầu so với các trang cùng loại. Plan: `docs/plans/active/v5.md`.
+Trung: chưa ưng font, thích font của Vinamilk; nâng web lên hàng đầu so với các trang cùng loại. Plan: `docs/plans/completed/v5.md`.
 
 - **Font:** font Vinamilk (VNM) là font đặt riêng, không có bản để mua hay dùng. Chọn Mona Sans khép hẹp, đậm nhất: gần chất chữ đó nhất trong các
   font miễn phí có tiếng Việt. Chữ đọc là Be Vietnam Pro.
