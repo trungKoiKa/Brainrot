@@ -5,9 +5,10 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowUpRightIcon, ExternalLinkIcon, PencilIcon, UnlinkIcon } from "lucide-react";
+import { toast } from "sonner";
+import { ArrowUpRightIcon, ExternalLinkIcon, PencilIcon, Trash2Icon, UnlinkIcon } from "lucide-react";
 import { linkTaskAction, setGoalParentAction, updateGoalAction } from "@/app/actions/goals";
-import { completeTask, createTaskAction, reopenTaskAction } from "@/app/actions/tasks";
+import { completeTask, createTaskAction, deleteTaskAction, reopenTaskAction, restoreTaskAction } from "@/app/actions/tasks";
 import { ErrorNotice } from "@/components/error-notice";
 import { EditNoteForm } from "@/components/knowledge/note-forms";
 import { NativeSelect } from "@/components/native-select";
@@ -18,8 +19,10 @@ import { undoToast } from "@/components/undo-toast";
 import { workdayVN } from "@/lib/date";
 import { PARENT_LEVEL, isGoalDone } from "@/lib/goals";
 import type { ItemDetail } from "@/lib/links/item";
+import { closeItem } from "@/lib/links/open";
 import { KIND_LABEL, parseRef, type LinkRow } from "@/lib/links/types";
 import { LEVEL_LABEL } from "@/lib/period";
+import type { Task } from "@/lib/types";
 import { HabitStrip } from "./habit-strip";
 import { DayLogForm, DoneTaskForm, RenameGoalForm } from "./item-forms";
 import { ItemLink } from "./item-link";
@@ -28,6 +31,12 @@ import { LinkPicker } from "./link-picker";
 import { MentionText } from "./mention-text";
 
 type Result = { ok: true } | { ok: false; error: string };
+
+/** Hoàn tác xoá việc. Lúc này ngăn đã đóng nên lỗi báo bằng toast. */
+async function restoreTask({ id, title, project, status, priority, deadline, plannedOn, doneOn, topOn, note, createdTime, goalIds }: Task) {
+  const res = await restoreTaskAction({ id, title, project, status, priority, deadline, plannedOn, doneOn, topOn, note, createdTime, goalIds });
+  if (!res.ok) toast.error(`Chưa hoàn tác được việc “${title}”. ${res.error}`);
+}
 
 export function ItemView({
   detail,
@@ -68,6 +77,15 @@ export function ItemView({
     if (done) run(back, undefined, [ref, false]);
     else run(() => completeTask(id), () => undoToast(`Đã xong “${title}”.`, () => run(back, undefined, [ref, false])), [ref, true]);
   }
+
+  const removeTask = (t: Task) =>
+    start(async () => {
+      setError(null);
+      const res = await deleteTaskAction(t.id);
+      if (!res.ok) return setError(`Chưa xoá được việc này. ${res.error}`);
+      closeItem();
+      undoToast(`Đã xoá “${t.title}”.`, () => void restoreTask(t));
+    });
 
   const setTaskGoal = (taskId: string, goalId: string | null, before: string | null, message: string) =>
     run(
@@ -123,6 +141,12 @@ export function ItemView({
               <ArrowUpRightIcon aria-hidden="true" />
               Mở trang
             </Button>
+            {task && (
+              <Button variant="ghost" size="sm" disabled={pending} className="text-muted-foreground hover:bg-danger-soft hover:text-danger max-md:h-10" onClick={() => removeTask(task)}>
+                <Trash2Icon aria-hidden="true" />
+                Xoá
+              </Button>
+            )}
           </div>
         )}
       </header>

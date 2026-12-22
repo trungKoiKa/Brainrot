@@ -17,8 +17,8 @@ export function TextTabs<T extends string | number>({
   className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className={`flex flex-wrap items-center gap-x-1 text-sm ${className}`}>
-      {!hideLabel && <span className="mr-2 text-ink-3">{label}</span>}
+    <div role="group" aria-label={label} className={`-ml-2 flex flex-wrap items-center gap-x-1 text-sm ${className}`}>
+      {!hideLabel && <span className="mr-2 ml-2 text-ink-3">{label}</span>}
       {options.map((o) => {
         const on = o.value === value;
         return (

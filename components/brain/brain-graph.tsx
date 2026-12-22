@@ -247,6 +247,7 @@ export default function BrainGraph({ data }: { data: GraphData }) {
           ref={graphRef}
           width={width}
           height={height}
+          enableNodeDrag={false} // kéo là xoay cả đồ thị; bộ kéo nút của thư viện còn ném lỗi khi bấm
           graphData={graphData}
           // Canvas trong suốt: nền là của khung bao ngoài (brain-view.tsx)
           backgroundColor="rgba(0,0,0,0)"

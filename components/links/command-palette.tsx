@@ -12,7 +12,7 @@ import { createTaskAction } from "@/app/actions/tasks";
 import { openItem } from "@/lib/links/open";
 import { itemRef } from "@/lib/links/types";
 import { fold } from "@/lib/text";
-import { searchIndex, useItemIndex } from "./item-index";
+import { clearItemIndex, searchIndex, useItemIndex } from "./item-index";
 import { KindIcon } from "./kind-icon";
 
 const PAGES = [
@@ -49,6 +49,7 @@ export function CommandPalette() {
     () => false,
   );
   const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => clearItemIndex, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {

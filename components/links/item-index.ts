@@ -11,6 +11,11 @@ import type { IndexItem } from "@/lib/links/types";
 type Loaded = { stamp: number; items: IndexItem[] };
 let cache: Loaded | null = null;
 
+/** Rời khung app (đăng xuất): bỏ danh sách, để người đăng nhập sau trong cùng tab không thấy tên mục của người trước. */
+export const clearItemIndex = () => {
+  cache = null;
+};
+
 export function useItemIndex(open: boolean): { items: IndexItem[]; loading: boolean; error: string | null } {
   const stamp = useDataStamp();
   const [loaded, setLoaded] = useState<Loaded | null>(cache);
