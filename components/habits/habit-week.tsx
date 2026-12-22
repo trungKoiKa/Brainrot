@@ -1,57 +1,59 @@
 "use client";
 
-import { ChevronRightIcon } from "lucide-react";
 import { Card } from "@/components/card";
 import { ErrorNotice } from "@/components/error-notice";
-import { habitsForMonth, rangeStats } from "@/lib/habits";
+import { weekdayShort } from "@/lib/date";
+import { habitsForMonth, isHabitActive, rangeStats } from "@/lib/habits";
+import { monthOf } from "@/lib/period";
 import type { Habit } from "@/lib/types";
-import { HabitManager } from "./habit-manager";
-import { HabitTable } from "./habit-table";
+import { BEADS, HabitBeads } from "./habit-beads";
+import { ManageHabits } from "./habit-manager";
+import { HabitHead, HabitLine } from "./habit-row";
 import { useHabitDays } from "./use-habit-days";
 
 /**
- * Thói quen của một tuần: bảng 7 ngày tích được + quản lý thu gọn bên dưới (SPEC.md mục 5.3, Trung chốt 19/11/2026).
+ * Thói quen của một tuần: 7 hạt tích được + quản lý thu gọn bên dưới (SPEC.md mục 5.3).
  * `month`: tháng mà thêm / ngừng / đổi thứ tự áp vào (tháng có hôm nay nếu tuần có hôm nay, không thì tháng của thứ Hai).
  */
-export function HabitWeek({
-  title,
-  days,
-  month,
-  today,
-  habits,
-  doneByDay,
-}: {
-  title: string;
-  days: string[];
-  month: string;
-  today: string;
-  habits: Habit[];
-  doneByDay: Record<string, string[]>;
-}) {
+export function HabitWeek({ days, month, today, habits, doneByDay }: { days: string[]; month: string; today: string; habits: Habit[]; doneByDay: Record<string, string[]> }) {
   const { days: done, toggle, error, dismissError } = useHabitDays(doneByDay);
-  const stats = rangeStats(habits, done, days, today);
-  const manager = <HabitManager month={month} habits={habitsForMonth(habits, month)} />;
+  const { rows } = rangeStats(habits, done, days, today);
+  const width = days.length * BEADS.week.pitch;
 
   return (
-    <Card title={title} action={<span className="text-sm text-muted-foreground">{stats.elapsed} ngày đã qua</span>}>
+    <Card title="Thói quen">
       {error && <ErrorNotice message={error} onDismiss={dismissError} />}
-      {stats.rows.length === 0 ? (
-        <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">Chưa có thói quen nào trong tuần này.</p>
-          {manager}
-        </div>
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Chưa có thói quen nào trong tuần này.</p>
       ) : (
         <>
-          <HabitTable stats={stats} today={today} toggle={toggle} />
-          <details className="group mt-4 border-t border-line pt-3">
-            <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-              <ChevronRightIcon aria-hidden="true" className="size-4 transition-transform group-open:rotate-90" />
-              Quản lý thói quen
-            </summary>
-            <div className="mt-3">{manager}</div>
-          </details>
+          <HabitHead width={width}>
+            <div className="grid grid-cols-7 text-center tabular-nums md:max-w-[308px]">
+              {days.map((d) => (
+                <span key={d} className={d === today ? "font-semibold text-primary" : ""}>
+                  {weekdayShort(d)} {Number(d.slice(8))}
+                </span>
+              ))}
+            </div>
+          </HabitHead>
+          <ul>
+            {rows.map((r) => (
+              <HabitLine key={r.habit.id} habit={r.habit} count={r.count} best={r.best} width={width}>
+                <HabitBeads
+                  name={r.habit.name}
+                  days={days}
+                  done={r.done}
+                  today={today}
+                  size="week"
+                  tracked={(d) => isHabitActive(r.habit, monthOf(d))}
+                  onToggle={(d, on) => toggle(d, r.habit, on)}
+                />
+              </HabitLine>
+            ))}
+          </ul>
         </>
       )}
+      <ManageHabits month={month} habits={habitsForMonth(habits, month)} open={rows.length === 0} />
     </Card>
   );
 }

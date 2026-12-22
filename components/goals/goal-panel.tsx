@@ -3,11 +3,9 @@
 import { useState } from "react";
 import { completeTask, reopenTaskAction } from "@/app/actions/tasks";
 import { linkTaskAction, trashGoalAction, updateGoalAction } from "@/app/actions/goals";
-import { Badge } from "@/components/reui/badge";
 import { ErrorNotice } from "@/components/error-notice";
 import { goalCounts, groupGoals, isGoalDone, PRIORITY_SOFT_LIMIT, type Goal } from "@/lib/goals";
 import type { Level } from "@/lib/period";
-import { ProgressRing } from "./progress-ring";
 import { undoToast } from "@/components/undo-toast";
 import { GoalRow } from "./goal-row";
 import { AddGoal, CarryOver } from "./goal-forms";
@@ -16,7 +14,7 @@ import type { Split } from "./goal-split";
 export type LinkedTask = { id: string; title: string; plannedOn: string | null; done: boolean };
 
 /**
- * Khối mục tiêu của một kỳ (SPEC.md mục 5.3): bộ đếm + vòng tròn %, nhóm Ưu tiên / Thường (Badge),
+ * Khối mục tiêu của một kỳ (SPEC.md mục 5.3): bộ đếm, nhóm Ưu tiên / Thường,
  * thêm nhanh, sửa tên tại chỗ, tích, đổi loại, xóa mềm (hoàn tác trong 8 giây),
  * gắn thói quen + ngưỡng % để tự xong (SPEC.md mục 5.3). Cập nhật lạc quan; lỗi thì trả về như trước và báo.
  * `habits`: thói quen có thể gắn (đang theo dõi trong kỳ).
@@ -26,7 +24,6 @@ export function GoalPanel({
   periodKey,
   initial,
   habits,
-  ended,
   linked,
   next: carry,
   openTasks,
@@ -36,16 +33,14 @@ export function GoalPanel({
   periodKey: string;
   initial: Goal[];
   habits: { id: string; name: string }[];
-  /** kỳ đã kết thúc → vòng % mới tô màu theo ngưỡng */
-  ended: boolean;
   /** Việc đã gắn vào từng mục tiêu (SPEC.md mục 5.3) */
   linked: Record<string, LinkedTask[]>;
   /** Có mục tiêu chưa xong → nút chuyển sang kỳ sau; null = không hiện */
   next: { label: string } | null;
   /** Việc chưa xong, chưa gắn mục tiêu nào — chọn được ở "Gắn việc" (SPEC.md mục 5.3) */
   openTasks: { id: string; title: string }[];
-  /** Chia mục tiêu tháng xuống tuần (SPEC.md mục 12.2) */
-  split?: Split;
+  /** Cha ở cấp trên, con ở cấp dưới (SPEC.md mục 13.2) */
+  split: Split;
 }) {
   const [goals, setGoals] = useState(initial);
   // Dữ liệu server mới (sau mỗi Server Action) thay danh sách, không dựng lại cả khối → popover / focus / thông báo còn nguyên
@@ -124,35 +119,17 @@ export function GoalPanel({
   return (
     <div>
       {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
-      <div className="flex items-center gap-4">
-        <ProgressRing pct={counts.progress} size={56} empty={counts.total === 0} neutral={!ended} />
-        <p className="text-sm text-muted-foreground">
-          {counts.total === 0 ? (
-            "Chưa có mục tiêu nào."
-          ) : (
-            <>
-              <span className="font-mono text-lg text-foreground tabular-nums">
-                {counts.completed}/{counts.total}
-              </span>{" "}
-              xong
-              {counts.inProgress > 0 && <> · {counts.inProgress} đang làm</>}
-            </>
-          )}
-        </p>
-      </div>
+      <p className="text-sm text-muted-foreground tabular-nums">
+        {counts.total === 0 ? "Chưa có mục tiêu nào." : `${counts.completed}/${counts.total} xong`}
+      </p>
 
-      <div className="mt-5 space-y-3">
+      <div className="mt-3 space-y-6">
         {groupGoals(goals)
           .filter((grp) => grp.goals.length > 0)
           .map(({ type, goals: list }) => (
-          <section key={type} className="flex flex-col gap-1.5">
-            <h3 className="flex items-center gap-2">
-              <Badge variant={type === "Ưu tiên" ? "primary-light" : "outline"}>{type}</Badge>
-              <span aria-hidden="true" className="text-xs text-muted-foreground tabular-nums">
-                {list.filter((g) => g.title.trim()).length}
-              </span>
-            </h3>
-            <ul className="divide-y divide-line-soft">
+          <section key={type}>
+            <h3 className="mb-1 text-sm font-semibold text-muted-foreground">{type}</h3>
+            <ul>
               {list.map((g) => (
                 <GoalRow
                   key={g.id}
@@ -175,12 +152,12 @@ export function GoalPanel({
       </div>
 
       {counts.total > 0 && goals.every((g) => (linked[g.id] ?? []).length === 0) && (
-        <p className="mt-3 text-xs text-muted-foreground">Gắn việc vào mục tiêu để xếp ngày trong tuần và theo dõi tiến độ.</p>
+        <p className="mt-3 text-sm text-muted-foreground">Gắn việc vào mục tiêu để xếp ngày trong tuần và theo dõi tiến độ.</p>
       )}
 
       {priorityCount > PRIORITY_SOFT_LIMIT && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          Đang có {priorityCount} mục tiêu ưu tiên — nên giữ tối đa {PRIORITY_SOFT_LIMIT} để tập trung.
+        <p className="mt-3 text-sm text-muted-foreground">
+          Đang có {priorityCount} mục tiêu ưu tiên, nên giữ tối đa {PRIORITY_SOFT_LIMIT} để tập trung.
         </p>
       )}
 
@@ -197,7 +174,7 @@ export function GoalPanel({
       <AddGoal
         level={level}
         periodKey={periodKey}
-        parents={split?.kind === "week" ? split.parents : []}
+        up={split.up}
         onAdded={(goal) => {
           setGoals((list) => [...list, goal]);
         }}

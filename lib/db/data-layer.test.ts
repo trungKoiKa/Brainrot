@@ -1,13 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "./client";
 import { deleteUser, getUserEmail, getPasswordHash, setPasswordHash, updateProfile } from "./account";
-import { createIdea, saveDailyLog, setDayHabits } from "./daily-logs";
+import { doneHabits } from "@/lib/habits";
+import { saveDailyLog, setHabitDay } from "./daily-logs";
+import { createIdea } from "./ideas";
 import { carryOverGoals, createGoal, saveReflection, setTaskGoal, trashGoal, updateGoal } from "./goals";
 import { createHabit, deleteHabit, restoreHabit, setHabitEnd } from "./habits";
 import { createProject, deleteProject, renameProject } from "./projects";
 import { createTask, deleteTask, markTaskDone, reopenTask, restoreTask, setTaskPlannedOn, updateTask } from "./tasks";
 import { getProfileRow } from "./account";
-import { listDailyLogsBetween, listRecentDailyLogs } from "./daily-logs";
+import { listAllDailyLogs, listDailyLogsBetween, listRecentDailyLogs } from "./daily-logs";
 import { listGoals, listReflections } from "./goals";
 import { listHabits } from "./habits";
 import { listProjectsWithCounts, listProjectNames } from "./projects";
@@ -213,20 +215,36 @@ describe("cách ly giữa người dùng", () => {
 });
 
 describe("thói quen và Daily Log", () => {
-  it("ghi toàn bộ thói quen trong ngày; đọc ra tên; ngày chỉ có thói quen vẫn có Daily Log", async () => {
+  const idOf = async (name: string, who = ME) => (await listHabits(db, who)).find((h) => h.name === name)!.id;
+
+  it("tích từng thói quen, không đụng thói quen khác; ngày chỉ có thói quen vẫn có Daily Log", async () => {
     await createHabit(db, ME, "Chạy bộ", "2026-10-01", 1);
     await createHabit(db, ME, "Đọc sách", "2026-10-01", 2);
-    await setDayHabits(db, ME, "2026-10-27", ["Đọc sách", "Chạy bộ"]);
+    await setHabitDay(db, ME, "2026-10-27", await idOf("Đọc sách"), true);
+    await setHabitDay(db, ME, "2026-10-27", await idOf("Chạy bộ"), true); // màn khác, không biết "Đọc sách" đã tích
+    await setHabitDay(db, ME, "2026-10-27", await idOf("Chạy bộ"), true); // bấm trùng
     expect((await listRecentDailyLogs(db, ME, 5))[0]).toMatchObject({ date: "2026-10-27", habits: ["Chạy bộ", "Đọc sách"], done: "" });
 
-    await setDayHabits(db, ME, "2026-10-27", ["Đọc sách"]); // ghi đè, không cộng dồn
+    await setHabitDay(db, ME, "2026-10-27", await idOf("Chạy bộ"), false);
     expect((await listRecentDailyLogs(db, ME, 5))[0].habits).toEqual(["Đọc sách"]);
-    await setDayHabits(db, ME, "2026-10-27", []);
+    await setHabitDay(db, ME, "2026-10-27", await idOf("Đọc sách"), false);
     expect((await listRecentDailyLogs(db, ME, 5))[0].habits).toEqual([]);
+    await expect(setHabitDay(db, other, "2026-10-27", await idOf("Đọc sách"), true)).rejects.toThrow(); // của người khác
+    expect((await listAllDailyLogs(db, other)).flatMap((l) => l.habits)).toEqual([]);
+  });
+
+  it("checkbox Tập thể dục cũ: bỏ tích được; tích thói quen khác thì không mất", async () => {
+    await createHabit(db, ME, "Tập thể dục", "2026-10-01", 9);
+    await saveDailyLog(db, ME, "2026-10-26", { done: "cũ", dropped: "", learned: "", exercised: true });
+    const log = async () => (await listDailyLogsBetween(db, ME, "2026-10-26", "2026-10-26"))[0];
+    await setHabitDay(db, ME, "2026-10-26", await idOf("Đọc sách"), true);
+    expect(doneHabits(await log())).toEqual(["Đọc sách", "Tập thể dục"]);
+    await setHabitDay(db, ME, "2026-10-26", await idOf("Tập thể dục"), false);
+    expect(doneHabits(await log())).toEqual(["Đọc sách"]);
   });
 
   it("lưu Daily Log: lần đầu tạo, lần sau cập nhật, không đụng thói quen; đọc theo khoảng ngày", async () => {
-    await setDayHabits(db, ME, "2026-10-28", ["Chạy bộ"]);
+    await setHabitDay(db, ME, "2026-10-28", await idOf("Chạy bộ"), true);
     expect(await saveDailyLog(db, ME, "2026-10-28", { done: "A", dropped: "B", learned: "C", exercised: null })).toBe("updated");
     expect(await saveDailyLog(db, ME, "2026-10-29", { done: "D", dropped: "", learned: "", exercised: null })).toBe("created");
     const logs = await listDailyLogsBetween(db, ME, "2026-10-28", "2026-10-29");
@@ -292,7 +310,7 @@ describe("goals và nhìn lại", () => {
     await createHabit(db, other, "Thiền của bạn", "2027-01-01", 1);
     const mine = (await listHabits(db, ME)).find((h) => h.name === "Thiền")!;
     const theirs = (await listHabits(db, other)).find((h) => h.name === "Thiền của bạn")!;
-    await setDayHabits(db, ME, "2027-01-05", ["Thiền"]);
+    await setHabitDay(db, ME, "2027-01-05", mine.id, true);
     const goalId = await createGoal(db, ME, "month", "2027-01-01", "Thiền đều", "Thường");
     await updateGoal(db, ME, goalId, { habitId: mine.id, threshold: 60 });
 

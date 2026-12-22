@@ -78,9 +78,9 @@ describe("chia mục tiêu tháng xuống tuần (SPEC.md mục 12.2)", () => {
     expect((await goal(ME, w49)).parentId).toBeNull();
   });
 
-  it("chỉ tuần có cha; cha phải là tháng, của đúng người, chưa xoá", async () => {
+  it("cha đúng một cấp trên, của đúng người, chưa xoá", async () => {
     const nov = await createGoal(db, ME, "month", "2026-11-01", "Cha", "Thường");
-    await expect(createGoal(db, ME, "month", "2026-11-01", "Tháng có cha", "Thường", nov)).rejects.toThrow(BAD_PARENT);
+    await expect(createGoal(db, ME, "month", "2026-11-01", "Tháng dưới tháng", "Thường", nov)).rejects.toThrow(BAD_PARENT);
     const w = await createGoal(db, ME, "week", "2026-11-16", "Con", "Thường");
     await expect(setGoalParent(db, ME, w, w)).rejects.toThrow(BAD_PARENT); // tuần không làm cha
     const theirs = await createGoal(db, other, "month", "2026-11-01", "Của bạn", "Thường");
@@ -89,6 +89,33 @@ describe("chia mục tiêu tháng xuống tuần (SPEC.md mục 12.2)", () => {
     await expect(setGoalParent(db, ME, w, nov)).rejects.toThrow(BAD_PARENT);
     const mine = await createGoal(db, ME, "month", "2026-11-01", "Của tôi", "Thường");
     await expect(setGoalParent(db, other, w, mine)).rejects.toThrow(); // người khác không sửa được mục tiêu của tôi
+  });
+
+  it("tháng thuộc quý, quý thuộc năm; sai kỳ hoặc nhảy cấp thì chặn (SPEC.md mục 13.2)", async () => {
+    const y = await createGoal(db, ME, "year", "2026-01-01", "Tốt nghiệp", "Ưu tiên");
+    const y27 = await createGoal(db, ME, "year", "2027-01-01", "Đi làm", "Ưu tiên");
+    const q4 = await createGoal(db, ME, "quarter", "2026-10-01", "Xong đồ án", "Ưu tiên", y);
+    const m12 = await createGoal(db, ME, "month", "2026-12-01", "Bảo vệ", "Ưu tiên", q4);
+    expect((await goal(ME, m12)).parentId).toBe(q4);
+    await expect(setGoalParent(db, ME, q4, y27)).rejects.toThrow(BAD_PARENT); // sai năm
+    await expect(setGoalParent(db, ME, m12, y)).rejects.toThrow(BAD_PARENT); // nhảy cấp
+    await expect(createGoal(db, ME, "month", "2026-09-01", "Sai quý", "Thường", q4)).rejects.toThrow(BAD_PARENT);
+  });
+
+  it("chuyển kỳ ở mọi cấp: giữ cha khi kỳ sau còn trong kỳ của cha, qua năm mới thì bỏ", async () => {
+    const y = await createGoal(db, ME, "year", "2030-01-01", "Năm", "Thường");
+    const q1 = await createGoal(db, ME, "quarter", "2030-01-01", "Quý một", "Thường", y);
+    const jan = await createGoal(db, ME, "month", "2030-01-01", "Tháng một", "Thường", q1);
+    const [feb] = await carryOverGoals(db, ME, "month", "2030-01-01", "2030-02-01", [jan]);
+    expect((await goal(ME, feb)).parentId).toBe(q1);
+    const mar = await createGoal(db, ME, "month", "2030-03-01", "Tháng ba", "Thường", q1);
+    const [apr] = await carryOverGoals(db, ME, "month", "2030-03-01", "2030-04-01", [mar]);
+    expect((await goal(ME, apr)).parentId).toBeNull();
+    const [q2] = await carryOverGoals(db, ME, "quarter", "2030-01-01", "2030-04-01", [q1]);
+    expect((await goal(ME, q2)).parentId).toBe(y);
+    const q4 = await createGoal(db, ME, "quarter", "2030-10-01", "Quý bốn", "Thường", y);
+    const [next] = await carryOverGoals(db, ME, "quarter", "2030-10-01", "2031-01-01", [q4]);
+    expect((await goal(ME, next)).parentId).toBeNull();
   });
 
   it("chuyển sang tuần sau giữ cha nếu tuần sau còn chạm tháng, không thì bỏ", async () => {

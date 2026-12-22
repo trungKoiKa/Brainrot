@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { neighborhood, searchNodes } from "./search";
 import type { GraphNode } from "./types";
 
-const node = (id: string, label: string, kind: GraphNode["kind"] = "note"): GraphNode => ({ id, label, kind });
+const node = (id: string, label: string, kind: GraphNode["kind"] = "note"): GraphNode => ({ id, label, kind, ref: `name:${id}` });
 const NODES = [
   node("p", "Đồ án", "project"),
   node("t1", "Nộp báo cáo đồ án tốt nghiệp", "task"),

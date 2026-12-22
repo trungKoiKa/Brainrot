@@ -145,6 +145,12 @@
 }
 
 @theme inline {
+  /* Ba mức bo (DESIGN.md): 4 ô tích và nhãn, 6 control, 10 lớp nổi */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 10px;
+
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);

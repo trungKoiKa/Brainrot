@@ -7,7 +7,7 @@ import "./globals.css";
 const sans = Manrope({
   variable: "--font-sans-main",
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {

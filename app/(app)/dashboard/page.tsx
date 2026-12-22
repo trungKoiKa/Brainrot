@@ -17,7 +17,7 @@ import { splitLines } from "@/lib/today";
 export default function DashboardPage() {
   return (
     <div>
-      <PageHeader kicker="TỔNG QUAN" title="Dashboard" subtitle="Tôi đang làm tốt không?" />
+      <PageHeader title="Dashboard" subtitle="Tôi đang làm tốt không?" />
       <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
         <DashboardContent />
       </Suspense>
@@ -56,6 +56,7 @@ async function DashboardContent() {
     thesisDeadline: profile.target.date,
     thesisLabel: profile.target.label,
     tasks: tasks.map((t) => ({
+      id: t.id,
       title: t.title,
       plannedOn: t.plannedOn,
       project: t.project,
@@ -86,7 +87,7 @@ async function DashboardContent() {
 
   return (
     <>
-      {motto && <p className="-mt-3 mb-6 text-base text-muted-foreground italic">“{motto}”</p>}
+      {motto && <p className="-mt-5 mb-8 text-sm text-pretty text-muted-foreground">Châm ngôn năm: {motto}</p>}
       <DashboardClient real={real} />
     </>
   );

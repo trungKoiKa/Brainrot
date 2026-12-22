@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowDownIcon, ArrowUpIcon, CircleStopIcon, Trash2Icon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, CircleStopIcon, Trash2Icon } from "lucide-react";
 import { addHabitAction, deleteHabitAction, moveHabitAction, restoreHabitAction, stopHabitAction, type HabitResult } from "@/app/actions/habits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { MAX_HABIT_NAME } from "@/lib/habits";
+import { ItemLink } from "@/components/links/item-link";
+import { itemRef } from "@/lib/links/types";
 import type { Habit } from "@/lib/types";
 import { monthLabel, monthOf, shiftMonth } from "@/lib/period";
 import { undoToast } from "@/components/undo-toast";
@@ -91,13 +93,13 @@ export function HabitManager({ month, habits }: { month: string; habits: Habit[]
           Thêm
         </Button>
       </form>
-      <ul className="divide-y divide-line-soft">
+      <ul>
         {shown.map((h, i) => {
           const ending = h.to !== null && monthOf(h.to) === month;
           return (
-            <li key={h.id} className="flex items-center gap-1 py-2 text-sm">
+            <li key={h.id} className="row-sep flex min-h-10 items-center gap-1 text-sm">
               <span className="min-w-0 flex-1 truncate">
-                {h.name}
+                <ItemLink to={itemRef("habit", h.id)}>{h.name}</ItemLink>
                 {ending && <span className="ml-2 text-xs text-muted-foreground">· ngừng từ {monthLabel(shiftMonth(month, 1))}</span>}
               </span>
               <button
@@ -184,5 +186,20 @@ export function HabitManager({ month, habits }: { month: string; habits: Habit[]
         Thói quen tự sang tháng sau cho tới khi ngừng. Ngừng theo dõi giữ lịch sử; xoá hẳn thì mất cả các ngày đã tích.
       </p>
     </div>
+  );
+}
+
+/** Quản lý thói quen, thu gọn dưới danh sách; chưa có thói quen nào thì mở sẵn. */
+export function ManageHabits({ open, ...props }: { month: string; habits: Habit[]; open: boolean }) {
+  return (
+    <details open={open} className="group mt-3 max-w-xl">
+      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground md:min-h-8 [&::-webkit-details-marker]:hidden">
+        <ChevronRightIcon aria-hidden="true" className="size-4 transition-transform group-open:rotate-90" />
+        Quản lý thói quen
+      </summary>
+      <div className="mt-2">
+        <HabitManager {...props} />
+      </div>
+    </details>
   );
 }

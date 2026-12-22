@@ -5,6 +5,7 @@ import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import { fields, knowledge, knowledgeLinks } from "./schema";
 import type { KnowledgeLevel, NoteInput } from "@/lib/knowledge";
+import { followRename } from "./mentions";
 import type { Knowledge } from "@/lib/types";
 
 // ---------- Lĩnh vực ----------
@@ -45,12 +46,11 @@ export async function createField(db: Db, userId: string, name: string): Promise
 /** Đổi tên: ghi chú gắn lĩnh vực theo id nên tự theo tên mới. */
 export async function renameField(db: Db, userId: string, id: string, name: string): Promise<void> {
   if (await fieldNameTaken(db, userId, name, id)) throw new Error("Đã có lĩnh vực tên này");
-  const res = await db
-    .update(fields)
-    .set({ name })
-    .where(and(eq(fields.id, id), eq(fields.userId, userId)))
-    .returning({ id: fields.id });
-  if (!res.length) throw new Error("Không tìm thấy lĩnh vực");
+  const own = and(eq(fields.id, id), eq(fields.userId, userId));
+  const [old] = await db.select({ name: fields.name }).from(fields).where(own);
+  if (!old) throw new Error("Không tìm thấy lĩnh vực");
+  await db.update(fields).set({ name }).where(own);
+  await followRename(db, userId, old.name, name);
 }
 
 /** Chỉ xoá khi không còn ghi chú nào gắn (như dự án). */
@@ -142,7 +142,9 @@ export async function createNote(db: Db, userId: string, input: NoteInput): Prom
 }
 
 export async function updateNote(db: Db, userId: string, id: string, input: NoteInput): Promise<void> {
-  const res = await db
+  const [old] = await db.select({ title: knowledge.title }).from(knowledge).where(ownNote(userId, id));
+  if (!old) throw new Error("Không tìm thấy ghi chú");
+  await db
     .update(knowledge)
     .set({
       title: input.title,
@@ -152,10 +154,9 @@ export async function updateNote(db: Db, userId: string, id: string, input: Note
       sourceUrl: input.source,
       learnedOn: input.learnedOn,
     })
-    .where(ownNote(userId, id))
-    .returning({ id: knowledge.id });
-  if (!res.length) throw new Error("Không tìm thấy ghi chú");
+    .where(ownNote(userId, id));
   await setRelated(db, userId, id, input.related);
+  await followRename(db, userId, old.title, input.title);
 }
 
 /** Xoá thật (liên kết đi theo nhờ ON DELETE CASCADE). Hoàn tác bằng `restoreNote` với ảnh chụp phía client. */

@@ -42,6 +42,8 @@ export type IndexItem = { ref: ItemRef; kind: RealKind; title: string; hint?: st
 export type LinkRow = IndexItem & {
   /** Đoạn chữ có nhắc tới mục đang xem (mục "Được nhắc trong") */
   snippet?: string;
+  /** Mở trang này thay vì ngăn chi tiết (vd. Nhìn lại của một kỳ, không phải một mục riêng) */
+  href?: string;
 };
 
 export type ItemSection = { title: string; rows: LinkRow[] };

@@ -5,6 +5,7 @@ describe("safeNextPath", () => {
   it("giữ đường dẫn trong app kèm query", () => {
     expect(safeNextPath("/goals?level=week")).toBe("/goals?level=week");
     expect(safeNextPath("/tasks")).toBe("/tasks");
+    expect(safeNextPath("/today?xem=task%3A0b6f1c2e-8a3d-4f5e-9b1a-2c3d4e5f6a7b")).toBe("/today?xem=task%3A0b6f1c2e-8a3d-4f5e-9b1a-2c3d4e5f6a7b");
   });
 
   it("chặn chuyển hướng ra ngoài và giá trị lạ", () => {

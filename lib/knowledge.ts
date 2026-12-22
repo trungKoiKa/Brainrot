@@ -1,4 +1,5 @@
 // Ghi chú kiến thức (SPEC.md mục 5.6). Hàm thuần, không gọi database → test được.
+import { toVNDate } from "./date";
 import { isDay, isId } from "./ids";
 import { MAX_TEXT, type Parsed } from "./quick-capture";
 import { fold } from "./text";
@@ -88,8 +89,8 @@ export function cleanFieldName(raw: unknown): string | { error: string } {
   return name;
 }
 
-/** Ngày xếp ghi chú: Ngày học, không có thì ngày tạo. */
-export const noteDay = (k: Pick<Knowledge, "learnedOn" | "createdTime">) => k.learnedOn ?? k.createdTime.slice(0, 10);
+/** Ngày xếp ghi chú: Ngày học, không có thì ngày tạo (giờ Việt Nam). */
+export const noteDay = (k: Pick<Knowledge, "learnedOn" | "createdTime">) => k.learnedOn ?? toVNDate(k.createdTime);
 
 /** Mới nhất trước (theo Ngày học, rồi lúc tạo). */
 export function sortNotes<T extends Pick<Knowledge, "learnedOn" | "createdTime">>(notes: readonly T[]): T[] {

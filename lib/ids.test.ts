@@ -14,4 +14,8 @@ describe("isId / isDay", () => {
     expect(isDay("2026-1-5")).toBe(false);
     expect(isDay(undefined)).toBe(false);
   });
+  it("ngày phải có thật", () => {
+    for (const d of ["2026-02-30", "2027-02-29", "2026-13-01", "2026-00-10"]) expect(isDay(d)).toBe(false);
+    expect(isDay("2028-02-29")).toBe(true);
+  });
 });

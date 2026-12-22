@@ -1,4 +1,5 @@
 // Kiểm tra dữ liệu form thêm/sửa task (SPEC.md mục 5.2). Hàm thuần, không gọi Notion → test được.
+import { isDay } from "./ids";
 import { MAX_TEXT, type Parsed } from "./quick-capture";
 import type { Priority, TaskStatus } from "./types";
 
@@ -16,16 +17,13 @@ export type TaskInput = {
   plannedOn: string | null;
 };
 
+/** Thêm việc có thể gắn sẵn mục tiêu (SPEC.md mục 13.1). */
+export type NewTask = TaskInput & { goalId?: string | null };
+
 /** goalId: id mục tiêu gắn (null = bỏ gắn); undefined = form không có ô này. */
 export type TaskUpdate = TaskInput & { status: TaskStatus; note: string; goalId?: string | null };
 
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : "");
-
-const isDay = (s: string) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const d = new Date(`${s}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
-};
 
 /** `projects`: các lựa chọn hiện có của select "Dự án" — không cho tạo dự án mới từ web. */
 export function parseTaskInput(form: FormData, projects: readonly string[]): Parsed<TaskInput> {

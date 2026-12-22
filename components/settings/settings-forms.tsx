@@ -33,7 +33,7 @@ export function ProfileForm({ email, name, targetDate, targetLabel }: { email: s
     <form action={action} className="grid gap-x-4 gap-y-5 md:grid-cols-2">
       <label className={`${label} md:col-span-2`}>
         <span className={labelText}>Email đăng nhập</span>
-        <Input value={email ?? "(chưa gắn email)"} readOnly aria-readonly="true" className={`${touch} bg-surface-muted text-muted-foreground dark:bg-surface-muted`} />
+        <Input value={email ?? "(chưa gắn email)"} readOnly aria-readonly="true" className={`${touch} bg-surface-muted text-muted-foreground`} />
       </label>
       <label className={`${label} md:col-span-2`}>
         <span className={labelText}>Tên hiển thị</span>
@@ -139,7 +139,6 @@ function NameListManager({
   noun,
   countNoun,
   emptyText,
-  colored = true,
   createAction,
   renameAction,
   deleteAction,
@@ -150,8 +149,6 @@ function NameListManager({
   /** "việc" / "ghi chú" */
   countNoun: string;
   emptyText: string;
-  /** 4 mục đầu có màu riêng (docs/decisions/0003) */
-  colored?: boolean;
   createAction: (prev: ListState, form: FormData) => Promise<ListState>;
   renameAction: (id: string, name: string) => Promise<ListState>;
   deleteAction: (id: string) => Promise<ListState>;
@@ -171,7 +168,7 @@ function NameListManager({
     <div className="space-y-4">
       <form action={action} className="flex flex-wrap gap-2" key={state.ok ? `ok-${state.message}` : "form"}>
         <Input name="name" aria-label={`Tên ${noun} mới`} placeholder={`Thêm ${noun}…`} maxLength={40} autoComplete="off" className={`${touch} min-w-48 flex-1`} />
-        <Button type="submit" disabled={pending} className={touch}>
+        <Button type="submit" variant="outline" disabled={pending} className={touch}>
           {pending ? "Đang thêm…" : "Thêm"}
         </Button>
       </form>
@@ -179,12 +176,9 @@ function NameListManager({
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{emptyText}</p>
       ) : (
-        <ul className="divide-y divide-line-soft">
-          {items.map((p, i) => (
+        <ul className="divide-y divide-line border-y border-line">
+          {items.map((p) => (
             <li key={p.id} className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 py-2">
-              {colored && (
-                <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: `var(${i < 4 ? `--field-${i + 1}` : "--field-neutral"})` }} />
-              )}
               {editing === p.id ? (
                 <form
                   className="flex min-w-0 flex-1 gap-2"
@@ -239,11 +233,11 @@ function NameListManager({
                     size="sm"
                     disabled={busy || p.count > 0}
                     title={p.count > 0 ? `Còn ${countNoun} trong ${noun} này` : undefined}
-                    aria-label={p.count > 0 ? `Xóa ${noun} ${p.name} (còn ${p.count} ${countNoun} nên chưa xóa được)` : `Xóa ${noun} ${p.name}`}
+                    aria-label={p.count > 0 ? `Xoá ${noun} ${p.name} (còn ${p.count} ${countNoun} nên chưa xoá được)` : `Xoá ${noun} ${p.name}`}
                     onClick={() => run(() => deleteAction(p.id))}
                     className={`${touch} text-danger hover:bg-danger-soft hover:text-danger`}
                   >
-                    Xóa
+                    Xoá
                   </Button>
                 </>
               )}

@@ -1,14 +1,15 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
+import { linkTaskAction } from "@/app/actions/goals";
 import { completeTask, planTaskAction, reopenTaskAction, setTopAction } from "@/app/actions/tasks";
 import type { Task } from "@/lib/types";
 
-type Patch = { id: string; status?: "Xong" | "Chưa làm" | "Đang làm"; plannedOn?: string | null; topOn?: string | null };
+type Patch = { id: string; status?: "Xong" | "Chưa làm" | "Đang làm"; plannedOn?: string | null; topOn?: string | null; goalIds?: string[] };
 
 /**
  * Tích xong + đặt Ngày làm, đổi UI ngay (optimistic). Lỗi → useOptimistic tự quay về dữ liệu server, chỉ cần báo lỗi.
- * Ghi xong, Server Action gọi updateTag → trang tải lại dữ liệu mới.
+ * Ghi xong, Server Action gọi refreshData → trang tải lại dữ liệu mới.
  */
 export function usePlanTasks(initial: Task[]) {
   const [error, setError] = useState<string | null>(null);
@@ -21,6 +22,7 @@ export function usePlanTasks(initial: Task[]) {
             ...(p.status && { status: p.status }),
             ...(p.plannedOn !== undefined && { plannedOn: p.plannedOn }),
             ...(p.topOn !== undefined && { topOn: p.topOn }),
+            ...(p.goalIds && { goalIds: p.goalIds }),
           }
         : t,
     ),
@@ -53,6 +55,9 @@ export function usePlanTasks(initial: Task[]) {
         () => planTaskAction(t.id, day),
         `Chưa đổi Ngày làm của “${t.title}”.`,
       ),
+    /** Nối việc với mục tiêu / bỏ nối (`null`). */
+    link: (t: Task, goalId: string | null) =>
+      run({ id: t.id, goalIds: goalId ? [goalId] : [] }, () => linkTaskAction(t.id, goalId), `Chưa đổi mục tiêu của “${t.title}”.`),
     /** Gắn sao "3 việc" cho ngày `day` (Ngày làm theo luôn) / bỏ sao (`null`). */
     star: (t: Task, day: string | null) =>
       run(

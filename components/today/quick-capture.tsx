@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { ChevronRight, CircleCheck, CircleDashed, Lightbulb, type LucideIcon } from "lucide-react";
-import { Textarea } from "@/components/ui/textarea";
+import { ChevronRight } from "lucide-react";
+import { MentionTextarea } from "@/components/links/mention-textarea";
 import { addIdeaAction, saveDailyLogAction, type CaptureState } from "@/app/actions/capture";
 import type { DailyLog } from "@/lib/types";
 import { Status } from "@/components/form-bits";
@@ -41,7 +41,7 @@ export function IdeaForm() {
 
   return (
     <form action={action} className="space-y-2">
-      {/* Thẻ đã có tiêu đề "Ghi nhanh ý tưởng" → nhãn chỉ cho trình đọc màn hình */}
+      {/* Mục đã có tiêu đề "Ghi nhanh ý tưởng" → nhãn chỉ cho trình đọc màn hình */}
       <label htmlFor="idea" className="sr-only">
         Ý tưởng
       </label>
@@ -109,13 +109,11 @@ function DailyLogForm({ todayLog, open, showExercise, day }: { todayLog: DailyLo
       return next;
     });
 
-  // Mỗi ô một màu nhấn, khớp màu cùng ý nghĩa trên Dashboard (xong = good, chưa xong = warning, học = chart-3)
-  const fields: { key: "done" | "dropped" | "learned"; label: string; tone: string; Icon: LucideIcon; placeholder: string }[] = [
-    { key: "done", label: "Xong", tone: "var(--good)", Icon: CircleCheck, placeholder: "Việc đã xong hôm nay…" },
-    { key: "dropped", label: "Chưa xong", tone: "var(--warning)", Icon: CircleDashed, placeholder: "Việc định làm mà chưa xong, vì sao…" },
-    { key: "learned", label: "Học được", tone: "var(--chart-3)", Icon: Lightbulb, placeholder: "Một điều mới hiểu ra…" },
+  const fields: { key: "done" | "dropped" | "learned"; label: string; placeholder: string }[] = [
+    { key: "done", label: "Xong", placeholder: "Việc đã xong hôm nay…" },
+    { key: "dropped", label: "Chưa xong", placeholder: "Việc định làm mà chưa xong, vì sao…" },
+    { key: "learned", label: "Học được", placeholder: "Một điều mới hiểu ra…" },
   ];
-  const lines = (text: string) => text.split("\n").filter((l) => l.trim()).length;
 
   return (
     <details className="group" open={expanded} onToggle={(e) => setExpanded(e.currentTarget.open)}>
@@ -125,34 +123,27 @@ function DailyLogForm({ todayLog, open, showExercise, day }: { todayLog: DailyLo
         <span className="font-normal text-muted-foreground">{todayLog || savedAt ? "· đã ghi, bấm để sửa" : "· chưa ghi"}</span>
         {savedAt && (
           <span role="status" className="ml-2 font-normal text-good">
-            ✓ Đã lưu
+            Đã lưu
           </span>
         )}
       </summary>
-      <form action={action} className="mt-3 grid gap-x-4 gap-y-5 md:grid-cols-3">
-        {fields.map(({ key, label, tone, Icon, placeholder }) => {
-          const count = lines(values[key]);
-          return (
-            <label key={key} className="flex flex-col gap-2 text-sm" style={{ "--tone": tone } as React.CSSProperties}>
-              <span className="flex items-center gap-2">
-                <span aria-hidden="true" className="grid size-6 place-items-center rounded-md bg-[color-mix(in_srgb,var(--tone)_14%,transparent)] text-[var(--tone)]">
-                  <Icon className="size-3.5" strokeWidth={2.25} />
-                </span>
-                <span className="font-medium">{label}</span>
-                {count > 0 && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{count} dòng</span>}
-              </span>
-              {/* Ô tự cao theo nội dung (field-sizing-content) nên bỏ tay kéo. Vạch màu bên trái + viền / vòng focus theo màu ô */}
-              <Textarea
-                name={key}
-                value={values[key]}
-                onChange={set(key)}
-                placeholder={placeholder}
-                className="min-h-24 resize-none border-l-[3px] border-l-[var(--tone)] bg-[color-mix(in_srgb,var(--tone)_3%,transparent)] px-3 py-2.5 leading-relaxed focus-visible:border-[var(--tone)] focus-visible:ring-[color-mix(in_srgb,var(--tone)_22%,transparent)] dark:bg-[color-mix(in_srgb,var(--tone)_5%,transparent)]"
-              />
+      <form action={action} className="mt-2 mb-4 grid gap-x-5 gap-y-4 @3xl:grid-cols-3">
+        {fields.map(({ key, label, placeholder }) => (
+          <div key={key} className="flex min-w-0 flex-col gap-1.5 text-sm">
+            <label htmlFor={`log-${key}`} className="font-medium">
+              {label}
             </label>
-          );
-        })}
-        <div className="flex flex-wrap items-center gap-4 md:col-span-3">
+            <MentionTextarea
+              id={`log-${key}`}
+              name={key}
+              value={values[key]}
+              onChange={set(key)}
+              placeholder={placeholder}
+              className="min-h-28 resize-none leading-relaxed"
+            />
+          </div>
+        ))}
+        <div className="flex flex-wrap items-center gap-4 @3xl:col-span-3">
           {showExercise && (
             <label className="flex items-center gap-2 text-sm">
               <input type="hidden" name="exerciseField" value="1" />
@@ -170,7 +161,7 @@ function DailyLogForm({ todayLog, open, showExercise, day }: { todayLog: DailyLo
             {pending ? "Đang lưu…" : todayLog ? "Cập nhật" : "Lưu Daily Log"}
           </Button>
         </div>
-        <div className="md:col-span-3">
+        <div className="@3xl:col-span-3">
           {restored && !state.message && <p role="status" className="text-sm text-muted-foreground">Đã khôi phục bản nháp chưa lưu.</p>}
           <Status state={state} />
         </div>

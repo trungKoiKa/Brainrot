@@ -12,11 +12,12 @@ export const metadata: Metadata = { title: "Brain · Brainrot" };
 
 const linkClass = "font-medium text-primary underline-offset-4 hover:underline";
 
-// SPEC.md mục 5.7: bản đồ 3D nối ghi chú với lĩnh vực, việc chưa xong với dự án, và các ghi chú "liên quan tới" nhau.
+// SPEC.md mục 5.7: bản đồ 3D nối việc với mục tiêu và dự án, mục tiêu với nhau và với thói quen, ghi chú với lĩnh vực và
+// với những mục nó nhắc tới.
 export default function BrainPage() {
   return (
     <>
-      <PageHeader kicker="BẢN ĐỒ" title="Brain" subtitle="Ghi chú, lĩnh vực, việc và dự án nối với nhau thế nào." />
+      <PageHeader title="Brain" subtitle="Mọi thứ nối với nhau thế nào. Bấm một mục để mở." />
       <Suspense fallback={<Skeleton className="h-[calc(100dvh-13rem)] min-h-96 rounded-xl" />}>
         <BrainContent />
       </Suspense>
@@ -28,14 +29,14 @@ async function BrainContent() {
   await connection(); // dữ liệu của người đang đăng nhập
   const graph = await getBrainGraph();
   // Chưa có gì để vẽ → không tải three.js, chỉ nói rõ và chỉ chỗ thêm
-  const empty = !graph.nodes.some((n) => n.kind === "note" || n.kind === "task");
+  const empty = !graph.nodes.some((n) => n.kind !== "field" && n.kind !== "project");
 
   return (
     <>
       {empty ? (
         <Card>
           <Empty>
-            Chưa có ghi chú hay việc chưa xong nào để vẽ.{" "}
+            Chưa có ghi chú, mục tiêu hay việc nào để vẽ.{" "}
             <Link href="/knowledge" className={linkClass}>
               Thêm ghi chú ở Knowledge
             </Link>{" "}

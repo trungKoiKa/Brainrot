@@ -75,8 +75,8 @@ for (const [i, name] of projectNames.entries()) {
 // [tiêu đề, dự án, ưu tiên, trạng thái, deadline (lệch ngày), Ngày làm (lệch ngày), xong (lệch ngày), ghi chú]
 const T = (title, project, priority, status, deadline, planned, done, note = "") => ({ title, project, priority, status, deadline, planned, done, note });
 const taskRows = [
-  T("Viết chương 3: thiết kế phần cứng", "Đồ án", "Cao", "Đang làm", 5, 0, null, "Còn phần sơ đồ khối và bảng linh kiện"),
-  T("Đo dòng tiêu thụ ESP32 ở chế độ ngủ", "Đồ án", "Cao", "Chưa làm", 3, 0, null),
+  T("Viết chương 3: thiết kế phần cứng", "Đồ án", "Cao", "Đang làm", 5, 0, null, "Còn phần sơ đồ khối và bảng linh kiện. Theo khung ở [[Cấu trúc chương thiết kế phần cứng]]."),
+  T("Đo dòng tiêu thụ ESP32 ở chế độ ngủ", "Đồ án", "Cao", "Chưa làm", 3, 0, null, "Cách mắc: [[Đo dòng tiêu thụ bằng điện trở shunt]]"),
   T("Gửi bản nháp chương 2 cho thầy", "Đồ án", "Cao", "Chưa làm", -2, -3, null), // quá hạn + trễ lịch
   T("Vẽ lại sơ đồ nguyên lý trên KiCad", "Đồ án", "Vừa", "Chưa làm", 9, 1, null),
   T("Chụp ảnh mạch thật cho báo cáo", "Đồ án", "Thấp", "Chưa làm", 12, null, null),
@@ -146,10 +146,10 @@ for (const [i, [name, rate]] of habitDefs.entries()) {
 
 // ---------- Daily Log (10 ngày gần nhất, chừa vài ngày trống) ----------
 const logs = [
-  [-1, "Xong sửa lỗi MQTT, xem bài giảng attention", "Chưa kịp đo dòng ngủ", "Retained message giúp client mới nhận trạng thái ngay"],
-  [-2, "Gọi về nhà, sửa lỗi kết nối", "Bỏ buổi chạy bộ", "Watchdog nên đặt lâu hơn thời gian kết nối Wi-Fi"],
+  [-1, "Xong sửa lỗi MQTT, xem bài giảng attention", "Chưa kịp đo dòng ngủ", "Retained message giúp client mới nhận trạng thái ngay, xem thêm [[MQTT QoS 0 / 1 / 2]]"],
+  [-2, "Gọi về nhà, sửa lỗi kết nối", "Bỏ buổi chạy bộ", "Watchdog nên đặt lâu hơn thời gian kết nối Wi-Fi (gặp khi làm [[Sửa lỗi mất kết nối MQTT khi Wi-Fi yếu]])"],
   [-3, "Đọc tài liệu Modbus", "Chương 2 chưa gửi được", "Modbus RTU dùng CRC16"],
-  [-4, "Ghi chú mAP", "", "mAP@0.5 khác mAP@0.5:0.95"],
+  [-4, "Ghi chú mAP", "", "mAP@0.5 khác mAP@0.5:0.95\nTập val phải tách theo ngày chụp"],
   [-6, "Đóng tiền điện, viết 2 trang chương 3", "Ngủ muộn", ""],
   [-7, "Lắp xong mạch nguồn", "Chưa đọc paper", "LDO nóng khi dòng > 500 mA"],
   [-9, "Họp với thầy hướng dẫn", "", "Thầy muốn thêm phần so sánh năng lượng"],
@@ -168,12 +168,21 @@ const goal = async (level, start, title, type, extra = {}) => {
   for (const t of extra.tasks ?? []) await sql`insert into goal_tasks (goal_id, task_id) values (${g.id}, ${taskId[t]})`;
   return g.id;
 };
+// Chuỗi năm → quý → tháng → tuần (SPEC.md mục 13.2)
+const quarter = `${today.slice(0, 5)}${String(Math.floor((Number(today.slice(5, 7)) - 1) / 3) * 3 + 1).padStart(2, "0")}-01`;
+const year = `${today.slice(0, 4)}-01-01`;
+const graduate = await goal("year", year, "Tốt nghiệp với một sản phẩm chạy thật", "Ưu tiên");
+const healthy = await goal("year", year, "Khoẻ hơn: ngủ đúng giờ, chạy đều", "Thường");
+const defend = await goal("quarter", quarter, "Nộp đồ án và bảo vệ", "Ưu tiên", { parent: graduate });
+const rhythm = await goal("quarter", quarter, "Giữ nhịp ngủ và vận động", "Thường", { parent: healthy });
+await goal("quarter", quarter, "Nắm chắc phát hiện vật thể", "Thường", { parent: graduate });
 const chapter3 = await goal("month", month, "Hoàn thành chương 3 đồ án", "Ưu tiên", {
+  parent: defend,
   tasks: ["Viết chương 3: thiết kế phần cứng", "Vẽ lại sơ đồ nguyên lý trên KiCad", "Chụp ảnh mạch thật cho báo cáo"],
 });
-await goal("month", month, "Ngủ trước 0h ít nhất 80% số ngày", "Ưu tiên", { habit: "Ngủ trước 0h", threshold: 80 });
+await goal("month", month, "Ngủ trước 0h ít nhất 80% số ngày", "Ưu tiên", { habit: "Ngủ trước 0h", threshold: 80, parent: rhythm });
 await goal("month", month, "Học xong khoá Computer Vision tuần 1–4", "Thường", { tasks: ["Làm bài tập tuần 3 khoá Computer Vision", "Ghi chú lại cách tính mAP"] });
-await goal("month", month, "Chạy bộ đủ 8 buổi", "Thường", { habit: "Tập thể dục", threshold: 60 });
+await goal("month", month, "Chạy bộ đủ 8 buổi", "Thường", { habit: "Tập thể dục", threshold: 60, parent: rhythm });
 // Chia mục tiêu tháng xuống tuần (SPEC.md mục 12.2): tuần này + tuần trước thuộc "Hoàn thành chương 3"
 const inMonth = (mon) => mon.slice(0, 7) === month.slice(0, 7) || addDays(mon, 6).slice(0, 7) === month.slice(0, 7);
 await goal("week", monday, "Gửi chương 2 và đo xong dòng tiêu thụ", "Ưu tiên", {
@@ -198,8 +207,13 @@ await sql`
           ${"Gửi chương 2\nĐo dòng tiêu thụ"})`;
 
 // ---------- ý tưởng ----------
-for (const text of ["Thử dùng deep sleep + wake on GPIO cho node cảm biến", "Làm dashboard nhỏ hiển thị pin còn lại"]) {
-  await sql`insert into ideas (user_id, text) values (${uid}, ${text})`;
+const ideaRows = [
+  ["Làm dashboard nhỏ hiển thị pin còn lại", 6],
+  ["Thử dùng deep sleep + wake on GPIO cho node cảm biến", 2],
+  ["Quay video demo 60 giây cho buổi bảo vệ\nCần: cảnh cắm điện, cảnh mất Wi-Fi rồi tự nối lại, số liệu dòng ngủ", 0],
+];
+for (const [text, ago] of ideaRows) {
+  await sql`insert into ideas (user_id, text, created_at) values (${uid}, ${text}, ${new Date(Date.now() - ago * 86_400_000).toISOString()})`;
 }
 
 // ---------- kiến thức (SPEC.md mục 5.6) ----------
@@ -215,7 +229,7 @@ const noteRows = [
   N("YOLOv8: decoupled head", "Computer Vision", "Hiểu", -1, "Tách nhánh phân loại và nhánh hộp; không dùng anchor nên bớt siêu tham số.", "https://docs.ultralytics.com/models/yolov8/"),
   N("Anchor-free so với anchor-based", "Computer Vision", "Mới học", -2, "Anchor-free dự đoán tâm và kích thước trực tiếp trên từng điểm của feature map.", null, ["YOLOv8: decoupled head"]),
   N("Fine-tune với ít dữ liệu", "Computer Vision", "Mới học", -6, "Đóng băng backbone vài epoch đầu, tăng cường dữ liệu mạnh, theo dõi mAP trên tập val.", null, ["YOLOv8: decoupled head"]),
-  N("ESP32 deep sleep và wake on GPIO", "Embedded / Edge AI", "Áp dụng được", -3, "Deep sleep còn khoảng 10 µA; đánh thức bằng ext0 / ext1 hoặc timer. RTC memory giữ được biến qua các lần ngủ."),
+  N("ESP32 deep sleep và wake on GPIO", "Embedded / Edge AI", "Áp dụng được", -3, "Deep sleep còn khoảng 10 µA; đánh thức bằng ext0 / ext1 hoặc timer. RTC memory giữ được biến qua các lần ngủ. Dùng cho [[Đo dòng tiêu thụ ESP32 ở chế độ ngủ]]."),
   N("MQTT QoS 0 / 1 / 2", "Embedded / Edge AI", "Hiểu", -8, "QoS 1 đủ cho cảm biến: gửi lại tới khi có PUBACK, chấp nhận trùng bản tin.", null, ["ESP32 deep sleep và wake on GPIO"]),
   N("Lượng tử hoá int8 cho mô hình nhỏ", "Embedded / Edge AI", "Mới học", -12, "Post-training quantization cần tập calibration đại diện; kiểm lại độ chính xác sau khi chuyển.", null, ["Fine-tune với ít dữ liệu"]),
   N("Vòng lặp tool-use của agent", "AI Agent", "Hiểu", -4, "Mô hình chọn công cụ, chương trình chạy công cụ, kết quả quay lại làm ngữ cảnh cho lượt sau."),
@@ -238,4 +252,4 @@ for (const n of noteRows) {
   }
 }
 
-console.log(`Đã ghi dữ liệu demo cho ${DEMO_EMAIL}: ${taskRows.length} việc, ${projectNames.length} dự án, ${habitDefs.length} thói quen, ${logs.length} Daily Log, 7 mục tiêu, ${noteRows.length} ghi chú kiến thức.`);
+console.log(`Đã ghi dữ liệu demo cho ${DEMO_EMAIL}: ${taskRows.length} việc, ${projectNames.length} dự án, ${habitDefs.length} thói quen, ${logs.length} Daily Log, 12 mục tiêu, ${noteRows.length} ghi chú kiến thức.`);

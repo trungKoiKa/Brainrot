@@ -16,8 +16,7 @@ export default function AppError({ error, retry }: { error: unknown; retry: () =
 
   return (
     <div className="mx-auto max-w-xl pt-6">
-      <p className="font-mono text-xs text-muted-foreground">LỖI · ĐỌC DỮ LIỆU</p>
-      <h1 ref={heading} tabIndex={-1} className="mt-1 mb-6 text-3xl font-semibold tracking-tight outline-none">
+      <h1 ref={heading} tabIndex={-1} className="mb-6 text-[1.75rem] leading-9 font-bold tracking-tight outline-none">
         Không lấy được dữ liệu
       </h1>
       <Alert variant="destructive">

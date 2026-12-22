@@ -1,121 +1,34 @@
-// Các thẻ của Today (SPEC.md mục 5.1): kế hoạch hôm nay, sắp đến hạn, kiến thức mới, khung chờ khi tải.
+// Các mục phụ của Today (SPEC.md mục 5.1): sắp đến hạn, kiến thức mới, khung chờ khi tải.
 
 import Link from "next/link";
-import { CheckIcon } from "lucide-react";
 import { Card, Empty } from "@/components/card";
+import { ItemLink } from "@/components/links/item-link";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TodayPlan } from "@/components/tasks/today-plan";
 import { formatDay } from "@/lib/date";
-import { isGoalDone, type Goal } from "@/lib/goals";
-import type { Knowledge, Task } from "@/lib/types";
-import { type DeadlineItem } from "@/lib/today";
 import { noteDay } from "@/lib/knowledge";
-import { colorVarByOrder } from "@/lib/topic-colors";
-import { Pill } from "@/components/pill";
+import { itemRef } from "@/lib/links/types";
+import { deadlineLabel, type DeadlineItem } from "@/lib/today";
+import type { Knowledge } from "@/lib/types";
 
-/** "3 việc hôm nay" + "Hôm nay làm" (SPEC.md mục 12.1, 5.1) + mục tiêu tuần Ưu tiên ở cuối "Hôm nay làm". */
-export function TodayPlanCard({ today, tasks, projects, weekGoals }: { today: string; tasks: Task[]; projects: string[]; weekGoals: Goal[] }) {
-  return (
-    <TodayPlan
-      today={today}
-      tasks={tasks}
-      projects={projects}
-      footer={
-        weekGoals.length > 0 && (
-          <div className="border-t border-line-soft px-4 py-3">
-            <p className="mb-2 flex items-baseline justify-between text-xs text-muted-foreground">
-              <span className="font-mono uppercase">Mục tiêu tuần</span>
-              <Link href="/goals?level=week" className="hover:text-foreground">
-                Mở
-              </Link>
-            </p>
-            <ul className="flex flex-col gap-1 text-sm">
-              {weekGoals.map((g) => (
-                <li key={g.id} className={`flex items-start gap-2 ${isGoalDone(g) ? "text-muted-foreground line-through" : ""}`}>
-                  {isGoalDone(g) ? (
-                    <CheckIcon aria-label="Đã xong" className="mt-[3px] size-3.5 shrink-0 text-good" />
-                  ) : (
-                    <span aria-hidden="true" className="mx-1 mt-[7px] size-1.5 shrink-0 bg-muted-foreground" />
-                  )}
-                  <span>{g.title}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )
-      }
-    />
-  );
-}
+const more = "text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline";
 
 export function DeadlinesCard({ items }: { items: DeadlineItem[] }) {
   return (
-    <Card title="Hạn · 14 ngày" flush>
+    <Card title="Hạn trong 14 ngày">
       {items.length === 0 ? (
-        <div className="p-4">
-          <Empty>Không còn hạn nào khác trong 14 ngày tới.</Empty>
-        </div>
+        <Empty>Không còn hạn nào khác trong 14 ngày tới.</Empty>
       ) : (
         <ul>
-          {items.map((t) => {
-            const tone = t.daysLeft < 0 ? "text-danger" : t.daysLeft <= 1 ? "text-warning" : "text-muted-foreground";
-            return (
-              <li key={t.id} className="row-sep flex items-baseline gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-surface-muted">
-                <span className={`w-12 shrink-0 font-mono text-xs ${tone}`} aria-label={t.daysLeft < 0 ? `quá hạn ${-t.daysLeft} ngày` : `còn ${t.daysLeft} ngày`}>
-                  {tLabel(t.daysLeft)}
-                </span>
-                <span className={`min-w-0 flex-1 truncate ${t.daysLeft < 0 ? "text-danger" : ""}`} title={t.title}>
-                  {t.title || "(Chưa đặt tên)"}
-                </span>
-                <span className="font-mono text-xs text-muted-foreground">{formatDay(t.deadline, true)}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
-/** "Kiến thức mới": 5 ghi chú mới nhất (SPEC.md mục 5.6). Bấm tên mở Knowledge. */
-export function LatestNotesCard({ notes, fields }: { notes: Knowledge[]; fields: string[] }) {
-  return (
-    <Card
-      title="Kiến thức mới"
-      flush
-      action={
-        <Link href="/knowledge" className="text-xs text-muted-foreground hover:text-foreground">
-          Mở
-        </Link>
-      }
-    >
-      {notes.length === 0 ? (
-        <div className="p-4">
-          <Empty>
-            Chưa có ghi chú nào.{" "}
-            <Link href="/knowledge" className="font-medium text-primary underline-offset-4 hover:underline">
-              Ghi điều vừa học ở Knowledge
-            </Link>
-          </Empty>
-        </div>
-      ) : (
-        <ul>
-          {notes.map((n) => (
-            <li key={n.id} className="row-sep flex flex-col gap-1 px-4 py-2.5 text-sm transition-colors hover:bg-surface-muted">
-              <span className="flex items-baseline gap-3">
-                <Link href="/knowledge" className="min-w-0 flex-1 truncate underline-offset-4 hover:underline" title={n.title}>
-                  {n.title}
-                </Link>
-                <span className="font-mono text-xs text-muted-foreground">{formatDay(noteDay(n), true)}</span>
+          {items.map((t) => (
+            <li key={t.id} className="row-sep flex min-h-10 items-baseline gap-4 py-2 text-sm">
+              <ItemLink to={itemRef("task", t.id)} title={t.title} className="min-w-0 flex-1 truncate">
+                {t.title || "(Chưa đặt tên)"}
+              </ItemLink>
+              <span className={`shrink-0 tabular-nums ${t.daysLeft < 0 ? "font-medium text-danger" : t.daysLeft <= 1 ? "font-medium text-warning" : "text-ink-3"}`}>
+                {deadlineLabel(t.daysLeft)}
               </span>
-              {n.field && (
-                <span>
-                  <Pill color={`var(${colorVarByOrder(n.field, fields)})`} dot>
-                    {n.field}
-                  </Pill>
-                </span>
-              )}
+              <span className="w-11 shrink-0 text-right text-ink-3 tabular-nums">{formatDay(t.deadline, true)}</span>
             </li>
           ))}
         </ul>
@@ -124,26 +37,69 @@ export function LatestNotesCard({ notes, fields }: { notes: Knowledge[]; fields:
   );
 }
 
+/** "Kiến thức mới": 5 ghi chú mới nhất (SPEC.md mục 5.6). */
+export function LatestNotesCard({ notes }: { notes: Knowledge[] }) {
+  return (
+    <Card
+      title="Kiến thức mới"
+      action={
+        notes.length > 0 && (
+          <Link href="/knowledge" className={more}>
+            Mở Knowledge
+          </Link>
+        )
+      }
+    >
+      {notes.length === 0 ? (
+        <Empty>
+          Chưa có ghi chú nào.{" "}
+          <Link href="/knowledge" className="font-medium text-primary underline-offset-4 hover:underline">
+            Ghi điều vừa học ở Knowledge
+          </Link>
+        </Empty>
+      ) : (
+        <ul>
+          {notes.map((n) => (
+            <li key={n.id} className="row-sep flex min-h-10 items-baseline gap-4 py-2 text-sm">
+              <ItemLink to={itemRef("note", n.id)} title={n.title} className="min-w-0 flex-1 truncate">
+                {n.title}
+              </ItemLink>
+              {n.field && (
+                <ItemLink to={itemRef("field", n.field)} className="shrink-0 text-ink-3">
+                  {n.field}
+                </ItemLink>
+              )}
+              <span className="w-11 shrink-0 text-right text-ink-3 tabular-nums">{formatDay(noteDay(n), true)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** Cùng bố cục với trang thật để không giật khi dữ liệu tới. */
 export function TodaySkeleton() {
-  // Cùng bố cục với trang thật (rà soát: Skeleton đúng bố cục, không pulse tự viết)
   return (
     <>
-      <PageHeader kicker="NHẬT KÝ" title="Hôm nay" subtitle="Đang tải…" />
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-24 rounded-xl" />
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Skeleton className="h-96 rounded-xl" />
-        <div className="flex flex-col gap-6">
-          <Skeleton className="h-40 rounded-xl" />
-          <Skeleton className="h-64 rounded-xl" />
+      <PageHeader title="Hôm nay" subtitle="Đang tải…" />
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_92px_minmax(0,300px)]">
+        <div className="flex flex-col gap-3 pt-10">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-9" />
+          ))}
         </div>
+        <span className="hidden xl:block" />
+        <div className="hidden flex-col gap-6 pt-10 xl:flex">
+          {[0, 1].map((i) => (
+            <Skeleton key={i} className="h-12" />
+          ))}
+        </div>
+      </div>
+      <div className="mt-10 grid gap-10 lg:grid-cols-2">
+        <Skeleton className="h-44" />
+        <Skeleton className="h-44" />
       </div>
     </>
   );
 }
-
-/** Nhãn mono đếm ngày tới hạn: T-03 (còn 3 ngày), T-00 (hôm nay), T+2 (quá 2 ngày). */
-const tLabel = (d: number) => (d < 0 ? `T+${-d}` : `T-${String(d).padStart(2, "0")}`);

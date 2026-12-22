@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_FIELD, cleanFieldName, cleanSourceUrl, filterNotes, parseNote, sortNotes } from "./knowledge";
+import { NO_FIELD, cleanFieldName, cleanSourceUrl, filterNotes, noteDay, parseNote, sortNotes } from "./knowledge";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -53,6 +53,11 @@ describe("sortNotes / filterNotes", () => {
     { title: "MQTT QoS", summary: "giữ kết nối khi mất Wi-Fi", field: null, level: "Mới học", learnedOn: null, createdTime: "2026-11-05T02:00:00Z" },
     { title: "Chế độ ngủ ESP32", summary: "", field: "Nhúng", level: "Áp dụng được", learnedOn: "2026-11-03", createdTime: "2026-10-20T02:00:00Z" },
   ];
+
+  it("ghi chú không có Ngày học xếp theo ngày tạo ở Việt Nam (0:00–6:59 không lùi về hôm trước)", () => {
+    expect(noteDay({ learnedOn: null, createdTime: "2026-12-21T17:30:00.000Z" })).toBe("2026-12-22");
+    expect(noteDay({ learnedOn: "2026-12-01", createdTime: "2026-12-21T17:30:00.000Z" })).toBe("2026-12-01");
+  });
 
   it("mới nhất trước: theo Ngày học, không có thì ngày tạo", () => {
     expect(sortNotes(notes).map((n) => n.title)).toEqual(["MQTT QoS", "Chế độ ngủ ESP32", "Đọc paper YOLO"]);

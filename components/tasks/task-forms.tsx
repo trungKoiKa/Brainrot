@@ -7,7 +7,7 @@ import { EDITABLE_STATUSES, PRIORITIES } from "@/lib/task-form";
 import { Status, fieldClass } from "@/components/form-bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { MentionTextarea } from "@/components/links/mention-textarea";
 import { DeadlineField } from "@/components/deadline-field";
 import { NativeSelect } from "@/components/native-select";
 
@@ -42,8 +42,12 @@ export function NewTaskForm({ projects, defaultProject = "" }: { projects: strin
   }, [state]);
   const shown = state.ok && state.at === hiddenAt ? {} : state;
 
+  // Một dòng cho gọn; bấm vào hoặc đã chọn gì thì hiện đủ các ô (SPEC.md mục 5.2)
+  const [used, setUsed] = useState(false);
+  const expanded = used || values.title !== "";
+
   return (
-    <form action={action} className="space-y-2">
+    <form action={action} className="space-y-2" onFocus={() => setUsed(true)}>
       <div className="flex flex-wrap gap-2">
         <Input
           ref={titleRef}
@@ -53,13 +57,15 @@ export function NewTaskForm({ projects, defaultProject = "" }: { projects: strin
           onChange={(e) => set("title")(e.target.value)}
           placeholder="Thêm việc mới…"
           autoComplete="off"
-          className="min-w-56 flex-1"
+          className="min-w-56 flex-1 max-md:h-10"
         />
-        <NativeSelect name="project" label="Dự án" value={values.project} options={projects} empty="Dự án" onChange={set("project")} />
-        <NativeSelect name="priority" label="Ưu tiên" value={values.priority} options={PRIORITIES} empty="Ưu tiên" onChange={set("priority")} />
-        <DeadlineField value={values.deadline} onChange={set("deadline")} triggerClass={compactField} />
-        <DeadlineField name="plannedOn" label="Ngày làm" value={values.plannedOn} onChange={set("plannedOn")} triggerClass={compactField} />
-        <Button type="submit" disabled={pending || !values.title.trim()}>
+        <div className={expanded ? "contents" : "hidden"}>
+          <NativeSelect name="project" label="Dự án" value={values.project} options={projects} empty="Dự án" onChange={set("project")} />
+          <NativeSelect name="priority" label="Ưu tiên" value={values.priority} options={PRIORITIES} empty="Ưu tiên" onChange={set("priority")} />
+          <DeadlineField value={values.deadline} onChange={set("deadline")} triggerClass={compactField} />
+          <DeadlineField name="plannedOn" label="Ngày làm" value={values.plannedOn} onChange={set("plannedOn")} triggerClass={compactField} />
+        </div>
+        <Button type="submit" variant={values.title.trim() ? "default" : "outline"} disabled={pending || !values.title.trim()} className="max-md:h-10">
           {pending ? "Đang thêm…" : "Thêm"}
         </Button>
       </div>
@@ -68,8 +74,8 @@ export function NewTaskForm({ projects, defaultProject = "" }: { projects: strin
   );
 }
 
-/** Mục tiêu chọn được khi sửa task (SPEC.md mục 5.2); `open` = mục tiêu Tháng/Tuần hiện tại chưa xong. */
-export type GoalOption = { id: string; label: string; open: boolean };
+/** Mục tiêu chọn được khi sửa task (SPEC.md mục 5.2); `open: false` = chỉ hiện khi việc đang nối với nó. */
+export type GoalOption = { id: string; label: string; open?: boolean };
 
 /** Form sửa mở tại chỗ thay cho dòng task (bấm ✎). Lưu thành công → đóng. `goals` null = chưa kết nối Goals (ẩn ô Mục tiêu). */
 export function EditTaskForm({
@@ -95,7 +101,7 @@ export function EditTaskForm({
     goal: task.goalIds[0] ?? "",
   });
   // Chỉ mục tiêu đang mở + mục tiêu task đang gắn (để mở form không làm mất liên kết cũ)
-  const goalOptions = goals?.filter((g) => g.open || task.goalIds.includes(g.id)) ?? [];
+  const goalOptions = goals?.filter((g) => g.open !== false || task.goalIds.includes(g.id)) ?? [];
   const [state, action, pending] = useActionState(async (prev: TaskFormState, form: FormData) => {
     const next = await updateTaskAction(prev, form);
     if (next.ok) onClose();
@@ -108,7 +114,7 @@ export function EditTaskForm({
     <div>
       <form
         action={action}
-        className="flex flex-col gap-2 border-l-2 border-primary pl-3"
+        className="flex flex-col gap-3"
         onKeyDown={(e) => {
           // Esc đóng lịch / popover bên trong thì không đóng cả form (sự kiện bàn phím nổi lên qua portal)
           if (e.key !== "Escape" || e.defaultPrevented || (e.target as HTMLElement).closest("[data-slot=popover-content]")) return;
@@ -143,7 +149,7 @@ export function EditTaskForm({
             />
           )}
         </div>
-        <Textarea
+        <MentionTextarea
           name="note"
           aria-label="Ghi chú"
           rows={2}
