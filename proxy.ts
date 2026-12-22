@@ -10,7 +10,7 @@ export async function proxy(request: NextRequest) {
   // Trang ai cũng xem được
   if (pathname === "/privacy") return NextResponse.next();
 
-  if (pathname === "/" || pathname === "/login" || pathname === "/signup") {
+  if (pathname === "/" || pathname === "/login" || pathname === "/signup" || pathname === "/forgot") {
     return loggedIn ? NextResponse.redirect(new URL("/today", request.url)) : NextResponse.next();
   }
 

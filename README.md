@@ -41,7 +41,7 @@ _Ảnh chụp tài khoản demo (`npm run demo:seed`), 1440×900._
 | **Thói quen** | Tôi có đều không? | Tích theo tuần và tháng; quý và năm là số ngày đã làm mỗi tháng |
 | **Mục tiêu** | Tôi đang hướng tới đâu? | Tuần → Tháng → Quý → Năm, mỗi mục tiêu kèm việc và mục tiêu nhỏ hơn; tự xong theo việc hoặc thói quen |
 | **Ghi chép** | Đã qua thế nào, học được gì? | Nhật ký, ghi chú, ý tưởng |
-| **Cài đặt** | | Tên, đếm ngược, dự án, lĩnh vực, nhắc mỗi ngày, cài lên máy, tải dữ liệu, mật khẩu, xoá tài khoản |
+| **Cài đặt** | | Tên, đếm ngược, dự án, lĩnh vực, nhắc mỗi ngày, cài lên máy, tải dữ liệu, mật khẩu và mã lấy lại, xoá tài khoản |
 
 **Mô hình nghiệp vụ:** một chuỗi **Mục tiêu → Việc → Ngày**. Việc xếp vào ngày bằng "Làm ngày nào" (khác "Hạn" là ngày phải xong).
 
@@ -188,7 +188,7 @@ docs/              Hướng dẫn, quyết định kỹ thuật, plan, SPEC cũ,
 | Hiện tượng | Nguyên nhân thường gặp |
 |---|---|
 | Trang "Không lấy được dữ liệu" | Không đọc được database: sai `DATABASE_URL`, mất mạng, hoặc Neon đang khởi động lại sau khi ngủ |
-| Đăng nhập báo sai email hoặc mật khẩu | Chưa tạo tài khoản → `/signup`; quên mật khẩu → `npm run user:password -- <email>` đặt lại |
+| Đăng nhập báo sai email hoặc mật khẩu | Chưa tạo tài khoản → `/signup`; quên mật khẩu → `/forgot` với mã đã lưu; mất mã thì `npm run user:password -- <email>` đặt lại |
 | Đăng nhập bị khoá tạm | Sai mật khẩu 5 lần trong 15 phút → đợi 15 phút |
 | Lỗi thiếu bảng / cột | Chưa chạy `npm run db:migrate` cho database đó |
 | `user:password` báo lỗi cú pháp khi import `.ts` | Node cũ hơn 22.18 → nâng Node |

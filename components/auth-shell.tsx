@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { DayLeaf } from "@/components/day-leaf";
+import { ForgetSaved } from "@/components/offline";
 
 /** Khung chung của Đăng nhập và Đăng ký: gáy lịch, tờ lịch hôm nay bên trái, form bên phải. */
-export function AuthShell({ title, lead, children, other }: { title: string; /** Một câu nói app làm gì, cho người chưa biết */ lead?: string; children: ReactNode; other: ReactNode }) {
+export function AuthShell({ title, lead, children, other }: { title: string; /** Một câu nói app làm gì, cho người chưa biết */ lead?: string; children: ReactNode; other?: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
+      <ForgetSaved />
       <header className="bg-band text-on-band">
         <div className="mx-auto flex h-[3.125rem] max-w-[79rem] items-center px-4 md:h-15 md:px-8">
           <Link href="/" className="display text-[1.4375rem] md:pt-1 md:text-[1.625rem]">
@@ -19,7 +21,7 @@ export function AuthShell({ title, lead, children, other }: { title: string; /**
           <h1 className="display text-[2.375rem] md:text-[3.25rem]">{title}</h1>
           {lead && <p className="mt-2 text-pretty">{lead}</p>}
           <div className="mt-6">{children}</div>
-          <p className="mt-5">{other}</p>
+          {other && <p className="mt-5">{other}</p>}
         </div>
       </main>
     </div>

@@ -8,6 +8,7 @@ import {
   deleteAccountAction,
   deleteProjectAction,
   renameProjectAction,
+  showRecoveryCodeAction,
   updateCountdownAction,
   updateProfileAction,
   type AccountState,
@@ -19,6 +20,7 @@ import { fieldClass, Status } from "@/components/form-bits";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { PasswordInput } from "@/components/password-input";
+import { RecoveryCode } from "@/components/recovery-code";
 import { TextTabs } from "@/components/text-tabs";
 import { Input } from "@/components/ui/input";
 import { undoToast } from "@/components/undo-toast";
@@ -184,6 +186,28 @@ export function PasswordForm() {
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending || short || mismatch}>
           {pending ? "Đang đổi…" : "Đổi mật khẩu"}
+        </Button>
+        <Status state={state} />
+      </div>
+      {state.code && <RecoveryCode code={state.code} />}
+    </form>
+  );
+}
+
+/** Xem lại mã lấy lại mật khẩu, sau khi nhập mật khẩu. */
+export function RecoveryForm() {
+  const [state, action, pending] = useActionState<AccountState, FormData>((prev, form) => reach(() => showRecoveryCodeAction(prev, form)), {});
+  if (state.code) return <RecoveryCode code={state.code} />;
+  return (
+    <form action={action} className="max-w-sm space-y-4">
+      <p>Quên mật khẩu thì mã này mở lại được tài khoản. Nhập mật khẩu để xem.</p>
+      <label className={label}>
+        <span className={labelText}>Mật khẩu</span>
+        <PasswordInput name="password" required autoComplete="current-password" />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending}>
+          {pending ? "Đang kiểm tra…" : "Xem mã"}
         </Button>
         <Status state={state} />
       </div>

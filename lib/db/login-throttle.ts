@@ -52,9 +52,11 @@ export const MAX_SIGN_UPS_PER_DAY = 300;
 /** Số lần đăng nhập sai của một mạng trong 15 phút, dù thử bao nhiêu email */
 export const MAX_FAILURES_PER_NETWORK = 30;
 
-const networkKey = (what: string) => (ip: string, secret: string) => `${what}:${createHmac("sha256", secret).update(ip).digest("base64url").slice(0, 32)}`;
-export const signUpKey = networkKey("signup");
-export const loginKey = networkKey("login");
+const keyOf = (what: string) => (who: string, secret: string) => `${what}:${createHmac("sha256", secret).update(who).digest("base64url").slice(0, 32)}`;
+export const signUpKey = keyOf("signup");
+export const loginKey = keyOf("login");
+/** Theo email, tách khỏi lượt đăng nhập: gõ sai mật khẩu 5 lần xong vẫn lấy lại được mật khẩu */
+export const recoverKey = keyOf("recover");
 
 /** Địa chỉ mạng của người gửi, do Vercel điền. */
 export const clientIp = (h: Headers) => h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "";

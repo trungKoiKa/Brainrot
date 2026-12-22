@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { logoutAction } from "@/app/actions/account";
 import { PageHeader } from "@/components/page-header";
 import { ExportRow, InstallRow, ReminderRow } from "@/components/settings/device-rows";
-import { CountdownForm, DeleteAccountForm, FieldManager, PasswordForm, ProfileForm, ProjectManager, SettingRow, ThemeChoice } from "@/components/settings/settings-forms";
+import { CountdownForm, DeleteAccountForm, FieldManager, PasswordForm, ProfileForm, ProjectManager, RecoveryForm, SettingRow, ThemeChoice } from "@/components/settings/settings-forms";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDay } from "@/lib/date";
 import { getFieldsWithCounts, getProfile, getProjectsWithCounts } from "@/lib/db/data";
@@ -59,6 +59,9 @@ async function SettingsContent() {
         <ExportRow />
         <SettingRow title="Đổi mật khẩu">
           <PasswordForm />
+        </SettingRow>
+        <SettingRow title="Mã lấy lại mật khẩu">
+          <RecoveryForm />
         </SettingRow>
         <SettingRow title="Xoá tài khoản">
           <DeleteAccountForm />

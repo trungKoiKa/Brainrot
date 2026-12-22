@@ -9,10 +9,12 @@ import { deleteUser, getPasswordHash, getProfileRow, getUserEmail, setPasswordHa
 import { MAX_PROJECT_NAME, createProject, deleteProject, renameProject } from "@/lib/db/projects";
 import { isDay, isId } from "@/lib/ids";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { recoveryCode } from "@/lib/recovery";
 import { SESSION_EXPIRED, isSignedIn, startSession } from "@/lib/session";
 import { passwordProblem } from "@/lib/sign-up";
 
-export type AccountState = { ok?: boolean; message?: string };
+/** `code`: mã lấy lại mật khẩu, chỉ trả về ngay sau khi người dùng nhập đúng mật khẩu */
+export type AccountState = { ok?: boolean; message?: string; code?: string };
 
 const MAX_NAME = 60;
 const MAX_LABEL = 40;
@@ -76,7 +78,8 @@ export async function changePasswordAction(_prev: AccountState, form: FormData):
   const confirm = String(form.get("confirm") ?? "");
   if (next !== confirm) return { ok: false, message: "Hai lần nhập mật khẩu mới không khớp." };
   if (next === current) return { ok: false, message: "Mật khẩu mới phải khác mật khẩu hiện tại." };
-  return write(
+  let code: string | undefined;
+  const result = await write(
     "changePassword",
     async (db, userId) => {
       const problem = passwordProblem(next, (await getUserEmail(db, userId)) ?? "");
@@ -88,9 +91,30 @@ export async function changePasswordAction(_prev: AccountState, form: FormData):
       const hash = await hashPassword(next);
       await setPasswordHash(db, userId, hash);
       await startSession(userId, hash); // trước refreshData() của runWrite: trang vẽ lại phải thấy cookie mới
+      code = recoveryCode(userId, hash);
     },
-    "Đã đổi mật khẩu. Các máy khác đã bị đăng xuất.",
+    "Đã đổi mật khẩu. Các máy khác đã bị đăng xuất. Lưu lại mã mới này, mã cũ không dùng được nữa.",
   );
+  return result.ok ? { ...result, code } : result;
+}
+
+/** Xem mã lấy lại mật khẩu: phải nhập lại mật khẩu, nên người mượn máy đang mở sẵn không lấy được. */
+export async function showRecoveryCodeAction(_prev: AccountState, form: FormData): Promise<AccountState> {
+  if (!(await isSignedIn())) return EXPIRED;
+  let code: string | undefined;
+  const result = await write(
+    "showRecoveryCode",
+    async (db, userId) => {
+      const hash = await getPasswordHash(db, userId);
+      if (!hash || !(await verifyPassword(String(form.get("password") ?? ""), hash))) {
+        await slowDown();
+        throw new UserError("Mật khẩu không đúng.");
+      }
+      code = recoveryCode(userId, hash);
+    },
+    "",
+  );
+  return result.ok ? { ok: true, code } : result;
 }
 
 // ---------- Dự án (SPEC.md mục 4B) ----------

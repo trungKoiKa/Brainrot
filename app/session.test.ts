@@ -9,6 +9,7 @@ vi.mock("server-only", () => ({}));
 type Jar = Map<string, string>;
 const now = vi.hoisted(() => ({ db: null as unknown, jar: new Map<string, string>(), down: false }));
 vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-real-ip": "203.0.113.7" }),
   cookies: async () => ({
     get: (name: string) => (now.jar.has(name) ? { name, value: now.jar.get(name) } : undefined),
     set: (name: string, value: string) => void now.jar.set(name, value),
@@ -17,13 +18,15 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/db/client", () => ({
+  isDbConfigured: () => true,
   getDb: () => {
     if (now.down) throw new Error("mất kết nối");
     return now.db;
   },
 }));
 
-import { changePasswordAction, deleteAccountAction, updateProfileAction } from "@/app/actions/account";
+import { changePasswordAction, deleteAccountAction, showRecoveryCodeAction, updateProfileAction } from "@/app/actions/account";
+import { recover } from "@/app/forgot/actions";
 import { GET as getIndex } from "@/app/api/index/route";
 import { GET as sessionEnded } from "@/app/session-ended/route";
 import { SESSION_COOKIE } from "@/lib/auth";
@@ -167,5 +170,54 @@ describe("thu hồi phiên", () => {
     await expect(requireUserId()).rejects.toThrow("mất kết nối");
     expect(laptop.has(SESSION_COOKIE)).toBe(true);
     log.mockRestore();
+  });
+});
+
+describe("quên mật khẩu", () => {
+  const FORGOT = "mat-khau-dat-lai-789";
+  const myCode = async () => (await showRecoveryCodeAction({}, form({ password: OLD }))).code ?? "";
+  const use = (code: string, password = FORGOT, who = email) => recover({}, form({ email: who, code, password }));
+
+  it("xem mã phải nhập đúng mật khẩu", async () => {
+    onDevice(laptop);
+    expect(await showRecoveryCodeAction({}, form({ password: "sai-mat-khau" }))).toEqual({ ok: false, message: "Mật khẩu không đúng." });
+    expect(await myCode()).toMatch(/^.{4}(-.{4}){3}$/);
+    onDevice(new Map());
+    expect(await showRecoveryCodeAction({}, form({ password: OLD }))).toEqual({ ok: false, message: SESSION_EXPIRED });
+  });
+
+  it("mã đúng: đặt mật khẩu mới, đăng nhập luôn, máy khác bị đăng xuất, mã cũ hết dùng", async () => {
+    onDevice(laptop);
+    const code = await myCode();
+    const fresh: Jar = new Map();
+    onDevice(fresh);
+    const done = await use(code.toLowerCase());
+    expect(done.code).toMatch(/^.{4}(-.{4}){3}$/);
+    expect(done.code).not.toBe(code);
+    expect(await requireUserId()).toBe(userId);
+    await expectSignedOut(laptop, "/login?out=doi");
+    onDevice(new Map());
+    expect((await use(code)).error).toContain("chưa đúng");
+    expect((await use(done.code!)).code).toBeTruthy();
+  });
+
+  it("mã sai và email lạ trả cùng một câu, không cấp phiên; sai 5 lần thì khoá cả mã đúng", async () => {
+    onDevice(laptop);
+    const code = await myCode();
+    const stranger: Jar = new Map();
+    onDevice(stranger);
+    const wrong = await use("AAAA-AAAA-AAAA-AAAA");
+    expect((await use(code, FORGOT, "khong-co@example.com")).error).toBe(wrong.error);
+    for (let i = 0; i < 4; i++) await use("AAAA-AAAA-AAAA-AAAA");
+    expect((await use(code)).error).toContain("nhiều lần");
+    expect(stranger.has(SESSION_COOKIE)).toBe(false);
+  }, 15_000);
+
+  it("mật khẩu mới dễ đoán thì báo ngay, không mất lượt", async () => {
+    onDevice(laptop);
+    const code = await myCode();
+    onDevice(new Map());
+    for (let i = 0; i < 6; i++) expect((await use(code, "12345678")).passwordError).toBeTruthy();
+    expect((await use(code)).code).toBeTruthy();
   });
 });

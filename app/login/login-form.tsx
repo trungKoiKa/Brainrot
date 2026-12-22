@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { CircleAlertIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,9 @@ export function LoginForm({ next }: { next: string }) {
         <Field>
           <FieldLabel htmlFor="password">Mật khẩu</FieldLabel>
           <PasswordInput id="password" name="password" required autoComplete="current-password" />
+          <Link href="/forgot" className="w-fit! py-1.5 text-primary underline underline-offset-4">
+            Quên mật khẩu?
+          </Link>
         </Field>
         {state.error && (
           <Alert variant="destructive">

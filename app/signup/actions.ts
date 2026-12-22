@@ -1,12 +1,12 @@
 "use server";
 
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { createUser, newUsersToday } from "@/lib/db/account";
 import { getDb, isDbConfigured } from "@/lib/db/client";
 import { MAX_SIGN_UPS_PER_DAY, MAX_SIGN_UPS_PER_HOUR, MAX_SIGN_UPS_PER_NETWORK_DAY, clientIp, recentFailures, signUpKey, takeTurn } from "@/lib/db/login-throttle";
 import { safeNextPath } from "@/lib/next-path";
 import { hashPassword } from "@/lib/password";
+import { recoveryCode } from "@/lib/recovery";
 import { startSession } from "@/lib/session";
 import { cleanEmail, emailProblem, passwordProblem } from "@/lib/sign-up";
 
@@ -19,9 +19,12 @@ export type SignUpState = {
   /** Email này đã có tài khoản → mời đăng nhập */
   taken?: boolean;
   email?: string;
+  /** Tạo xong: mã lấy lại mật khẩu để người dùng giữ, và trang đi tiếp */
+  code?: string;
+  next?: string;
 };
 
-/** Tạo tài khoản rồi vào thẳng app (SPEC.md mục 4). */
+/** Tạo tài khoản, đăng nhập luôn, đưa mã lấy lại mật khẩu (SPEC.md mục 4). */
 export async function signUp(_prev: SignUpState, form: FormData): Promise<SignUpState> {
   const email = cleanEmail(form.get("email"));
   const password = String(form.get("password") ?? "");
@@ -55,5 +58,5 @@ export async function signUp(_prev: SignUpState, form: FormData): Promise<SignUp
   if (!userId) return { email, taken: true, emailError: "Email này đã có tài khoản." };
 
   await startSession(userId, passwordHash);
-  redirect(safeNextPath(form.get("next")));
+  return { code: recoveryCode(userId, passwordHash), next: safeNextPath(form.get("next")) };
 }
