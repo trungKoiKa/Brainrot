@@ -33,7 +33,7 @@ kho đó); mục tiêu gồm các việc; việc xếp vào ngày bằng **Làm 
 ```
 Trình duyệt ──► Next.js trên Vercel (Server Components + Server Actions)
                    ├── proxy.ts: chưa có cookie hợp lệ → /login?next=<trang đang mở>
-                   ├── lib/auth.ts, lib/session.ts: cookie phiên HMAC chứa userId
+                   ├── lib/auth.ts, lib/session.ts: cookie phiên HMAC chứa userId, so lại với mật khẩu trong database
                    └── lib/db/: MỌI truy vấn, luôn lọc theo userId ──► Postgres (Neon)
 ```
 
@@ -89,7 +89,15 @@ Mỗi ô văn bản ≤ 2000 ký tự.
   (`lib/db/login-throttle.ts`).
 - **Đăng nhập** bằng email + mật khẩu ở `/login`. Quên mật khẩu: Trung đặt lại bằng `npm run user:password`. Không có Google.
 - Đăng xuất về trang đăng nhập kèm dòng "Bạn đã đăng xuất."
-- Cookie phiên `sb_session` = `<userId>.<hạn>.<chữ ký HMAC>`, sống 30 ngày, ký bằng `AUTH_SECRET`.
+- Cookie phiên `sb_session` = `<userId>.<hạn>.<dấu mật khẩu>.<chữ ký HMAC>`, sống 30 ngày, ký bằng `AUTH_SECRET`. Dấu mật khẩu là HMAC của hash
+  đang lưu, không để lộ hash.
+- **Đổi mật khẩu hoặc xoá tài khoản thì mọi máy khác bị đăng xuất ngay** (cả khi Trung đặt lại bằng `npm run user:password`); máy đang đổi được cấp
+  cookie mới nên ở lại. `proxy.ts` chỉ xem chữ ký; `lib/session.ts` so dấu với database ở mọi lần đọc và ghi, mỗi lượt vẽ trang hỏi một lần.
+  - Trang: qua `/session-ended` để xoá cookie rồi về `/login` kèm lý do. Route này tự kiểm lại phiên, nên link lạ không đăng xuất được ai.
+  - `/api/*`: 401. Server Action: trả câu "Phiên đăng nhập đã hết", không chuyển trang, nên chữ đang gõ còn nguyên.
+  - Không hỏi được database thì báo lỗi như thường, không đăng xuất.
+- Cookie kiểu cũ (cấp trước 22/12/2026, không có dấu) dùng tiếp tới hết hạn, nhưng hết hiệu lực ngay khi tài khoản đổi mật khẩu hay bị xoá. Biết được
+  nhờ hash tạo từ bản này có đuôi `$2`. Từ 22/01/2027 không còn cookie kiểu cũ nào sống, bỏ nhánh này trong `lib/auth.ts` được.
 - Sai mật khẩu **5 lần trong 15 phút** → email đó bị khoá tạm 15 phút; email lạ cũng được ghi nên không lộ email nào có
   tài khoản; lỗi ở bước kiểm tra thì bỏ qua để không khoá cả ứng dụng.
 - Mở link khi chưa đăng nhập → đăng nhập xong quay lại đúng trang đó (`next`, chỉ nhận đường dẫn nội bộ).
@@ -270,7 +278,11 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 22/12/2026 | Thói quen phải theo dõi được lâu dài theo tuần / tháng / quý / năm: thêm %, % từng tháng, tích 7 ngày và thêm thói quen ngay trên Today | mục 5.1, 5.3 |
 | 22/12/2026 | v3 "Dễ dùng": năm mục tiếng Việt, thói quen có màn riêng (thay "luôn đứng đầu Goal" 19/11), bỏ Dashboard và Brain, 3 bước đầu cho người mới, giao diện "Trăng tròn dần" thay "Sợi chỉ" | mục 5, 14, `DESIGN.md` |
 | 22/12/2026 | v4 "Lịch bloc": tự đăng ký, giao diện mới thay "Trăng tròn dần", bỏ chữ mẫu và câu phụ, sửa mọi thứ trong ngăn chi tiết; agent tự quyết phạm vi | mục 4, 5, 15, `DESIGN.md` |
+<<<<<<< HEAD
 | 22/12/2026 | v5: font Mona Sans + Be Vietnam Pro, viết ngày trong câu, trang giới thiệu gõ thử được, cài như ứng dụng, nhắc qua Lịch, tải dữ liệu, máy chủ về Singapore | mục 5, 16, `DESIGN.md` |
+=======
+| 22/12/2026 | Đổi mật khẩu hoặc xoá tài khoản thì đăng xuất các máy khác, bằng dấu mật khẩu trong cookie; không đổi schema, không bắt ai đăng nhập lại | mục 4 |
+>>>>>>> origin/main
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 

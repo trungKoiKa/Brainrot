@@ -9,7 +9,7 @@ import { deleteUser, getPasswordHash, getProfileRow, getUserEmail, setPasswordHa
 import { MAX_PROJECT_NAME, createProject, deleteProject, renameProject } from "@/lib/db/projects";
 import { isDay, isId } from "@/lib/ids";
 import { hashPassword, verifyPassword } from "@/lib/password";
-import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
+import { SESSION_EXPIRED, isSignedIn, startSession } from "@/lib/session";
 import { passwordProblem } from "@/lib/sign-up";
 
 export type AccountState = { ok?: boolean; message?: string };
@@ -65,7 +65,10 @@ export async function updateCountdownAction(_prev: AccountState, form: FormData)
   );
 }
 
-/** Đổi mật khẩu: phải nhập đúng mật khẩu hiện tại; mật khẩu mới ≥ 8 ký tự và khác mật khẩu cũ. */
+/**
+ * Đổi mật khẩu: phải nhập đúng mật khẩu hiện tại; mật khẩu mới ≥ 8 ký tự và khác mật khẩu cũ.
+ * Mọi máy khác bị đăng xuất; máy này nhận cookie mới nên ở lại.
+ */
 export async function changePasswordAction(_prev: AccountState, form: FormData): Promise<AccountState> {
   if (!(await isSignedIn())) return EXPIRED;
   const current = String(form.get("current") ?? "");
@@ -82,9 +85,11 @@ export async function changePasswordAction(_prev: AccountState, form: FormData):
         await slowDown();
         throw new UserError("Mật khẩu hiện tại không đúng.");
       }
-      await setPasswordHash(db, userId, await hashPassword(next));
+      const hash = await hashPassword(next);
+      await setPasswordHash(db, userId, hash);
+      await startSession(userId, hash); // trước refreshData() của runWrite: trang vẽ lại phải thấy cookie mới
     },
-    "Đã đổi mật khẩu.",
+    "Đã đổi mật khẩu. Các máy khác đã bị đăng xuất.",
   );
 }
 
