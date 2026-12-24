@@ -8,7 +8,7 @@ import { users } from "@/lib/db/schema";
 import { verifyPassword } from "@/lib/password";
 import { safeNextPath } from "@/lib/next-path";
 import { startSession } from "@/lib/session";
-import { MAX_FAILURES, MAX_FAILURES_PER_NETWORK, WINDOW_MINUTES, clearFailures, clientIp, loginKey, recentFailures, recordFailure, takeTurn } from "@/lib/db/login-throttle";
+import { MAX_FAILURES_PER_NETWORK, WINDOW_MINUTES, clearLoginTurns, clientIp, loginKey, recentFailures, recordFailure, takeLoginTurn } from "@/lib/db/login-throttle";
 import { cleanEmail } from "@/lib/sign-up";
 
 /** `email` trả lại để ô email không bị xoá khi sai (rà soát A2). */
@@ -32,10 +32,11 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   // Khoá tạm sau nhiều lần sai (SPEC.md mục 4C). Lỗi bảng/kết nối ở bước này thì bỏ qua (mở) để không khoá cả ứng dụng.
   // Lượt này được ghi trước khi kiểm mật khẩu, đúng thì xoá, nên gửi nhiều yêu cầu cùng lúc cũng không lách được.
   let locked = false;
-  const network = loginKey(clientIp(await headers()), secret);
+  const ip = clientIp(await headers());
+  const network = loginKey(ip, secret);
   if (email) {
     try {
-      locked = (await recentFailures(db, network)) >= MAX_FAILURES_PER_NETWORK || !(await takeTurn(db, email, MAX_FAILURES));
+      locked = (await recentFailures(db, network)) >= MAX_FAILURES_PER_NETWORK || !(await takeLoginTurn(db, email, ip, secret));
     } catch (e) {
       console.error("throttle check failed:", e instanceof Error ? e.message : e);
     }
@@ -68,7 +69,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   }
 
   try {
-    await clearFailures(db, email);
+    await clearLoginTurns(db, email, ip, secret);
   } catch {
     // bỏ qua: chỉ là dọn lịch sử
   }

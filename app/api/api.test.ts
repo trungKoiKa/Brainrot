@@ -82,6 +82,18 @@ describe("/api/sync", () => {
   });
 });
 
+describe("/api/sync gặp thao tác hỏng hẳn", () => {
+  it("báo kèm tên việc rồi đi tiếp, không chặn các thao tác sau", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const uuid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+    user.apply.mockReset().mockRejectedValueOnce(new Error("Failed query", { cause: Object.assign(new Error("bad byte"), { code: "22021" }) })).mockResolvedValue(null);
+    const ops = [{ k: "add", n: uuid(1), id: uuid(1), fields: { title: "Mua pin" } }, { k: "drop", n: uuid(2), id: uuid(2) }];
+    const res = await sync(new Request("http://localhost/api/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ owner: "me", ops }) }));
+    expect((await res.json()).results).toEqual([{ n: uuid(1), error: expect.stringContaining("Mua pin") }, { n: uuid(2) }]);
+    log.mockRestore();
+  });
+});
+
 describe("proxy khi chưa đăng nhập", () => {
   it("/api/* trả 401 JSON; trang thường về /login và nhớ ?xem=", async () => {
     const api = await proxy(new NextRequest("http://localhost/api/item?ref=x"));

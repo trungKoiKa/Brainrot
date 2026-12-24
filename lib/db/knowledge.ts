@@ -6,6 +6,7 @@ import type { Db } from "./client";
 import { fields, knowledge, knowledgeLinks, tasks } from "./schema";
 import { MAX_RELATED, type KnowledgeLevel, type NoteInput } from "@/lib/knowledge";
 import { followRename } from "./mentions";
+import { checkRoom } from "./quota";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import type { Knowledge } from "@/lib/types";
 
@@ -149,6 +150,7 @@ export async function relateNote(db: Db, userId: string, id: string, other: stri
 }
 
 export async function createNote(db: Db, userId: string, input: NoteInput): Promise<string> {
+  await checkRoom(db, userId, "note");
   const [row] = await db
     .insert(knowledge)
     .values({

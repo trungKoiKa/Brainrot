@@ -3,6 +3,7 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "./client";
 import { followRename } from "./mentions";
+import { checkRoom } from "./quota";
 import { dailyLogs, goals, habitDays, habits } from "./schema";
 import { LEGACY_EXERCISE } from "@/lib/habits";
 import { monthOf } from "@/lib/period";
@@ -45,7 +46,7 @@ export async function deleteHabit(db: Db, userId: string, id: string): Promise<H
 
 /**
  * Hoàn tác xoá thói quen: chèn lại đúng id, các ngày đã tích và liên kết mục tiêu. Chỉ ghi vào tài khoản `userId`;
- * mục tiêu chỉ gắn lại khi vẫn của user đó và chưa gắn thói quen khác. id đã tồn tại → không làm gì.
+ * mục tiêu chỉ gắn lại khi vẫn của user đó và chưa gắn thói quen khác. Chạy lại được khi lần trước đứt giữa chừng.
  */
 export async function restoreHabit(db: Db, userId: string, snap: HabitSnapshot): Promise<void> {
   const { habit, days, goals: linked } = snap;
@@ -54,7 +55,11 @@ export async function restoreHabit(db: Db, userId: string, snap: HabitSnapshot):
     .values({ id: habit.id, userId, name: habit.name, fromMonth: habit.fromMonth, toMonth: habit.toMonth, sort: habit.sort, perWeek: habit.perWeek ?? null })
     .onConflictDoNothing()
     .returning({ id: habits.id });
-  if (!inserted.length) return;
+  if (!inserted.length) {
+    // Lần hoàn tác trước đứt giữa chừng: thói quen đã về mà các ngày thì chưa, nên làm tiếp. Id của người khác thì thôi.
+    const [mine] = await db.select({ id: habits.id }).from(habits).where(and(eq(habits.id, habit.id), eq(habits.userId, userId)));
+    if (!mine) return;
+  }
   if (days.length) await db.insert(habitDays).values(days.map((day) => ({ habitId: habit.id, day }))).onConflictDoNothing();
   for (const g of linked) {
     await db
@@ -66,6 +71,7 @@ export async function restoreHabit(db: Db, userId: string, snap: HabitSnapshot):
 
 /** Thêm thói quen, theo dõi từ ngày `from` (dữ liệu cũ: ngày 1 của tháng). Trả id. */
 export async function createHabit(db: Db, userId: string, name: string, from: string, order: number, perWeek: number | null = null): Promise<string> {
+  await checkRoom(db, userId, "habit");
   const [h] = await db.insert(habits).values({ userId, name, fromMonth: from, sort: order, perWeek }).returning({ id: habits.id });
   return h.id;
 }

@@ -5,7 +5,7 @@
 > (comment trong code trỏ tới mục của file này, kiểu "SPEC.md mục 5.3").
 > Agent được tự đổi phạm vi (`AGENTS.md` → Quyền tự quyết), miễn là sửa file này cho khớp trong cùng PR.
 >
-> **Trạng thái:** **v5** (22/12/2026): mục 1–9 tả sản phẩm hiện tại, mục 13 tả phần liên kết giữa các màn, mục 14, 15, 16 nói v3, v4, v5 đổi gì.
+> **Trạng thái:** **v8** (25/12/2026): mục 1–9 tả sản phẩm hiện tại, mục 13 tả phần liên kết giữa các màn, mục 14, 15, 16 nói v3, v4, v5 đổi gì.
 > Mục 10 và 12 là bản ghi phạm vi v1.1, v1.2 đã xong (`docs/plans/completed/`).
 
 ## 1. Mục đích và ràng buộc
@@ -91,7 +91,7 @@ Mỗi ô văn bản ≤ 2000 ký tự; mỗi ô nhật ký ≤ 10.000.
 - **Đăng nhập** bằng email + mật khẩu ở `/login`. Không có Google.
 - **Quên mật khẩu** (`/forgot`): email + **mã lấy lại mật khẩu** + mật khẩu mới → vào luôn, các máy khác bị đăng xuất. Mã 16 ký tự hiện một lần sau khi
   tạo tài khoản, xem lại ở Cài đặt (phải nhập mật khẩu). Mã tính từ `AUTH_SECRET` và hash mật khẩu (`lib/recovery.ts`), không lưu trong database; đổi
-  mật khẩu hay đổi `AUTH_SECRET` thì mã cũ hết dùng và app đưa mã mới. Sai 5 lần trong 15 phút thì khoá tạm, đếm riêng với đăng nhập. Mất cả mã thì
+  mật khẩu hay đổi `AUTH_SECRET` thì mã cũ hết dùng và app đưa mã mới. Giới hạn lượt sai như đăng nhập, đếm riêng. Mất cả mã thì
   Trung đặt lại bằng `npm run user:password`.
 - Đăng xuất về trang đăng nhập kèm dòng "Bạn đã đăng xuất."
 - Cookie phiên `sb_session` = `<userId>.<hạn>.<dấu mật khẩu>.<chữ ký HMAC>`, sống 30 ngày, ký bằng `AUTH_SECRET`. Dấu mật khẩu là HMAC của hash
@@ -103,9 +103,13 @@ Mỗi ô văn bản ≤ 2000 ký tự; mỗi ô nhật ký ≤ 10.000.
   - Không hỏi được database thì báo lỗi như thường, không đăng xuất.
 - Cookie kiểu cũ (cấp trước 22/12/2026, không có dấu) dùng tiếp tới hết hạn, nhưng hết hiệu lực ngay khi tài khoản đổi mật khẩu hay bị xoá. Biết được
   nhờ hash tạo từ bản này có đuôi `$2`. Từ 22/01/2027 không còn cookie kiểu cũ nào sống, bỏ nhánh này trong `lib/auth.ts` được.
-- Sai mật khẩu **5 lần trong 15 phút** → email đó bị khoá tạm 15 phút; email lạ cũng được ghi nên không lộ email nào có
+- Sai mật khẩu **5 lần trong 15 phút** từ một mạng → email đó bị khoá tạm 15 phút **ở mạng đó**, nên người lạ biết email không khoá được chủ tài
+  khoản. Cộng mọi mạng thì tối đa 20 lần. Hỏi lại mật khẩu trong Cài đặt cũng giới hạn 5 lần; email lạ cũng được ghi nên không lộ email nào có
   tài khoản; lỗi ở bước kiểm tra thì bỏ qua để không khoá cả ứng dụng.
 - Mở link khi chưa đăng nhập → đăng nhập xong quay lại đúng trang đó (`next`, chỉ nhận đường dẫn nội bộ).
+- **Hạn mức mỗi tài khoản** (`lib/db/quota.ts`): 20.000 việc (1.000 mỗi ngày), 5.000 ghi chú, 5.000 mục tiêu, 200 thói quen, để một tài khoản không
+  làm đầy database dùng chung.
+- Header: không trang nào nhúng được Brainrot vào khung (`next.config.ts`).
 - **Mọi** hàm `lib/db/` nhận `userId` lấy từ cookie trên server, không bao giờ từ form hay URL; sửa / xoá theo id luôn
   kèm `user_id`. Có test cách ly giữa hai người dùng.
 
@@ -152,9 +156,10 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
   "28/12 đến 30/12", và ngày vừa qua trong 60 ngày đều giữ nguyên.
 - **Lặp lại** (`lib/repeat.ts`): mỗi ngày, thứ Hai tới thứ Sáu, mỗi thứ …, ngày … mỗi tháng. Đặt trong ngăn chi tiết hoặc viết trong câu ("đổ rác mỗi
   thứ 6"). Tích xong thì lần kế tiếp tự hiện ở ngày của nó; lần đã lỡ thì bỏ qua, không dồn. Dời một lần không làm lệch các lần sau. Bỏ tích thì
-  lần kế tiếp mất, trừ khi đã sửa. Mục tiêu đã hết kỳ thì lần kế tiếp không thuộc mục tiêu đó nữa. Muốn dừng thì chọn "Không" hoặc xoá việc.
+  lần kế tiếp mất, trừ khi đã sửa hoặc đã dời ngày. Mục tiêu đã hết kỳ thì lần kế tiếp không thuộc mục tiêu đó nữa. Muốn dừng thì chọn "Không" hoặc xoá việc.
 - **Danh sách:** nhóm theo Trễ, từng ngày, Để sau, số ngày nằm ở lề. Lọc dự án chỉ hiện khi có từ hai dự án, nằm trong URL.
-- **Tích xong** → ngày xong = hôm nay; dòng gạch ngang đứng yên 2,5 giây rồi mới rời danh sách, để chạm đúp không tích nhầm việc kế bên; mục "Đã xong" thu gọn, bỏ tích được. **Xoá** ngay, có Hoàn tác chèn lại đúng như cũ.
+- **Tích xong** → ngày xong = hôm nay; dòng gạch ngang đứng yên 2,5 giây rồi mới rời danh sách, để chạm đúp không tích nhầm việc kế bên; mục "Đã xong" thu gọn, bỏ tích được,
+  có sẵn 30 ngày gần nhất, cũ hơn thì bấm "Xem thêm" (`?done=all`). Hôm nay và Mục tiêu cũng chỉ tải việc cần tới. **Xoá** ngay, có Hoàn tác chèn lại đúng như cũ.
 - Mức ưu tiên và trạng thái "Đang làm" không còn trên giao diện, giá trị cũ giữ nguyên.
 
 ### 5.3 Thói quen — "Tôi có đều không?"
@@ -199,7 +204,8 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
 - **Mất mạng vẫn dùng được:** xem năm mục và Ghi chú (bản tuần, danh sách đang mở): app tự lưu bản mới nhất vào máy (`lib/offline.ts`, `public/sw.js`), hiện dải
   báo kèm giờ của bản lưu, có mạng lại thì tự lấy bản mới. Về trang đăng nhập là bản lưu bị xoá.
   **Thêm việc, tích việc, tích thói quen** lúc đó nằm trong máy (`lib/outbox.ts`), dòng việc ghi "chờ có mạng để gửi", mở lại Brainrot khi có mạng thì tự
-  gửi theo đúng thứ tự qua `/api/sync`; gửi lại không ra hai việc vì id do máy đặt sẵn. Ngày xong là ngày bấm. Việc đã xoá ở máy khác thì báo. Hết
+  gửi theo đúng thứ tự qua `/api/sync`; gửi lại không ra hai việc vì id do máy đặt sẵn. Ngày xong là ngày bấm. Việc đã xoá ở máy khác thì báo. Thao tác
+  database chắc chắn không nhận thì báo kèm tên việc rồi gửi tiếp cái sau, không chặn cả hàng. Hết
   phiên thì giữ tới khi đúng người đó đăng nhập lại. Mọi thao tác khác (sửa, dời ngày, xoá, nhật ký, mục tiêu, ghi chú) vẫn cần mạng.
 - **Tải dữ liệu về:** một trang HTML đọc và in được, hoặc JSON.
 
@@ -318,7 +324,7 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 22/12/2026 | Tự lấy lại mật khẩu bằng mã (không cần dịch vụ thư, không đổi schema); mất mạng vẫn xem được các trang chính | mục 4, 5.0, 5.5 |
 | 23/12/2026 | Nhắc mỗi ngày bằng thông báo của máy, tín hiệu rỗng nên không dịch vụ nào thấy tên việc; thêm bảng `push_devices` | mục 3, 5.5 |
 | 23/12/2026 | Mất mạng vẫn thêm việc, tích việc và thói quen; giữ trong máy rồi tự gửi, không đổi schema | mục 5.5 |
-| 25/12/2026 | v8: năm agent rà soát cả sản phẩm; nhật ký tự lưu và ghép chữ hai máy, trang qua đêm tự mới, chống chạm đúp | `docs/plans/active/v8.md` |
+| 25/12/2026 | v8: năm agent rà soát cả sản phẩm; nhật ký tự lưu và ghép chữ hai máy, trang qua đêm tự mới, chống chạm đúp | `docs/plans/completed/v8.md` |
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 

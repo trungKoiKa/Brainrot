@@ -4,7 +4,7 @@ Web gom **việc, mục tiêu, thói quen và ghi chú kiến thức** về mộ
 sao, đang hướng tới mục tiêu nào, đã học được gì.
 
 - **Bản đang chạy:** <https://brainrot-blue.vercel.app> (ai cũng tự đăng ký được bằng email + mật khẩu)
-- **Phiên bản:** v5 (22/12/2026): viết ngày ngay trong câu, trang giới thiệu gõ thử được, cài như ứng dụng, tải dữ liệu về
+- **Phiên bản:** v8 (25/12/2026): nhật ký tự lưu và ghép chữ hai máy, xu hướng thói quen theo quý và năm, dời việc tồn cả lượt
 - **Ngôn ngữ / múi giờ:** giao diện tiếng Việt, mọi phép tính ngày theo Asia/Ho_Chi_Minh
 
 > Dự án cá nhân của một sinh viên năm 4 PTIT, viết cùng AI agent. Repo private.
@@ -162,7 +162,7 @@ proxy.ts           Chặn route khi chưa đăng nhập (Next 16: tên mới c�
 lib/db/            Mọi truy vấn Postgres (server-only), mỗi màn một file; schema, migrations; mọi hàm lọc theo userId
 lib/               Hàm thuần có test đặt cạnh: date (giờ VN), today, period, goals, habits, lunar (âm lịch), knowledge, text…;
                    links/ (liên kết giữa các mục)
-app/api/           Hai route chỉ đọc cho ngăn chi tiết và Ctrl+K (userId lấy từ cookie)
+app/api/           Ngăn chi tiết, Ctrl+K, tải dữ liệu, nhắc mỗi ngày, và /api/sync ghi thao tác lúc mất mạng (userId lấy từ cookie)
 components/<màn>/  Giao diện riêng từng màn; file nằm thẳng trong components/ là thứ dùng chung
                    (app-shell, page-header, margin-section, add-line, text-tabs…); ui/ (shadcn), reui/ (ReUI)
 hooks/             Hook dùng chung

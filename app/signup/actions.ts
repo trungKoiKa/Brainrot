@@ -48,7 +48,7 @@ export async function signUp(_prev: SignUpState, form: FormData): Promise<SignUp
     const [mine, all] = await Promise.all([recentFailures(db, key, 24 * 60), newUsersToday(db)]);
     if (mine >= MAX_SIGN_UPS_PER_NETWORK_DAY || all >= MAX_SIGN_UPS_PER_DAY) return { email, error: "Hôm nay có quá nhiều người đăng ký. Mai bạn thử lại nhé." };
     // Tính cả lần trùng email, để không dò được hàng loạt email nào đã có tài khoản
-    if (!(await takeTurn(db, key, MAX_SIGN_UPS_PER_HOUR, 60))) return { email, error: "Đang có quá nhiều người đăng ký. Thử lại sau một giờ nhé." };
+    if (!(await takeTurn(db, key, MAX_SIGN_UPS_PER_HOUR, 60))) return { email, error: "Mạng bạn đang dùng vừa có nhiều lượt đăng ký. Đợi một giờ, hoặc thử mạng khác nhé." };
     passwordHash = await hashPassword(password);
     userId = await createUser(db, { email, passwordHash });
   } catch (e) {

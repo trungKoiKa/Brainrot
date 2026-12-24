@@ -6,7 +6,10 @@ import { and, eq, gte, lt, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import { loginAttempts } from "./schema";
 
+/** Sai mật khẩu của một email từ một mạng. Đếm theo cặp: người lạ gõ sai không khoá được chủ tài khoản ở mạng khác. */
 export const MAX_FAILURES = 5;
+/** Sai của một email từ mọi mạng cộng lại, chặn việc dò bằng nhiều mạng */
+export const MAX_FAILURES_PER_EMAIL = 20;
 export const WINDOW_MINUTES = 15;
 
 const since = (minutes: number) => new Date(Date.now() - minutes * 60_000);
@@ -57,6 +60,17 @@ export const signUpKey = keyOf("signup");
 export const loginKey = keyOf("login");
 /** Theo email, tách khỏi lượt đăng nhập: gõ sai mật khẩu 5 lần xong vẫn lấy lại được mật khẩu */
 export const recoverKey = keyOf("recover");
+
+const pairKey = keyOf("pair");
+
+/**
+ * Một lượt thử cho `account` (email, hoặc khoá suy từ email) từ mạng `ip`. false = đã quá lượt. Xem cặp trước: cặp đã bị chặn thì không cộng
+ * thêm vào số chung của email. `clear` xoá cả hai khi đúng.
+ */
+export async function takeLoginTurn(db: Db, account: string, ip: string, secret: string): Promise<boolean> {
+  return (await takeTurn(db, pairKey(`${account}|${ip}`, secret), MAX_FAILURES)) && (await takeTurn(db, account, MAX_FAILURES_PER_EMAIL));
+}
+export const clearLoginTurns = (db: Db, account: string, ip: string, secret: string) => Promise.all([clearFailures(db, account), clearFailures(db, pairKey(`${account}|${ip}`, secret))]);
 
 /** Địa chỉ mạng của người gửi, do Vercel điền. */
 export const clientIp = (h: Headers) => h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "";

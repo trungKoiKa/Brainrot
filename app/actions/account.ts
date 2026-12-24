@@ -6,6 +6,7 @@ import { SESSION_COOKIE } from "@/lib/auth";
 import { BAD_REQUEST, UserError, runWrite } from "@/lib/db/actions-db";
 import type { Db } from "@/lib/db/client";
 import { deleteUser, getPasswordHash, getProfileRow, getUserEmail, setPasswordHash, updateProfile } from "@/lib/db/account";
+import { MAX_FAILURES, WINDOW_MINUTES, clearFailures, takeTurn } from "@/lib/db/login-throttle";
 import { MAX_PROJECT_NAME, createProject, deleteProject, renameProject } from "@/lib/db/projects";
 import { isDay, isId } from "@/lib/ids";
 import { hashPassword, verifyPassword } from "@/lib/password";
@@ -20,7 +21,18 @@ const MAX_NAME = 60;
 const MAX_LABEL = 40;
 const EXPIRED: AccountState = { ok: false, message: SESSION_EXPIRED };
 
-const slowDown = () => new Promise((r) => setTimeout(r, 800)); // chậm lại cho việc thử đoán mật khẩu
+/** Hỏi lại mật khẩu trước việc hệ trọng, trả hash đang lưu. Có giới hạn lượt: người mượn máy đang mở sẵn không dò được mật khẩu ở đây. */
+async function checkPassword(db: Db, userId: string, password: string, wrong: string): Promise<string> {
+  const key = `reauth:${userId}`;
+  if (!(await takeTurn(db, key, MAX_FAILURES))) throw new UserError(`Bạn đã nhập sai nhiều lần. Thử lại sau ${WINDOW_MINUTES} phút.`);
+  const hash = await getPasswordHash(db, userId);
+  if (!hash || !(await verifyPassword(password, hash))) {
+    await new Promise((r) => setTimeout(r, 800));
+    throw new UserError(wrong);
+  }
+  await clearFailures(db, key);
+  return hash;
+}
 
 /** runWrite rồi đổi sang dạng `{ ok, message }` mà các form Cài đặt dùng. */
 async function write(name: string, fn: (db: Db, userId: string) => Promise<unknown>, ok: string, known?: Record<string, string>): Promise<AccountState> {
@@ -85,10 +97,7 @@ export async function changePasswordAction(_prev: AccountState, form: FormData):
     async (db, userId) => {
       const problem = passwordProblem(next, (await getUserEmail(db, userId)) ?? "");
       if (problem) throw new UserError(problem);
-      if (!(await verifyPassword(current, await getPasswordHash(db, userId)))) {
-        await slowDown();
-        throw new UserError("Mật khẩu hiện tại không đúng.");
-      }
+      await checkPassword(db, userId, current, "Mật khẩu hiện tại không đúng.");
       const hash = await hashPassword(next);
       await setPasswordHash(db, userId, hash);
       await startSession(userId, hash); // trước refreshData() của runWrite: trang vẽ lại phải thấy cookie mới
@@ -106,11 +115,7 @@ export async function showRecoveryCodeAction(_prev: AccountState, form: FormData
   const result = await write(
     "showRecoveryCode",
     async (db, userId) => {
-      const hash = await getPasswordHash(db, userId);
-      if (!hash || !(await verifyPassword(String(form.get("password") ?? ""), hash))) {
-        await slowDown();
-        throw new UserError("Mật khẩu không đúng.");
-      }
+      const hash = await checkPassword(db, userId, String(form.get("password") ?? ""), "Mật khẩu không đúng.");
       code = recoveryCode(userId, hash);
     },
     "",
@@ -167,10 +172,7 @@ export async function deleteAccountAction(_prev: AccountState, form: FormData): 
     async (db, userId) => {
       const email = (await getUserEmail(db, userId))?.toLowerCase() ?? null;
       if (!email || typed !== email) throw new UserError("Email gõ lại không khớp với tài khoản.");
-      if (!(await verifyPassword(password, await getPasswordHash(db, userId)))) {
-        await slowDown();
-        throw new UserError("Mật khẩu không đúng.");
-      }
+      await checkPassword(db, userId, password, "Mật khẩu không đúng.");
       await deleteUser(db, userId);
     },
     "",

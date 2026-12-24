@@ -20,7 +20,7 @@ export type TaskInput = {
 /** Thêm việc có thể gắn sẵn mục tiêu (SPEC.md mục 13.1). */
 export type NewTask = TaskInput & { goalId?: string | null; /** Id đặt sẵn ở máy người dùng */ id?: string };
 
-const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : "");
+const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.replace(/\0/g, "").replace(/\r\n/g, "\n").trim() : ""); // Postgres không nhận ký tự NUL
 
 /** `projects`: các lựa chọn hiện có của select "Dự án" — không cho tạo dự án mới từ web. */
 export function parseTaskInput(form: FormData, projects: readonly string[]): Parsed<TaskInput> {

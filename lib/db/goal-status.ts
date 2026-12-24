@@ -4,7 +4,7 @@ import { autoStatus, type Goal } from "@/lib/goals";
 import { doneHabits } from "@/lib/habits";
 import { periodOf } from "@/lib/period";
 import type { DailyLog } from "@/lib/types";
-import { getDailyLogsBetween, getHabits, getTasks } from "./data";
+import { getDailyLogsBetween, getHabits, getOpenTasks } from "./data";
 
 /**
  * Gắn trạng thái tự xong (SPEC.md mục 5.3) cho các mục tiêu: chỉ tải Daily Log cho khoảng thời gian mà các mục tiêu có
@@ -36,7 +36,7 @@ export async function resolveGoals(
   const [habits, logs, tasks] = await Promise.all([
     withHabit.length ? getHabits() : null,
     start ? (prefetched && prefetched.from <= start && end <= prefetched.to ? prefetched.logs : getDailyLogsBetween(start, end)) : null,
-    withTasks ? getTasks() : null,
+    withTasks ? getOpenTasks(today, true) : null,
   ]);
 
   const doneByDay: Record<string, string[]> = {};

@@ -2,6 +2,7 @@
 
 import { and, asc, eq, isNull, inArray, sql } from "drizzle-orm";
 import type { Db } from "./client";
+import { checkRoom } from "./quota";
 import { goals, goalTasks, habits, reflections, tasks } from "./schema";
 import { canParent, type Goal, type GoalType } from "@/lib/goals";
 import type { Reflection, ReflectionFields } from "@/lib/reflections";
@@ -82,6 +83,7 @@ export async function createGoal(
   parentId: string | null = null,
 ): Promise<string> {
   if (parentId) await checkParent(db, userId, { level, start }, parentId);
+  await checkRoom(db, userId, "goal");
   const [row] = await db.insert(goals).values({ userId, level, start, title, type, parentId }).returning({ id: goals.id });
   return row.id;
 }

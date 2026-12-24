@@ -1,6 +1,6 @@
 // Ghi các thao tác làm lúc mất mạng (SPEC.md mục 5.5). Mỗi thao tác gửi lại lần nữa cũng ra cùng kết quả.
 import { and, eq } from "drizzle-orm";
-import { workdayVN } from "@/lib/date";
+import { todayVN, workdayVN } from "@/lib/date";
 import { isHabitActive } from "@/lib/habits";
 import { monthOf } from "@/lib/period";
 import { readFields, type Op } from "@/lib/sync";
@@ -29,7 +29,7 @@ export async function applyOp(db: Db, userId: string, op: Op): Promise<string | 
     return null;
   }
   // Đồng hồ của máy có thể chạy nhanh: không ghi ngày chưa tới
-  const today = workdayVN();
+  const today = op.k === "habit" ? todayVN() : workdayVN(); // màn Thói quen đổi ngày lúc 0:00, việc thì 4:00
   const day = op.day > today ? today : op.day;
   if (op.k === "tick") {
     const [t] = await db.select({ status: tasks.status }).from(tasks).where(and(eq(tasks.id, op.id), eq(tasks.userId, userId)));
