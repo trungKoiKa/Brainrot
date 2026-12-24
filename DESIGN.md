@@ -8,7 +8,7 @@ source: app/globals.css
 # DESIGN.md: "Lịch bloc"
 
 Brainrot là tờ lịch treo tường xé từng ngày mà nhà nào ở Việt Nam cũng có: số ngày thật to, ngày âm ở dưới, Chủ nhật in đỏ, còn khoảng
-giấy trắng để ghi. Mọi màn đều đi ra từ tờ lịch đó: **con số lớn là tiêu đề, việc ghi thẳng lên giấy bằng dòng kẻ**.
+giấy trắng để ghi. Mọi màn đều đi ra từ tờ lịch đó: **con số lớn dẫn mắt, việc ghi thẳng lên giấy bằng dòng kẻ**.
 
 Màu và cỡ thật nằm ở `app/globals.css`. File này nói **khi nào dùng gì**; hai bên lệch nhau thì sửa cho khớp ngay.
 
@@ -51,7 +51,7 @@ Hai mực trên giấy trắng. Nền tối là giấy xanh rêu đậm, mực s
 
 | Vai trò | Máy tính | Điện thoại |
 |---|---|---|
-| Số ngày ở Hôm nay | 440 | 164 |
+| Số ngày ở Hôm nay | 440, không quá 47% chiều cao màn | 164 |
 | Tên trang (`PageHeader`) | 52 | 38 |
 | Lề số | 76 (chữ 34) | 46 (chữ 33) |
 | Tên mục tiêu, việc quan trọng, ô viết nhật ký | 23 | 20 |
@@ -66,6 +66,8 @@ Hai mực trên giấy trắng. Nền tối là giấy xanh rêu đậm, mực s
 
 - Gáy lịch 60px ở trên (điện thoại 50px) chứa tên web, năm mục, Tìm, tài khoản. Mục đang mở là một thẻ giấy liền với trang bên dưới.
 - Điện thoại: năm mục ở thanh dưới, cùng tên và thứ tự: **Hôm nay, Việc, Thói quen, Mục tiêu, Ghi chép**. Chỉ chữ, không icon.
+- **Ngăn chi tiết:** từ 1280px đứng cạnh trang, cả trang co lại 496px nên không gì bị che (`data-shell` trong `app/globals.css`); hẹp hơn thì
+  phủ lên trang, phần còn lại mờ đi và bấm vào là đóng.
 - Nội dung rộng tối đa 1200, canh lề trái với tên web. Hai bề rộng: 1200 cho Hôm nay, Việc,
   Thói quen, Mục tiêu; `slim` (944) cho Ghi chép và Cài đặt. Hàng có lề số dùng `lane-grid`.
 
@@ -74,7 +76,7 @@ Hai mực trên giấy trắng. Nền tối là giấy xanh rêu đậm, mực s
 | Mảnh | File | Dùng khi |
 |---|---|---|
 | Tờ lịch | `components/day-leaf.tsx` | Hôm nay, Đăng nhập, Đăng ký |
-| Đầu trang | `components/page-header.tsx`, `period-nav.tsx` | Mọi trang khác; trang theo kỳ thì tên trang là tên kỳ |
+| Đầu trang | `components/page-header.tsx`, `period-nav.tsx` | Mọi trang khác; trang theo kỳ thì tên màn trước, kỳ đang xem (23px) nằm giữa nút lùi và tới |
 | Lề số | `components/margin-section.tsx` | Nhóm theo ngày, mục tiêu với tiến độ, nhật ký |
 | Dòng việc | `components/tasks/task-row.tsx` | Mọi chỗ có việc |
 | Dòng thêm | `components/add-line.tsx` | Mọi chỗ thêm mới |

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "./types";
-import { dayRows, planToday, sinceLabel, tomorrowCandidates, topOf } from "./today";
+import { dayRows, nextUp, plannedFor, planToday, sinceLabel, tomorrowCandidates, topOf } from "./today";
 
 const task = (id: string, o: Partial<Task> = {}): Task => ({
   id, title: id, project: null, status: "Chưa làm", priority: null, deadline: null, plannedOn: null, note: "",
@@ -46,7 +46,7 @@ describe("Hôm nay làm (SPEC.md mục 5.1)", () => {
     expect(planToday(today, [task("qua-han", { deadline: "2026-10-20" }), task("con-han", { deadline: "2026-10-23" })]).due.map((t) => t.id)).toEqual(["qua-han"]);
   });
 
-  it("ngày mai: đã xếp ngày mai, việc hôm nay còn dở, rồi việc chưa xếp; bỏ việc xếp ngày khác và việc đã xong", () => {
+  it("ngày mai: việc hôm nay còn dở, rồi việc chưa xếp; việc đã xếp mai không chiếm chỗ của việc còn dở", () => {
     const ts2 = [
       task("a", { plannedOn: "2026-10-23" }),
       task("b", { priority: "Cao" }),
@@ -54,7 +54,12 @@ describe("Hôm nay làm (SPEC.md mục 5.1)", () => {
       task("d", { plannedOn: today }),
       task("e", { plannedOn: today, status: "Xong", doneOn: today }),
     ];
-    expect(tomorrowCandidates(today, ts2).map((t) => t.id)).toEqual(["a", "d", "b"]);
+    expect(tomorrowCandidates(today, ts2).map((t) => t.id)).toEqual(["d", "b"]);
+    const busy = [...Array.from({ length: 10 }, (_, i) => task(`mai-${i}`, { plannedOn: "2026-10-23" })), ...Array.from({ length: 12 }, (_, i) => task(`do-${i}`, { plannedOn: "2026-10-20" })), task("sau")];
+    expect(tomorrowCandidates(today, busy)).toHaveLength(12);
+    expect(plannedFor("2026-10-23", busy)).toHaveLength(10);
+    expect(nextUp(today, ts2)).toMatchObject({ day: "2026-10-23", tasks: [{ id: "a" }] });
+    expect(nextUp(today, [task("x")])).toBeNull();
   });
 
   it("nhãn việc trễ", () => {

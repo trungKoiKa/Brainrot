@@ -97,18 +97,18 @@ function useGoalActions(initial: GoalItem[]) {
     },
     pickTask: (g: Goal, t: Named) =>
       run(() => linkTaskAction(t.id, g.id), { inline: true, after: () => undoToast(`Đã thêm “${t.title}” vào mục tiêu`, () => run(() => linkTaskAction(t.id, null))) }),
-    newTask: (g: Goal, text: string) => {
+    newTask: (g: Goal, text: string, day: string, asIs: boolean) => {
       let id = "";
       const today = workdayVN();
-      const { form, title, plannedOn, read } = newTask(text, { today, goal: g.id });
-      const when = sayWhen(plannedOn, read, today);
+      const { form, title, plannedOn, read } = newTask(text, { today, day, goal: g.id, asIs });
+      const when = sayWhen(plannedOn, read, today, "để sau");
       return run(
         async () => {
           const res = await addTask(form);
           if (res.ok) id = res.id;
           return res;
         },
-        { inline: true, after: () => undoToast(`Đã thêm “${title}”${when && `, ${when}`}`, () => run(() => undoAddTask(id))) },
+        { inline: true, after: () => undoToast(`Đã thêm “${title}”, ${when}`, () => run(() => undoAddTask(id))) },
       );
     },
   };

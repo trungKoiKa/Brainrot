@@ -155,7 +155,7 @@ export function EditableTitle({
 
 /** Một dòng "nhãn + giá trị", kẻ dưới như dòng việc. `wide`: giá trị dài thì trên điện thoại xuống dưới nhãn. */
 /** Ô chọn trong ngăn: chữ trần, chỉ có mũi tên, cho khớp các dòng khác. */
-export const PLAIN_SELECT = "min-h-11! max-w-full truncate border-0! bg-transparent pr-7! pl-0! [background-position-x:right]!";
+export const PLAIN_SELECT = "min-h-11! max-w-full truncate border-0! bg-transparent pr-7! pl-0! [background-position-x:right]! focus-visible:outline-3! focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-0!";
 
 export function Field({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (

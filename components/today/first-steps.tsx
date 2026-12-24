@@ -11,7 +11,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AddLine } from "@/components/add-line";
 import { DayLeaf } from "@/components/day-leaf";
-import { newTask } from "@/components/tasks/new-task";
+import { newTask, sayWhen } from "@/components/tasks/new-task";
+import { ReadDate } from "@/components/tasks/use-add-task";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ import { MAX_GOAL_TITLE } from "@/lib/goals";
 import { MAX_HABIT_NAME, SUGGESTED_HABITS, readPerWeek } from "@/lib/habits";
 import { monthOf, periodOf } from "@/lib/period";
 import { MAX_TEXT } from "@/lib/quick-capture";
+import { readQuickDate, sayDay } from "@/lib/quick-date";
 import { reach } from "@/lib/reach";
 import { readTryTasks, writeTryTasks } from "@/lib/try-tasks";
 import { TODAY_GRID, WORK_COLUMN } from "./today-skeleton";
@@ -96,13 +98,17 @@ function BigInput({ label, note, value, onChange, maxLength, inputRef }: { label
 }
 
 /** Nút chính và lối đi tiếp không cần trả lời; điện thoại thì nút rộng hết màn. */
-function Actions({ main, skip, onSkip, disabled }: { main: ReactNode; skip: string; onSkip: () => void; disabled: boolean }) {
+function Actions({ step, main, skip, onSkip, disabled }: { step: 1 | 2 | 3; main: ReactNode; skip: string; onSkip: () => void; disabled: boolean }) {
   return (
     <div className="flex items-center gap-x-3 gap-y-1 max-md:flex-col max-md:items-stretch">
       {main}
       <Button variant="ghost" className="h-13.5 px-5 text-muted-foreground" disabled={disabled} onClick={onSkip}>
         {skip}
       </Button>
+      <p className="text-muted-foreground max-md:text-center md:ml-auto">
+        <span className="sr-only">Bước </span>
+        {step}/3
+      </p>
     </div>
   );
 }
@@ -117,6 +123,9 @@ const Problem = ({ text }: { text: string | null }) =>
 
 function TaskStep({ today, onStart, onDone, onSkip }: { today: string; onStart: () => void; onDone: (task: { id: string; title: string } | null) => void; onSkip: () => void }) {
   const [title, setTitle] = useState("");
+  const [asIs, setAsIs] = useState(false);
+  const read = asIs ? null : readQuickDate(title, today);
+  const router = useRouter();
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
@@ -129,8 +138,9 @@ function TaskStep({ today, onStart, onDone, onSkip }: { today: string; onStart: 
     onStart();
     start(async () => {
       let first: { id: string; title: string } | null = null;
+      const when: string[] = [];
       for (const [i, text] of tried.entries()) {
-        const { form, title: name } = newTask(text, { today, day: today });
+        const { form, title: name, plannedOn, read: hit } = newTask(text, { today, day: today });
         const res = await reach(() => createTaskAction({}, form));
         if (!res.ok) {
           setTitle(text);
@@ -138,8 +148,9 @@ function TaskStep({ today, onStart, onDone, onSkip }: { today: string; onStart: 
           return setProblem(res.message ?? "Chưa thêm được việc.");
         }
         if ("id" in res && res.id) first ??= { id: res.id, title: name };
+        when.push(sayWhen(plannedOn, hit, today));
       }
-      toast(tried.length === 1 ? "Việc bạn gõ lúc nãy đã nằm trong lịch." : `${tried.length} việc bạn gõ lúc nãy đã nằm trong lịch.`, { duration: UNDO_MS });
+      toast(tried.length === 1 ? `Việc bạn gõ lúc nãy đã vào lịch: ${when[0]}.` : `${tried.length} việc bạn gõ lúc nãy đã nằm trong lịch.`, { duration: UNDO_MS, action: { label: "Xem", onClick: () => router.push("/tasks") } });
       onDone(first);
     });
   });
@@ -155,21 +166,38 @@ function TaskStep({ today, onStart, onDone, onSkip }: { today: string; onStart: 
     setProblem(null);
     onStart();
     start(async () => {
-      const { form, title: name } = newTask(text, { today, day: today });
+      const { form, title: name, plannedOn, read: hit } = newTask(text, { today, day: today, asIs });
       const res = await reach(() => createTaskAction({}, form));
       if (!res.ok) return setProblem(res.message ?? "Chưa thêm được việc.");
+      if (plannedOn !== today) toast(`Đã ghi “${name}”: ${sayWhen(plannedOn, hit, today)}`, { duration: UNDO_MS });
       onDone("id" in res && res.id ? { id: res.id, title: name } : null);
     });
   }
 
   return (
     <form onSubmit={submit}>
-      <BigInput label="Hôm nay bạn cần làm gì?" value={title} onChange={setTitle} maxLength={MAX_TEXT} inputRef={input} />
+      <BigInput
+        label="Hôm nay bạn cần làm gì?"
+        value={title}
+        onChange={(v) => {
+          setTitle(v);
+          setProblem(null);
+          if (!v.trim()) setAsIs(false);
+        }}
+        maxLength={MAX_TEXT}
+        inputRef={input}
+      />
+      {read && (
+        <div className="-mt-1 mb-3 -ml-3">
+          <ReadDate read={read} today={today} onKeep={() => setAsIs(true)} />
+        </div>
+      )}
       <Problem text={problem} />
       <Actions
+        step={1}
         main={
           <Button type="submit" disabled={pending} className={MAIN}>
-            {pending ? "Đang ghi…" : "Ghi vào hôm nay"}
+            {pending ? "Đang ghi…" : read?.day && read.day !== today ? `Ghi vào ${sayDay(read.day, today)}` : "Ghi vào hôm nay"}
           </Button>
         }
         skip="Bỏ qua cả 3 bước"
@@ -242,6 +270,7 @@ function HabitStep({ today, onDone }: { today: string; onDone: () => void }) {
       <div className="mt-5.5">
         <Problem text={problem} />
         <Actions
+          step={2}
           main={
             <Button disabled={pending || names.length === 0} onClick={save} className={MAIN}>
               {pending ? "Đang lưu…" : names.length > 1 ? `Giữ ${names.length} thói quen` : "Giữ thói quen này"}
@@ -288,7 +317,10 @@ function GoalStep({ today, task, onDone }: { today: string; task: { id: string; 
         label="Tuần này bạn muốn đạt được điều gì?"
         note="Mục tiêu là điều lớn hơn, nhiều việc nhỏ cộng lại thì tới."
         value={title}
-        onChange={setTitle}
+        onChange={(v) => {
+          setTitle(v);
+          setProblem(null);
+        }}
         maxLength={MAX_GOAL_TITLE}
         inputRef={input}
       />
@@ -300,6 +332,7 @@ function GoalStep({ today, task, onDone }: { today: string; task: { id: string; 
       )}
       <Problem text={problem} />
       <Actions
+        step={3}
         main={
           <Button type="submit" disabled={pending} className={MAIN}>
             {pending ? "Đang lưu…" : "Đặt mục tiêu"}

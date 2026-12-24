@@ -135,7 +135,7 @@ const HabitName = ({ habit, className = "" }: { habit: Habit; className?: string
 
 // ---------- Tuần ----------
 
-const WEEK = "grid grid-cols-7 md:grid-cols-[minmax(0,1fr)_repeat(7,4rem)] min-[68.75rem]:grid-cols-[minmax(0,1fr)_repeat(7,7rem)]";
+const WEEK = "grid grid-cols-7 md:grid-cols-[minmax(0,1fr)_repeat(7,4rem)] min-[68.75rem]:grid-cols-[minmax(0,1fr)_repeat(7,var(--day-col,7rem))]";
 
 function WeekView({ rows, days, today, done, toggle }: ViewProps) {
   return (
@@ -152,7 +152,7 @@ function WeekView({ rows, days, today, done, toggle }: ViewProps) {
         {rows.map((r) => (
           <li key={r.habit.id} className={`border-t border-line md:min-h-23 ${WEEK}`}>
             <div className="col-span-full flex items-center gap-x-4 pt-3 pb-1.5 max-md:justify-between md:col-span-1 md:flex-col md:items-start md:justify-center md:py-3 md:pr-4">
-              <HabitName habit={r.habit} />
+              <HabitName habit={r.habit} className="relative after:absolute after:-inset-x-2 after:-inset-y-2.5" />
               {!!r.habit.perWeek && <WeekGoal count={weekCount(r.habit.name, done, days[0])} perWeek={r.habit.perWeek} />}
             </div>
             <DayCells habit={r.habit} days={days} done={doneDays(done, r.habit)} today={today} variant="week" onToggle={(d, on) => toggle(d, r.habit, on)} />

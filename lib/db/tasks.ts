@@ -117,6 +117,13 @@ export async function setTaskPlannedOn(db: Db, userId: string, id: string, day: 
   if (!res.length) throw new Error("Không tìm thấy task");
 }
 
+/** Dời nhiều việc một lượt; việc của người khác hoặc đã xong thì bỏ qua. */
+export async function setTasksPlannedOn(db: Db, userId: string, moves: readonly { id: string; day: string | null }[]): Promise<void> {
+  const byDay = new Map<string | null, string[]>();
+  for (const m of moves) byDay.set(m.day, [...(byDay.get(m.day) ?? []), m.id]);
+  for (const [day, ids] of byDay) await db.update(tasks).set({ plannedOn: day }).where(and(eq(tasks.userId, userId), inArray(tasks.id, ids), ne(tasks.status, "Xong")));
+}
+
 export const TOP_FULL = "Mỗi ngày chỉ chọn 3 việc quan trọng. Bỏ một việc trước đã.";
 
 /**

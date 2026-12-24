@@ -137,15 +137,19 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
   tại chỗ, có Hoàn tác; việc xong ở nguyên chỗ tới hết ngày. Việc nào quan trọng thì chọn trong ngăn chi tiết; server chặn việc thứ 4; dời ngày
   thì hết quan trọng.
 - **Thói quen:** mỗi thói quen một ô vuông của hôm nay. Ngày khác tích ở màn Thói quen.
+- **Nhiều việc tồn:** trên 4 việc từ hôm trước thì gập thành một dòng "14 việc từ hôm trước"; mở ra có **Dời … việc sang hôm nay** và **Để sau hết**,
+  Hoàn tác được cả lượt. Nhóm Trễ ở màn Việc cũng có hai nút này. Việc quá hạn thì không dời theo lượt, phải đổi hạn.
+- Hôm nay chưa có việc nào mà sắp tới có thì hiện luôn, ví dụ "Ngày mai: Mua sữa".
 - **Từ 18:00** có thêm "Viết nhật ký" và "Việc cho mai" mở ngay tại chỗ; ban ngày chỉ là link. Chọn cho mai: mỗi việc một
-  nút "Để mai", bấm lại thì về ngày cũ.
+  nút "Để mai", bấm lại thì về ngày cũ. Việc còn dở hiện đủ; việc đã xếp sẵn cho mai chỉ là một dòng đếm.
 
 ### 5.2 Việc — "Còn những gì?"
 
 - **Thêm việc:** gõ tên rồi chọn Hôm nay / Mai / Để sau / Ngày khác, mặc định Hôm nay. Hạn, dự án, mục tiêu đặt trong ngăn chi tiết.
 - **Viết ngày ngay trong câu** (`lib/quick-date.ts`), ở mọi chỗ thêm việc kể cả Ctrl+K: "mai", "thứ 6 tuần sau", "3 ngày nữa", "cuối tháng", "25/12" ở đầu
   hoặc cuối câu thành ngày làm; có "hạn" hay "trước" đứng trước thì thành hạn. Gõ không dấu cũng được. Ngày đọc được hiện ngay dưới ô, bấm "Giữ
-  nguyên chữ" thì thôi. Phân vân thì không đọc: "sinh nhật chị Mai", "đọc 1/2 chương" giữ nguyên.
+  nguyên chữ" thì thôi. Giờ viết sau ngày ("mai 9h") thì ở lại trong tên. Phân vân thì không đọc: "sinh nhật chị Mai", "đọc 1/2 chương", "lần thứ 2",
+  "28/12 đến 30/12", và ngày vừa qua trong 60 ngày đều giữ nguyên.
 - **Lặp lại** (`lib/repeat.ts`): mỗi ngày, thứ Hai tới thứ Sáu, mỗi thứ …, ngày … mỗi tháng. Đặt trong ngăn chi tiết hoặc viết trong câu ("đổ rác mỗi
   thứ 6"). Tích xong thì lần kế tiếp tự hiện ở ngày của nó; lần đã lỡ thì bỏ qua, không dồn. Dời một lần không làm lệch các lần sau. Bỏ tích thì
   lần kế tiếp mất, trừ khi đã sửa. Mục tiêu đã hết kỳ thì lần kế tiếp không thuộc mục tiêu đó nữa. Muốn dừng thì chọn "Không" hoặc xoá việc.
@@ -174,6 +178,7 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
   thì xét %, chưa hết kỳ thì phải làm đủ số ngày của cả kỳ); hoặc mọi việc gắn kèm đã xong.
   Mục tiêu lớn **không** tự xong theo mục tiêu nhỏ.
 - **Bấm tên** mở ngăn chi tiết, sửa và tự lưu ở đó: tên, để tới mục tiêu lớn hơn, gắn thói quen và ngưỡng %, đánh dấu xong, chia nhỏ (mục 13.2), xoá.
+- **Thêm việc dưới mục tiêu** cũng chọn được Hôm nay / Mai / Để sau (mặc định Để sau) và câu báo nói rõ ngày.
 - **Chuyển sang kỳ sau** chỉ hiện khi kỳ đã hết và còn mục tiêu chưa có ở kỳ sau: tạo bản sao các mục tiêu chưa xong, giữ thói quen và số % cần
   đạt, không kèm việc; có Hoàn tác.
 - Một tuần chỉ có một tên: "Tuần này" hoặc khoảng ngày "Tuần 14–20/12", không dùng số thứ tự tuần.
@@ -207,8 +212,8 @@ Ba chữ lớn trên cùng, mỗi chữ một trang:
 
 ## 6. Quy tắc chung
 
-- **Hoàn tác:** mọi thao tác xoá / dời / tích xong / bỏ gắn hiện toast có nút Hoàn tác **8 giây**, dừng đếm khi rê
-  chuột hoặc có focus bàn phím (`sonner`, `useAutoDismiss`).
+- **Hoàn tác:** mọi thao tác xoá / dời / tích xong / bỏ gắn hiện toast có nút Hoàn tác **8 giây**, ở lại
+  khi đang rê chuột hoặc có focus bàn phím (`components/undo-toast.ts`).
 - **Dòng thêm:** Enter là ô trống ngay để gõ mục kế, các lần thêm lưu lần lượt đúng thứ tự gõ. Lưu lỗi thì chữ quay lại ô; ô đã có chữ khác hoặc
   đã rời trang thì câu báo giữ nó, kèm nút "Thử lại", tới khi lưu được hoặc bấm đóng.
 - **Trang mở qua đêm** tự lấy bản mới khi quay lại, lúc sang ngày (0:00, 4:00) và tới tối (18:00) (`components/day-watch.tsx`).

@@ -2,8 +2,6 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { CircleAlertIcon } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -31,10 +29,9 @@ export function LoginForm({ next }: { next: string }) {
           </Link>
         </Field>
         {state.error && (
-          <Alert variant="destructive">
-            <CircleAlertIcon aria-hidden="true" />
-            <AlertDescription>{state.error}</AlertDescription>
-          </Alert>
+          <p role="alert" className="text-danger">
+            {state.error}
+          </p>
         )}
         <Button type="submit" disabled={pending} className="h-13.5">
           {pending ? "Đang kiểm tra…" : "Đăng nhập"}

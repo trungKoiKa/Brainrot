@@ -16,6 +16,7 @@ import { formatDay } from "@/lib/date";
 import { focusSoon } from "@/lib/focus";
 import type { Task } from "@/lib/types";
 import { dayHeading, groupTasks, plannedNote } from "@/lib/week-days";
+import { MoveBacklog } from "./backlog";
 import { doneText } from "./done-text";
 import { NewTaskForm } from "./task-forms";
 import { TaskRow } from "./task-row";
@@ -104,6 +105,7 @@ export function TaskBoard({ tasks: initial, projects, today: served }: { tasks: 
           return (
             <MarginSection key={group} word mark={group === "late" ? "Trễ" : "Để sau"} tone={group === "late" ? "danger" : "text"}>
               {rows}
+              {group === "late" && <MoveBacklog tasks={list} today={today} />}
             </MarginSection>
           );
         return (

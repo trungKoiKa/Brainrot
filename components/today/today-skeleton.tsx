@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * Lưới của màn Hôm nay. Máy tính: tờ lịch và thói quen ở cột trái, việc ở cột phải. Điện thoại: tờ lịch, việc, rồi thói quen.
  * Hàng thứ hai giãn hết phần thừa để thói quen luôn đứng sát dưới tờ lịch dù danh sách việc dài.
  */
-export const TODAY_GRID = "grid grid-cols-1 gap-x-18 lg:grid-cols-[27rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start";
+export const TODAY_GRID = "grid grid-cols-1 gap-x-18 lg:grid-cols-[var(--leaf-col,27rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start";
 /** Cột việc trong lưới trên */
 export const WORK_COLUMN = "min-w-0 max-lg:mt-3.5 lg:col-start-2 lg:row-span-2 lg:row-start-1";
 

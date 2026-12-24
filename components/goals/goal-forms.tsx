@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { carryOverGoalsAction, createGoalAction, trashGoalAction } from "@/app/actions/goals";
 import { AddLine } from "@/components/add-line";
+import { WhenPicker } from "@/components/tasks/when-picker";
 import { NativeSelect } from "@/components/native-select";
 import { Button } from "@/components/ui/button";
 import { undoToast } from "@/components/undo-toast";
@@ -13,6 +14,7 @@ import { useAddLine } from "@/components/use-add-line";
 import { MAX_GOAL_TITLE } from "@/lib/goals";
 import type { Level } from "@/lib/period";
 import { MAX_TEXT } from "@/lib/quick-capture";
+import { readQuickDate } from "@/lib/quick-date";
 import { reach } from "@/lib/reach";
 import { fold } from "@/lib/text";
 import type { Named, Up } from "./goal-panel";
@@ -66,8 +68,11 @@ export function AddGoal({ level, periodKey, name, up }: { level: Level; periodKe
  * Gõ tên rồi Enter là tạo việc mới; việc đang có khớp chữ gõ hiện bên dưới để chọn. Trùng hẳn tên một việc đang có thì dùng
  * việc đó, không tạo thêm bản nữa.
  */
-export function AddTask({ openTasks, onNew, onPick }: { openTasks: Named[]; onNew: (title: string) => Promise<string | null>; onPick: (t: Named) => Promise<string | null> }) {
+export function AddTask({ today, openTasks, onNew, onPick }: { today: string; openTasks: Named[]; onNew: (title: string, day: string, asIs: boolean) => Promise<string | null>; onPick: (t: Named) => Promise<string | null> }) {
   const { text, line, add } = useAddLine();
+  const [picked, setPicked] = useState(""); // "" = để sau
+  const [asIs, setAsIs] = useState(false);
+  const read = asIs ? null : readQuickDate(text, today);
   const q = fold(text.trim());
   const shown = q ? openTasks.filter((t) => fold(t.title).includes(q)).slice(0, 3) : [];
 
@@ -75,14 +80,26 @@ export function AddTask({ openTasks, onNew, onPick }: { openTasks: Named[]; onNe
     <AddLine
       label="Thêm việc"
       {...line}
-      onSubmit={() =>
-        add((title) => {
-          const same = openTasks.find((t) => t.title.trim().toLowerCase() === title.toLowerCase());
-          return same ? onPick(same) : onNew(title);
-        })
-      }
+      onChange={(v) => {
+        if (!v.trim()) setAsIs(false);
+        line.onChange(v);
+      }}
+      onSubmit={() => {
+        setAsIs(false);
+        add(
+          (title) => {
+            const same = openTasks.find((t) => t.title.trim().toLowerCase() === title.toLowerCase());
+            return same ? onPick(same) : onNew(title, picked, asIs);
+          },
+          () => {
+            setAsIs(asIs);
+            return true;
+          },
+        );
+      }}
       maxLength={MAX_TEXT}
     >
+      <WhenPicker today={today} picked={picked} onPick={setPicked} read={read} keepText={() => setAsIs(true)} />
       {shown.length > 0 && (
         <div className="w-full">
           <p className="px-3 text-[0.9375rem] text-muted-foreground">Hoặc chọn việc đang có</p>

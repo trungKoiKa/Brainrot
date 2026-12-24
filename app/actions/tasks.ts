@@ -2,7 +2,7 @@
 
 import { getTaskProjects } from "@/lib/db/data";
 import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-db";
-import { createTask, deleteTask, GOAL_GONE, markTaskDone, patchTask, PROJECT_GONE, reopenTask, restoreTask, setTaskPlannedOn, setTaskTop, TOP_FULL, type TaskPatch, type TaskSnapshot } from "@/lib/db/tasks";
+import { createTask, deleteTask, GOAL_GONE, markTaskDone, patchTask, PROJECT_GONE, reopenTask, restoreTask, setTaskPlannedOn, setTaskTop, setTasksPlannedOn, TOP_FULL, type TaskPatch, type TaskSnapshot } from "@/lib/db/tasks";
 import { isDay, isId } from "@/lib/ids";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { isRepeat } from "@/lib/repeat";
@@ -64,6 +64,16 @@ export async function planTaskAction(pageId: string, day: string | null): Promis
   if (!isId(pageId)) return { ok: false, error: BAD_ID };
   if (day !== null && !isDay(day)) return { ok: false, error: "Ngày không hợp lệ." };
   return okOnly(await runWrite("planTask", (db, userId) => setTaskPlannedOn(db, userId, pageId, day)));
+}
+
+const MAX_MOVES = 500;
+
+/** Dời cả đống việc tồn một lượt, và hoàn tác lượt dời đó. */
+export async function planTasksAction(moves: { id: string; day: string | null }[]): Promise<CompleteTaskResult> {
+  if (!(await isSignedIn())) return { ok: false, error: SESSION_EXPIRED };
+  if (!Array.isArray(moves) || !moves.every((m) => isId(m?.id) && (m.day === null || isDay(m.day)))) return { ok: false, error: BAD_REQUEST };
+  if (moves.length > MAX_MOVES) return { ok: false, error: `Mỗi lượt dời tối đa ${MAX_MOVES} việc.` };
+  return okOnly(await runWrite("planTasks", (db, userId) => setTasksPlannedOn(db, userId, moves)));
 }
 
 /** Gắn / bỏ sao "3 việc" cho một ngày (SPEC.md mục 12.1). `day` null = bỏ sao. */

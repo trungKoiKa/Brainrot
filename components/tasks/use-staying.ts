@@ -20,7 +20,7 @@ export function useStaying() {
     const open = (r: HTMLElement) => r.querySelector(box("false")) !== null;
     const next = going ? (rows.slice(at + 1).find(open) ?? rows.slice(0, at).findLast(open)) : undefined;
     setStaying([]);
-    if (going) focusSoon(next ? `[data-open-tasks] [data-task-id="${next.dataset.taskId}"] [role=checkbox]` : "main form input");
+    if (going) focusSoon(next ? `[data-open-tasks] [data-task-id="${next.dataset.taskId}"] [role=checkbox]` : "main form textarea");
   };
 
   return {

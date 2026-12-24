@@ -28,7 +28,7 @@ export function DayLeaf({ day: given, heading = false, children }: { day?: strin
       <p aria-hidden="true" className="display hidden text-[1.4375rem] leading-none lg:block">
         Tháng {m}, {y}
       </p>
-      <p aria-hidden="true" className="num pointer-events-none -ml-1 select-none text-[min(10.25rem,44vw)] leading-[0.74] tracking-[-0.012em] whitespace-nowrap lg:mt-4 lg:mb-9 lg:-ml-2 lg:text-[27.5rem]">
+      <p aria-hidden="true" className="num pointer-events-none -ml-1 select-none text-[min(10.25rem,44vw)] leading-[0.74] tracking-[-0.012em] whitespace-nowrap lg:mt-4 lg:mb-[0.08em] lg:-ml-2 lg:text-[min(var(--leaf,27.5rem),47vh)]">
         {d}
       </p>
       <div className="min-w-0">

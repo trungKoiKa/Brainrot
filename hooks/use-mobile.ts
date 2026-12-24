@@ -1,16 +1,15 @@
 import * as React from "react"
 
-const MOBILE_BREAKPOINT = 768
-const QUERY = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`
+/** Từ 1280px thì ngăn chi tiết đứng cạnh trang, trang co lại (app/globals.css → data-shell); hẹp hơn thì ngăn phủ lên trang */
+const QUERY = "(max-width: 1279px)"
 
-// Viết lại bằng useSyncExternalStore (bản shadcn gọi setState trong effect → lỗi lint react-hooks của repo)
 function subscribe(onChange: () => void) {
   const mql = window.matchMedia(QUERY)
   mql.addEventListener("change", onChange)
   return () => mql.removeEventListener("change", onChange)
 }
 
-export function useIsMobile() {
+export function useNoRoomBeside() {
   return React.useSyncExternalStore(
     subscribe,
     () => window.matchMedia(QUERY).matches,

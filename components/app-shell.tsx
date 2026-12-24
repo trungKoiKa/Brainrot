@@ -16,14 +16,14 @@ export function AppShell({ account, children }: { account?: React.ReactNode; chi
   useLayoutEffect(() => applyPage(), []);
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div data-shell className="flex min-h-dvh flex-col">
       {/* Bỏ qua các mục điều hướng, nhảy thẳng vào nội dung */}
       <a href="#noi-dung" className="sr-only z-50 bg-surface px-3 py-2 font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Bỏ qua, tới nội dung
       </a>
       <header className="relative z-10 bg-band text-on-band">
         <div className="mx-auto flex h-[3.125rem] max-w-[79rem] items-stretch pr-1 pl-4 md:h-15 md:px-8">
-          <Link href="/today" className="display mr-9 flex items-center text-[1.4375rem] max-lg:mr-4 max-md:mr-0 max-md:text-[min(1.4375rem,7vw)] md:pt-1 md:text-[1.625rem]">
+          <Link href="/today" className="display mr-9 flex items-center text-[1.4375rem] max-lg:mr-3 max-md:mr-0 max-md:text-[min(1.4375rem,7vw)] md:pt-1 md:text-[1.625rem]">
             Brainrot
           </Link>
           <nav aria-label="Điều hướng chính" className="flex items-end max-md:hidden">
@@ -34,7 +34,7 @@ export function AppShell({ account, children }: { account?: React.ReactNode; chi
                   key={item.href}
                   href={item.href}
                   aria-current={on ? "page" : undefined}
-                  className={`flex h-12 items-center rounded-t-sm px-4.5 font-medium transition-colors max-lg:px-3 ${on ? "bg-background text-foreground" : "hover:bg-band-hover"}`}
+                  className={`flex h-12 items-center rounded-t-sm px-4.5 font-medium whitespace-nowrap transition-colors max-lg:px-2 ${on ? "bg-background text-foreground" : "hover:bg-band-hover"}`}
                 >
                   {item.label}
                 </Link>

@@ -22,7 +22,7 @@ export function LinkTabs({ label, items }: { label: string; items: { href: strin
 
 const step = "flex size-11 shrink-0 items-center justify-center rounded-sm transition-colors hover:bg-accent-soft";
 
-/** Tên trang chính là kỳ đang xem ("Tuần này", "Tháng 12"), kèm nút lùi / tới. */
+/** Tên màn, rồi kỳ đang xem ("Tuần này", "Tháng 12") nằm giữa nút lùi và tới. */
 export function PeriodHeader({
   page,
   title,
@@ -32,7 +32,6 @@ export function PeriodHeader({
   now,
   aside,
 }: {
-  /** Tên màn, chỉ cho trình đọc màn hình: thẻ đang mở trên gáy lịch đã nói với người nhìn */
   page: string;
   title: string;
   /** "tuần", "tháng"… */
@@ -44,28 +43,21 @@ export function PeriodHeader({
   aside?: React.ReactNode;
 }) {
   return (
-    <PageHeader
-      title={
-        <>
-          <span className="sr-only">{page}: </span>
-          {title}
-        </>
-      }
-      aside={aside}
-    >
-      <nav aria-label={`Đổi ${word}`} className="flex shrink-0 items-center max-md:-mr-2.5">
+    <PageHeader title={page} aside={aside}>
+      <nav aria-label={`Đổi ${word}`} className="flex min-w-0 flex-wrap items-center max-md:-ml-2.5 max-md:w-full md:ml-5">
         <Link href={prev} aria-label={`Xem ${word} trước`} className={step}>
           <ChevronLeftIcon aria-hidden="true" className="size-6" strokeWidth={2.6} />
         </Link>
+        <h2 className="min-w-0 px-1 text-xl leading-tight font-semibold md:text-[1.4375rem]">{title}</h2>
         <Link href={next} aria-label={`Xem ${word} sau`} className={step}>
           <ChevronRightIcon aria-hidden="true" className="size-6" strokeWidth={2.6} />
         </Link>
+        {now && (
+          <Link href={now} className="flex h-11 items-center rounded-sm px-3 font-semibold text-primary hover:bg-accent-soft">
+            Về {word === "năm" ? "năm nay" : `${word} này`}
+          </Link>
+        )}
       </nav>
-      {now && (
-        <Link href={now} className="flex h-11 items-center rounded-sm px-3 font-semibold text-primary hover:bg-accent-soft max-md:-ml-3 max-md:basis-full">
-          Về {word === "năm" ? "năm nay" : `${word} này`}
-        </Link>
-      )}
     </PageHeader>
   );
 }
