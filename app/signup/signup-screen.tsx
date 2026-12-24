@@ -23,7 +23,7 @@ export function SignUpScreen({ next }: { next: string }) {
   if (state.code) {
     return (
       <AuthShell title="Lưu mã này" lead="Quên mật khẩu thì chỉ mã này mở lại được tài khoản. Muốn xem lại thì vào Cài đặt.">
-        <RecoveryCode code={state.code} next={state.next ?? HOME_PATH} />
+        <RecoveryCode code={state.code} email={state.email} next={state.next ?? HOME_PATH} />
       </AuthShell>
     );
   }

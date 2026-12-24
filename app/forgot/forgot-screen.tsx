@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth-shell";
+import { Contact } from "@/components/contact";
 import { PasswordInput } from "@/components/password-input";
 import { RecoveryCode } from "@/components/recovery-code";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ export function ForgotScreen() {
   if (state.code) {
     return (
       <AuthShell title="Đã đổi mật khẩu" lead="Đây là mã mới của bạn, mã cũ không dùng được nữa.">
-        <RecoveryCode code={state.code} next={HOME_PATH} />
+        <RecoveryCode code={state.code} email={state.email} next={HOME_PATH} />
       </AuthShell>
     );
   }
@@ -53,7 +54,9 @@ export function ForgotScreen() {
             <FieldLabel htmlFor="code">Mã lấy lại mật khẩu</FieldLabel>
             <Input id="code" name="code" autoComplete="off" autoCapitalize="characters" spellCheck={false} defaultValue={state.typed} aria-describedby={state.error ? "code-note code-error" : "code-note"} />
             {state.error && <FieldError id="code-error">{state.error}</FieldError>}
-            <FieldDescription id="code-note">16 chữ và số. Chưa lưu mã thì báo người quản lý trang đặt lại giúp.</FieldDescription>
+            <FieldDescription id="code-note">16 chữ và số, trong file bạn đã tải hoặc chỗ bạn đã chép.
+              <Contact before="Mất cả mã lẫn mật khẩu thì viết cho" />
+            </FieldDescription>
           </Field>
           <Field data-invalid={!!state.passwordError}>
             <FieldLabel htmlFor="password">Mật khẩu mới</FieldLabel>

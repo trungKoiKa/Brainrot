@@ -91,8 +91,8 @@ Mỗi ô văn bản ≤ 2000 ký tự; mỗi ô nhật ký ≤ 10.000.
 - **Đăng nhập** bằng email + mật khẩu ở `/login`. Không có Google.
 - **Quên mật khẩu** (`/forgot`): email + **mã lấy lại mật khẩu** + mật khẩu mới → vào luôn, các máy khác bị đăng xuất. Mã 16 ký tự hiện một lần sau khi
   tạo tài khoản, xem lại ở Cài đặt (phải nhập mật khẩu). Mã tính từ `AUTH_SECRET` và hash mật khẩu (`lib/recovery.ts`), không lưu trong database; đổi
-  mật khẩu hay đổi `AUTH_SECRET` thì mã cũ hết dùng và app đưa mã mới. Giới hạn lượt sai như đăng nhập, đếm riêng. Mất cả mã thì
-  Trung đặt lại bằng `npm run user:password`.
+  mật khẩu hay đổi `AUTH_SECRET` thì mã cũ hết dùng và app đưa mã mới. Giới hạn lượt sai như đăng nhập, đếm riêng. Màn đưa mã hiện lại email vừa đăng ký và nhắc một lần nếu chưa tải hay chép. Mất cả mã thì
+  viết cho `CONTACT_EMAIL` (`lib/site.ts`, trống thì không hiện), Trung đặt lại bằng `npm run user:password`.
 - Đăng xuất về trang đăng nhập kèm dòng "Bạn đã đăng xuất."
 - Cookie phiên `sb_session` = `<userId>.<hạn>.<dấu mật khẩu>.<chữ ký HMAC>`, sống 30 ngày, ký bằng `AUTH_SECRET`. Dấu mật khẩu là HMAC của hash
   đang lưu, không để lộ hash.

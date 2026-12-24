@@ -66,5 +66,5 @@ export async function recover(_prev: RecoverState, form: FormData): Promise<Reco
     console.error("recover failed:", e instanceof Error ? e.message : e);
     return { ...keep, error: "Chưa đặt lại được, thử lại sau ít phút." };
   }
-  return { code };
+  return { code, email };
 }

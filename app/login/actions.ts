@@ -24,7 +24,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const secret = process.env.AUTH_SECRET;
   if (!isDbConfigured() || !secret) {
     console.error("login: thiếu biến môi trường DATABASE_URL hoặc AUTH_SECRET");
-    return { email, error: "Trang web chưa sẵn sàng. Bạn báo người quản lý giúp nhé." };
+    return { email, error: "Trang web chưa sẵn sàng, thử lại sau nhé." };
   }
 
   let account: { id: string; hash: string } | null = null;
