@@ -40,13 +40,13 @@ _Ảnh chụp tài khoản demo (`npm run demo:seed`), 1440×900._
 | **Việc** | Còn những gì? | Mọi việc chưa xong, xếp theo ngày |
 | **Thói quen** | Tôi có đều không? | Tích theo tuần và tháng; quý và năm là số ngày đã làm mỗi tháng |
 | **Mục tiêu** | Tôi đang hướng tới đâu? | Tuần → Tháng → Quý → Năm, mỗi mục tiêu kèm việc và mục tiêu nhỏ hơn; tự xong theo việc hoặc thói quen |
-| **Ghi chép** | Đã qua thế nào, học được gì? | Nhật ký, ghi chú, ý tưởng |
+| **Ghi chép** | Đã qua thế nào, học được gì? | Nhật ký, ghi chú |
 | **Cài đặt** | | Tên, đếm ngược, dự án, lĩnh vực, nhắc mỗi ngày, cài lên máy, tải dữ liệu, mật khẩu và mã lấy lại, xoá tài khoản |
 
 **Mô hình nghiệp vụ:** một chuỗi **Mục tiêu → Việc → Ngày**. Việc xếp vào ngày bằng "Làm ngày nào" (khác "Hạn" là ngày phải xong).
 
 **Nối các màn:** bấm tên bất kỳ mục nào mở **ngăn chi tiết** với mọi thứ liên quan; gõ `[[Tên]]` trong ô chữ dài để nối sang
-mục khác; **Ctrl+K** tìm mọi thứ hoặc thêm việc, ý tưởng ở bất kỳ màn nào.
+mục khác; **Ctrl+K** tìm mọi thứ hoặc thêm việc, ghi chú ở bất kỳ màn nào.
 
 Mọi thao tác xoá / dời / tích xong có toast **Hoàn tác** 8 giây. Theme sáng / tối theo hệ điều hành, nhớ lựa chọn.
 Chi tiết hành vi từng màn: [`SPEC.md`](SPEC.md) mục 5.

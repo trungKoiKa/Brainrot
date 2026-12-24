@@ -1,4 +1,4 @@
-// Kiểm tra dữ liệu nhật ký và ý tưởng (SPEC.md mục 5.1). Hàm thuần, không gọi database → test được.
+// Kiểm tra dữ liệu nhật ký (SPEC.md mục 5.1). Hàm thuần, không gọi database → test được.
 
 /** Độ dài tối đa của mọi ô chữ dài. */
 export const MAX_TEXT = 2000;
@@ -25,11 +25,4 @@ export function parseDailyLog(input: unknown): Parsed<DailyLogInput> {
     if (data[key].length > MAX_LOG) return { ok: false, error: `"${label}" dài quá ${MAX_LOG} ký tự.` };
   }
   return { ok: true, data };
-}
-
-export function parseIdea(form: FormData): Parsed<string> {
-  const idea = text(form.get("idea")).replace(/\s*\n\s*/g, " ");
-  if (!idea) return { ok: false, error: "Ý tưởng đang trống." };
-  if (idea.length > MAX_TEXT) return { ok: false, error: `Ý tưởng dài quá ${MAX_TEXT} ký tự.` };
-  return { ok: true, data: idea };
 }

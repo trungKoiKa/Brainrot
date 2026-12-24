@@ -6,7 +6,7 @@ const show = (...a: Parameters<typeof goalMark>) => {
   const m = goalMark(...a);
   return m && [m.big + m.small, m.note].filter(Boolean).join(", ");
 };
-const habit = (count: number) => [{ kind: "habit" as const, habit: "Đọc sách", count, need: 25 }];
+const habit = (count: number) => [{ kind: "habit" as const, habit: "Đọc sách", count, need: 25, most: 31 }];
 
 describe("con số ở lề mục tiêu", () => {
   it("đếm việc và mục tiêu nhỏ hơn", () => {

@@ -1,7 +1,7 @@
 "use server";
 
 import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-db";
-import { createField, createNote, deleteField, deleteNote, FIELD_GONE, RELATED_FULL, relateNote, renameField, restoreNote, updateNote, type NoteSnapshot } from "@/lib/db/knowledge";
+import { createField, createNote, deleteField, deleteNote, FIELD_GONE, noteToTask, RELATED_FULL, relateNote, renameField, restoreNote, updateNote, type NoteSnapshot } from "@/lib/db/knowledge";
 import { isDay, isId } from "@/lib/ids";
 import { KNOWLEDGE_LEVELS, MAX_FIELD_NAME, MAX_NOTE_TITLE, MAX_RELATED_STORED, cleanFieldName, cleanSourceUrl, parseNote, parseNotePatch, type NotePatch } from "@/lib/knowledge";
 import { MAX_TEXT } from "@/lib/quick-capture";
@@ -70,6 +70,13 @@ export async function deleteNoteAction(id: string): Promise<NoteResult> {
   if (!(await isSignedIn())) return EXPIRED;
   if (!isId(id)) return INVALID;
   return okOnly(await runWrite("deleteNote", (db, userId) => deleteNote(db, userId, id)));
+}
+
+export async function noteToTaskAction(id: string): Promise<{ ok: true; id: string; title: string; summary: string } | { ok: false; error: string }> {
+  if (!(await isSignedIn())) return EXPIRED;
+  if (!isId(id)) return INVALID;
+  const r = await runWrite("noteToTask", (db, userId) => noteToTask(db, userId, id), NOTE_ERRORS);
+  return r.ok ? { ok: true, ...r.value } : r;
 }
 
 /** Hoàn tác xoá: chèn lại ghi chú từ ảnh chụp phía client. Kiểm tra lại mọi trường như khi tạo mới. */

@@ -1,22 +1,23 @@
 "use client";
 
-// Ctrl/⌘ + K (SPEC.md mục 13.1): tìm mọi mục không dấu, mở trang, thêm việc hoặc ý tưởng từ bất kỳ màn nào.
+// Ctrl/⌘ + K (SPEC.md mục 13.1): tìm mọi mục không dấu, mở trang, thêm việc hoặc ghi chú từ bất kỳ màn nào.
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import { toast } from "sonner";
-import { addIdeaAction } from "@/app/actions/capture";
+import { quickNoteAction } from "@/app/actions/knowledge";
 import { newTask, sayWhen } from "@/components/tasks/new-task";
 import { addTask as writeTask, undoAddTask } from "@/components/tasks/write-task";
 import { Button } from "@/components/ui/button";
 import { UNDO_MS, undoToast } from "@/components/undo-toast";
 import { workdayVN } from "@/lib/date";
 import { openItem } from "@/lib/links/open";
-import { KIND_LABEL } from "@/lib/links/types";
+import { itemRef, KIND_LABEL } from "@/lib/links/types";
 import { fold } from "@/lib/text";
 import { clearItemIndex, searchIndex, useItemIndex } from "./item-index";
+import { noteFromLine } from "@/lib/journal";
 import { reach } from "@/lib/reach";
 
 const PAGES = [
@@ -108,14 +109,12 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
       undoToast(`Đã thêm “${task.title}”, ${when}`, () => void reach(() => undoAddTask(res.id)));
     });
 
-  const addIdea = () =>
+  const addNote = () =>
     start(async () => {
-      const form = new FormData();
-      form.set("idea", text);
-      const res = await reach(() => addIdeaAction({}, form));
-      if (!res.ok) return setProblem(res.message ?? "Chưa lưu được ý tưởng.");
+      const res = await reach(() => quickNoteAction(noteFromLine(text)));
+      if (!res.ok) return setProblem(res.error);
       setPalette(false);
-      toast("Đã lưu ý tưởng.", { duration: UNDO_MS, action: { label: "Xem", onClick: () => router.push("/journal?tab=ideas") } });
+      toast("Đã thêm ghi chú.", { duration: UNDO_MS, action: { label: "Xem", onClick: () => openItem(itemRef("note", res.id)) } });
     });
 
   const found: Row[] = text
@@ -125,7 +124,7 @@ function PaletteBody({ inputRef }: { inputRef: React.RefObject<HTMLInputElement 
       ]
     : [];
   // Chưa gõ gì thì chỉ có ô tìm: năm trang chính đã nằm sẵn trên màn hình
-  const rows: Row[] = text ? [...found, { key: "task", text: `Thêm việc ${when}: “${task.title}”`, run: addTask }, { key: "idea", text: `Ghi ý tưởng: “${text}”`, run: addIdea }] : [];
+  const rows: Row[] = text ? [...found, { key: "task", text: `Thêm việc ${when}: “${task.title}”`, run: addTask }, { key: "note", text: `Thêm ghi chú: “${text}”`, run: addNote }] : [];
   // Không tìm thấy gì thì dòng "Thêm việc hôm nay" được chọn sẵn, đúng như chữ trong ô tìm; thêm nhầm thì có Hoàn tác
   const at = Math.min(active ?? 0, rows.length - 1);
   const note = problem ?? error ?? (!text ? null : loading ? "Đang tải danh sách…" : found.length ? null : `Không tìm thấy “${text.length > 60 ? `${text.slice(0, 59)}…` : text}”.`);

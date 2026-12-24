@@ -71,7 +71,7 @@ export function KnowledgeBoard({
         </div>
       )}
       {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
-      {notes.length === 0 && <Ask>Bạn vừa học được điều gì?</Ask>}
+      {notes.length === 0 && <Ask>Bạn muốn nhớ điều gì?</Ask>}
       {/* Đang lọc một lĩnh vực thì ghi chú mới vào luôn lĩnh vực đó, để không biến mất khỏi danh sách đang xem */}
       <NewNoteForm field={field && fields.includes(field) ? field : ""} onError={setError} />
 

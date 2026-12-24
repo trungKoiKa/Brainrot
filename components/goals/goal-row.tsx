@@ -12,6 +12,7 @@ import { goalMark } from "@/lib/goal-mark";
 import { isGoalDone } from "@/lib/goals";
 import { itemRef } from "@/lib/links/types";
 import { AddTask } from "./goal-forms";
+import { HabitLine } from "./habit-line";
 import type { ChildGoal, GoalActions, GoalItem, Named, Up } from "./goal-panel";
 
 const struck = "text-muted-foreground line-through decoration-2";
@@ -25,7 +26,7 @@ const numberLayout = `${layout} max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap
 const tickLayout = `${layout} max-md:grid-cols-[2.75rem_minmax(0,1fr)] max-md:gap-x-0 max-md:[&>:first-child]:pt-2`;
 
 export function GoalRow({
-  item: { goal, tasks, children },
+  item: { goal, tasks, children, habit },
   today,
   openTasks,
   up,
@@ -85,6 +86,7 @@ export function GoalRow({
       </div>
 
       <div role="group" aria-label={goal.title} className="min-w-0 max-md:col-span-full">
+        {habit && <HabitLine habit={habit} today={today} />}
         {(children.length > 0 || tasks.length > 0) && (
           <ul>
             {children.map((c) => (

@@ -4,11 +4,12 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { ProjectManager } from "@/components/name-list";
 import { PageHeader } from "@/components/page-header";
 import { TaskBoard } from "@/components/tasks/task-board";
 import { Skeleton } from "@/components/ui/skeleton";
 import { workdayVN } from "@/lib/date";
-import { getTaskProjects, getTasks } from "@/lib/db/data";
+import { getProjectsWithCounts, getTasks } from "@/lib/db/data";
 
 export const metadata: Metadata = { title: "Việc" };
 
@@ -45,6 +46,11 @@ async function TasksContent({ searchParams }: Pick<PageProps<"/tasks">, "searchP
   await connection(); // nhóm Trễ / Hôm nay phụ thuộc ngày hôm nay
   // Cách xem "Theo tuần" đã gộp vào danh sách theo ngày (v4): link cũ về đây
   if ((await searchParams).view !== undefined) redirect("/tasks");
-  const [tasks, projects] = await Promise.all([getTasks(), getTaskProjects()]);
-  return <TaskBoard tasks={tasks} projects={projects} today={workdayVN()} />;
+  const [tasks, projects] = await Promise.all([getTasks(), getProjectsWithCounts()]);
+  return (
+    <>
+      <TaskBoard tasks={tasks} projects={projects.map((p) => p.name)} today={workdayVN()} />
+      {tasks.length > 0 && <ProjectManager projects={projects} />}
+    </>
+  );
 }

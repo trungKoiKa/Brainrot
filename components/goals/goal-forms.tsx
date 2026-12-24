@@ -2,7 +2,7 @@
 
 // Các chỗ nhập của trang Mục tiêu (SPEC.md mục 5.4): thêm mục tiêu, thêm việc, chuyển kỳ. Sửa thì ở ngăn chi tiết.
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { carryOverGoalsAction, createGoalAction, trashGoalAction } from "@/app/actions/goals";
 import { AddLine } from "@/components/add-line";
@@ -17,7 +17,8 @@ import { MAX_TEXT } from "@/lib/quick-capture";
 import { readQuickDate } from "@/lib/quick-date";
 import { reach } from "@/lib/reach";
 import { fold } from "@/lib/text";
-import type { Named, Up } from "./goal-panel";
+import { readJson, writeJson } from "@/lib/local-store";
+import type { Last, Named, Up } from "./goal-panel";
 
 /** Toast "Đã thêm" kèm Hoàn tác (xoá mềm). Dòng vừa thêm có thể ở kỳ khác nên lỗi báo bằng toast. */
 const addedToast = (id: string, title: string) =>
@@ -119,10 +120,10 @@ export function AddTask({ today, openTasks, onNew, onPick }: { today: string; op
 }
 
 /**
- * Chuyển mục tiêu chưa xong sang kỳ sau: tạo bản sao ở kỳ sau, mục tiêu cũ giữ nguyên. Gửi đúng danh sách đang hiện là
+ * Chuyển mục tiêu chưa xong sang kỳ `to`: tạo bản sao ở đó, mục tiêu cũ giữ nguyên. Gửi đúng danh sách đang hiện là
  * chưa xong → số trên nút khớp số đã chuyển (rà soát A2 lỗi 2); xong thì ẩn nút.
  */
-export function CarryOver({ level, periodKey, goalIds, to, onError }: { level: Level; periodKey: string; goalIds: string[]; to: string; onError: (message: string) => void }) {
+export function CarryOver({ level, periodKey, goalIds, to, label, onError }: { level: Level; periodKey: string; goalIds: string[]; to: string; /** Chữ trên nút */ label?: string; onError: (message: string) => void }) {
   const [pending, start] = useTransition();
   const [carried, setCarried] = useState<string | null>(null);
   const key = goalIds.join(",");
@@ -145,8 +146,38 @@ export function CarryOver({ level, periodKey, goalIds, to, onError }: { level: L
 
   return (
     // nhãn dài trên điện thoại được xuống dòng thay vì tràn ngang (rà soát 375px)
-    <Button variant="outline" className="mt-5 h-auto min-h-11 max-w-full py-2 text-left whitespace-normal" disabled={pending} onClick={carry}>
-      {pending ? "Đang chuyển…" : `Chuyển ${goalIds.length} mục tiêu chưa xong sang ${to}`}
+    <Button variant="outline" className="h-auto min-h-11 max-w-full py-2 text-left whitespace-normal" disabled={pending} onClick={carry}>
+      {pending ? "Đang chuyển…" : (label ?? `Chuyển ${goalIds.length} mục tiêu chưa xong sang ${to}`)}
     </Button>
+  );
+}
+
+/** Đầu kỳ mới: kỳ trước còn mục tiêu dở thì nhắc ngay ở đây, đưa sang hoặc bỏ qua. Bỏ qua thì nhớ trong máy tới hết kỳ. */
+export function LastPeriod({ level, last, name, onError }: { level: Level; last: Last; /** "tuần này" */ name: string; onError: (message: string) => void }) {
+  const key = `goals-skip:${last.userId}:${level}:${last.key}`;
+  const [skipped, setSkipped] = useState(true); // máy chủ không biết đã bỏ qua chưa: đợi trình duyệt đọc rồi mới hiện
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSkipped(readJson(key, (v) => (v === true ? true : null)) ?? false);
+  }, [key]);
+  if (skipped || last.goals.length === 0) return null;
+  return (
+    <section aria-label={`Còn dở từ ${last.name}`} className="mb-2 border-b border-line pb-5">
+      <p className="mb-3 max-w-[44em] text-pretty">
+        <span className="font-semibold">{last.name[0].toUpperCase() + last.name.slice(1)} còn dở:</span> {last.goals.map((g) => g.title).join(", ")}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <CarryOver level={level} periodKey={last.key} goalIds={last.goals.map((g) => g.id)} to={name} label={`Đưa sang ${name}`} onError={onError} />
+        <Button
+          variant="ghost"
+          onClick={() => {
+            writeJson(key, true);
+            setSkipped(true);
+          }}
+        >
+          Bỏ qua
+        </Button>
+      </div>
+    </section>
   );
 }

@@ -4,7 +4,6 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { ChevronRightIcon } from "lucide-react";
 import { OpenDay, TodayLog } from "@/components/journal/day-log";
-import { IdeaInbox } from "@/components/journal/idea-inbox";
 import { LOG_LABEL } from "@/components/journal/log-labels";
 import { RecordHeader } from "@/components/journal/record-header";
 import { ItemLink } from "@/components/links/item-link";
@@ -13,17 +12,15 @@ import { MarginSection } from "@/components/margin-section";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDay, weekdayShort, workdayVN } from "@/lib/date";
-import { getAllDailyLogs, getHabits, getIdeas, getKnowledge, getTasks } from "@/lib/db/data";
+import { getAllDailyLogs, getHabits, getKnowledge, getTasks } from "@/lib/db/data";
 import { buildJournal, dayName, daySummary, firstDay, oldestMonth, weekdayName, type JournalDay } from "@/lib/journal";
 import { itemRef } from "@/lib/links/types";
 import { monthLabel, monthOf, shiftMonth } from "@/lib/period";
 import { requireUserId } from "@/lib/session";
 
-export async function generateMetadata({ searchParams }: PageProps<"/journal">): Promise<Metadata> {
-  return { title: (await searchParams).tab === "ideas" ? "Ý tưởng" : "Nhật ký" };
-}
+export const metadata: Metadata = { title: "Nhật ký" };
 
-// SPEC.md mục 13.3. Nhật ký: viết cho hôm nay rồi xem lại những ngày trước. Ý tưởng: `?tab=ideas`.
+// SPEC.md mục 13.3: viết cho hôm nay rồi xem lại những ngày trước.
 export default function JournalPage({ searchParams }: PageProps<"/journal">) {
   return (
     <div className="slim">
@@ -52,9 +49,8 @@ const dayNumber = (day: string) => Number(day.slice(8));
 
 async function Content({ searchParams }: Pick<PageProps<"/journal">, "searchParams">) {
   await connection();
-  const { tab, month } = await searchParams;
+  const { month } = await searchParams;
   const today = workdayVN();
-  if (tab === "ideas") return <IdeaInbox ideas={await getIdeas()} today={today} />;
 
   const [userId, logs, tasks, habits, notes] = await Promise.all([requireUserId(), getAllDailyLogs(), getTasks(), getHabits(), getKnowledge()]);
   const first = firstDay(logs, tasks, notes);

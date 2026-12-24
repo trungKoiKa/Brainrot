@@ -161,25 +161,30 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
 
 - Địa chỉ `/habits?level=week|month|quarter|year&period=…`, mặc định tuần.
 - **Tuần:** mỗi thói quen bảy ô vuông, bấm để tích hôm nay và ngày đã qua. **Tháng:** tờ lịch của thói quen đang chọn, chạm ngày để tích.
-  **Quý, Năm:** mỗi tháng một con số là số ngày đã làm, làm nhiều thì số to hơn; bấm để mở tháng đó. Không dùng lưới ô kiểu GitHub.
+  **Quý, Năm** (`components/habits/trend.tsx`): mỗi thói quen một hàng cột, Năm là 12 tháng, Quý là các tuần. Cột cao theo phần đã làm trên phần cần
+  làm, chạm vạch ngang là đủ, số trên cột là số ngày; cột đang chạy vẽ nhạt và chỉ tính tới hôm nay, nên không trông như tụt. Bấm cột để mở tháng
+  hay tuần đó. Không dùng lưới ô kiểu GitHub.
+- Kỳ hiện tại là kỳ cuối, không lật sang kỳ chưa tới. Ngày trước hôm tạo thói quen vẽ nét đứt: ghi bù được, không phải đã lỡ.
 - **Cần làm:** mỗi ngày (mặc định) hoặc 1–6 ngày mỗi tuần, chọn lúc thêm hay trong ngăn chi tiết; viết "3 buổi/tuần" trong tên cũng được. Vài ngày
-  mỗi tuần thì hiện "1/3 tuần này", ngày nghỉ không bị tính là lỡ, mẫu số tính theo tỉ lệ số ngày đã qua, và không đếm ngày liền.
+  mỗi tuần thì hiện "1/3 tuần này", ngày nghỉ không bị tính là lỡ, không đếm ngày liền, và tổng của kỳ là **số tuần đủ** ("21/51 tuần đủ") để tuần làm dư không bù cho tuần bỏ.
 - **Cách tính:** số ngày làm trên số ngày đã qua kể từ ngày tạo (hoặc ngày tích bù sớm nhất). Hôm nay chưa tích thì chưa tính là lỡ.
 - Bấm tên một thói quen để đổi tên (giữ lịch sử, vì lưu theo id), sắp thứ tự, **tạm nghỉ** (giữ ngày đã tích, theo dõi tiếp được), **xoá hẳn**
   (có Hoàn tác) và thấy mục tiêu nó đang giúp.
 
 ### 5.4 Mục tiêu — "Tôi đang hướng tới đâu?"
 
-- **Tuần / Tháng / Quý / Năm**, mặc định Tuần, ‹ › đổi kỳ. URL giữ kỳ: `/goals?level=month&period=2026-10` (`2026`, `2026-Q4`,
+- **Tuần / Tháng**, mặc định Tuần, ‹ › đổi kỳ. **Quý / Năm** chỉ bày ra khi đã có mục tiêu ở đó; chưa có thì trang Tháng có link tới. URL giữ kỳ: `/goals?level=month&period=2026-10` (`2026`, `2026-Q4`,
   `2026-10`, `2026-W44`). Tuần bắt đầu thứ Hai.
 - **Một danh sách:** tiến độ nằm ở lề ("1/5" việc, hoặc "14/25 ngày" đã làm trên số ngày cả kỳ cần làm nếu gắn thói quen, hoặc một ô tích lớn nếu chưa có gì để
   đếm), bên phải là tên, các việc và mục tiêu nhỏ hơn, dòng thêm việc. Mục tiêu nhỏ hơn chưa có gì để đếm thì tích xong ngay tại đó.
 - **Tự xong** (chỉ tính lúc hiển thị): đã tích tay; hoặc thói quen gắn kèm đạt ngưỡng (mặc định 80%: hết kỳ
   thì xét %, chưa hết kỳ thì phải làm đủ số ngày của cả kỳ); hoặc mọi việc gắn kèm đã xong.
-  Mục tiêu lớn **không** tự xong theo mục tiêu nhỏ.
+  Mục tiêu lớn **không** tự xong theo mục tiêu nhỏ. Mục tiêu theo thói quen có luôn dòng thói quen kèm ô tích hôm nay; ngưỡng gõ bằng **số ngày**
+  ("10 trên 14 ngày"), database vẫn giữ số %.
 - **Bấm tên** mở ngăn chi tiết, sửa và tự lưu ở đó: tên, để tới mục tiêu lớn hơn, gắn thói quen và ngưỡng %, đánh dấu xong, chia nhỏ (mục 13.2), xoá.
 - **Thêm việc dưới mục tiêu** cũng chọn được Hôm nay / Mai / Để sau (mặc định Để sau) và câu báo nói rõ ngày.
-- **Chuyển sang kỳ sau** chỉ hiện khi kỳ đã hết và còn mục tiêu chưa có ở kỳ sau: tạo bản sao các mục tiêu chưa xong, giữ thói quen và số % cần
+- **Kỳ trước còn dở** thì đầu kỳ này nhắc tên các mục tiêu đó, "Đưa sang tuần này" hoặc "Bỏ qua".
+- **Chuyển sang kỳ sau** (kỳ sau cũng đã qua thì sang kỳ hiện tại) chỉ hiện khi kỳ đã hết và còn mục tiêu chưa có ở kỳ sau: tạo bản sao các mục tiêu chưa xong, giữ thói quen và số % cần
   đạt, không kèm việc; có Hoàn tác.
 - Một tuần chỉ có một tên: "Tuần này" hoặc khoảng ngày "Tuần 14–20/12", không dùng số thứ tự tuần.
 - **Nhìn lại** thu gọn cuối trang, một bản ghi mỗi kỳ, bản nháp tự lưu. Loại Ưu tiên / Thường không còn trên giao diện, giá trị cũ giữ nguyên.
@@ -198,17 +203,21 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
   phiên thì giữ tới khi đúng người đó đăng nhập lại. Mọi thao tác khác (sửa, dời ngày, xoá, nhật ký, mục tiêu, ghi chú) vẫn cần mạng.
 - **Tải dữ liệu về:** một trang HTML đọc và in được, hoặc JSON.
 
-Còn lại: tên · sáng / tối · đếm ngược tới một ngày · Dự án và Lĩnh vực (thu gọn; xoá khi không còn dùng) · đổi mật khẩu · mã lấy lại mật khẩu · đăng xuất ·
+Dự án sửa ở cuối màn Việc, Lĩnh vực ở cuối màn Ghi chú (thu gọn; xoá khi không còn dùng).
+
+Còn lại: tên · sáng / tối · đếm ngược tới một ngày · đổi mật khẩu · mã lấy lại mật khẩu · đăng xuất ·
 **Xoá tài khoản** (gõ lại email + mật khẩu; xoá toàn bộ dữ liệu, không hoàn tác).
 
 ### 5.6 Ghi chép — "Đã qua thế nào, học được gì?"
 
-Ba chữ lớn trên cùng, mỗi chữ một trang:
+Hai chữ lớn trên cùng, mỗi chữ một trang:
 - **Nhật ký** `/journal`: ô "Hôm nay thế nào?", rồi các ngày cũ. Mục 13.3.
 - **Ghi chú** `/knowledge`: thêm bằng một dòng; bấm tên mở ngăn để viết thêm, đặt lĩnh vực, ngày ghi, link nguồn, nối với ghi chú khác (hai chiều,
   tối đa 20); mỗi ô tự lưu.
   Lọc theo lĩnh vực, tìm không dấu. Mức hiểu không còn trên giao diện, giá trị cũ giữ nguyên.
-- **Ý tưởng** `/journal?tab=ideas`: ghi nhanh, sau đó chuyển thành việc hoặc ghi chú, hoặc xoá.
+- Ghi chú có nút **Thành việc** (có Hoàn tác). Đang viết dở mà tải lại trang thì chữ còn nguyên.
+- **Ý tưởng** gộp vào Ghi chú từ v8: `/journal?tab=ideas` → `/knowledge`; ý tưởng cũ còn nguyên ở cuối trang Ghi chú, chuyển thành việc, ghi chú
+  hoặc xoá được. Bảng `ideas` giữ nguyên.
 
 ## 6. Quy tắc chung
 
@@ -348,7 +357,6 @@ chứa kỳ của con (tuần: tháng mà tuần chạm tới). Cha không tự 
   lúc bắt đầu gõ, mở lại Brainrot ở bất kỳ màn nào là tự gửi, kể cả đã sang ngày khác. Hai máy cùng viết một ngày thì **ghép, không đè**
   (`lib/merge-text.ts`); Nhìn lại cũng vậy.
 - Sửa được nhật ký của ngày đã qua, xoá trắng cũng được. Một dòng "Học được" chuyển thành ghi chú bằng một nút.
-- **Hộp ý tưởng**: ý tưởng ghi nhanh nằm chờ ở đây, chuyển thành việc hoặc ghi chú, hoặc xoá; đều có Hoàn tác.
 - Ngày xong của việc đổi lúc 4:00 như Daily Log, để việc làm xong lúc 1 giờ sáng nằm cùng ngày với nhật ký đêm đó.
 
 ## 14. v3 — "Dễ dùng" (Trung yêu cầu 22/12/2026)

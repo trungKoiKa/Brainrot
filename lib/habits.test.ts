@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  doneHabits, habitPeriodPct, habitsForMonth, isHabitActive, isPaused, monthCounts, nameClash, pauseDay, rangeStats, readPerWeek, reorder, streaks, toggleHabit, weekCount,
+  doneHabits, habitPeriodPct, habitsForMonth, isHabitActive, isPaused, buckets, nameClash, pauseDay, rangeStats, readPerWeek, reorder, streaks, toggleHabit, weekCount, weeksMet,
 } from "./habits";
 import type { Habit } from "./types";
 import { daysOfMonth, parsePeriod, periodOf, periodTitle, shiftMonth, weeksOfMonth } from "./period";
@@ -147,13 +147,26 @@ describe("ngày bắt đầu và ngày tạm dừng (v3)", () => {
 
 describe("quý, năm và tên kỳ", () => {
   const today = "2026-12-22";
-  it("monthCounts: tháng trước khi bắt đầu và tháng chưa tới để trống, tháng đang theo dõi mà chưa làm là 0", () => {
+  it("buckets: năm là 12 tháng, quý là các tuần; lúc chưa theo dõi hay chưa tới thì để trống", () => {
     const h = habit("Chạy", { from: "2026-10-15" });
     const done = { "2026-10-15": ["Chạy"], "2026-10-20": ["Chạy"], "2026-12-22": ["Chạy"] };
-    expect(monthCounts(h, done, periodOf("quarter", today), today).map((m) => m.count)).toEqual([2, 0, 1]);
-    expect(monthCounts(h, done, periodOf("year", today), today).slice(8).map((m) => m.count)).toEqual([null, 2, 0, 1]);
-    expect(monthCounts(h, done, periodOf("quarter", today), "2026-10-20").map((m) => m.count)).toEqual([2, null, null]);
-    expect(monthCounts({ ...h, to: "2026-10-31" }, done, periodOf("quarter", today), today).map((m) => m.count)).toEqual([2, null, null]);
+    const year = buckets(h, done, periodOf("year", today), today);
+    expect(year.slice(8).map((b) => b.stat && [b.stat.count, b.stat.tracked])).toEqual([null, [2, 17], [0, 30], [1, 22]]);
+    expect(year.map((b) => b.now).indexOf(true)).toBe(11);
+    const quarter = buckets(h, done, periodOf("quarter", today), today);
+    expect([quarter.length, quarter[0].start, quarter[0].end, quarter[1].start, quarter.at(-1)!.end]).toEqual([14, "2026-10-01", "2026-10-04", "2026-10-05", "2026-12-31"]);
+    expect(quarter[0].stat).toBeNull();
+    expect(quarter[2].stat).toEqual({ pct: 25, count: 1, tracked: 4 }); // 15 → 18/10
+    expect(quarter.at(-1)!.stat).toBeNull();
+  });
+
+  it("weeksMet: tuần làm dư không bù cho tuần bỏ; tuần này chưa đủ thì chưa tính", () => {
+    const h = { ...habit("Gym", { from: "2026-11-30" }), perWeek: 3 };
+    const on = (...days: string[]) => Object.fromEntries(days.map((d) => [`2026-12-${d}`, ["Gym"]]));
+    const month = { start: "2026-11-30", end: "2026-12-27" };
+    // tuần 30/11: 5 ngày, tuần 7/12: 1 ngày, tuần 14/12: 3 ngày, tuần này: 1 ngày
+    expect(weeksMet(h, on("01", "02", "03", "04", "05", "08", "14", "16", "18", "21"), month, today)).toEqual({ met: 2, weeks: 3 });
+    expect(weeksMet(h, on("14", "15", "16", "20", "21", "22"), { start: "2026-12-14", end: "2026-12-27" }, "2026-12-23")).toEqual({ met: 1, weeks: 1 });
   });
 
   it("periodTitle", () => {

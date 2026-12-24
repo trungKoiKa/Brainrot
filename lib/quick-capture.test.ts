@@ -1,22 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_LOG, MAX_TEXT, parseDailyLog, parseIdea } from "./quick-capture";
-
-const form = (entries: Record<string, string>) => {
-  const f = new FormData();
-  for (const [k, v] of Object.entries(entries)) f.set(k, v);
-  return f;
-};
-
-describe("parseIdea", () => {
-  it("cắt khoảng trắng, gộp nhiều dòng thành một", () => {
-    expect(parseIdea(form({ idea: "  thử nấu\n món mới  " }))).toEqual({ ok: true, data: "thử nấu món mới" });
-  });
-  it("rỗng / quá dài → lỗi", () => {
-    expect(parseIdea(form({ idea: "   " })).ok).toBe(false);
-    expect(parseIdea(new FormData()).ok).toBe(false);
-    expect(parseIdea(form({ idea: "x".repeat(MAX_TEXT + 1) })).ok).toBe(false);
-  });
-});
+import { MAX_LOG, parseDailyLog } from "./quick-capture";
 
 describe("parseDailyLog", () => {
   it("đọc ba ô, chuẩn hoá xuống dòng Windows; thứ lạ thành ô trống", () => {
