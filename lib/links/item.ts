@@ -2,7 +2,7 @@
 import { addDays, formatDay, toVNDate } from "@/lib/date";
 import { goalMark } from "@/lib/goal-mark";
 import { CHILD_LEVEL, goalChain, goalHabits, isGoalDone, parentOptions, type Goal } from "@/lib/goals";
-import { doneHabits, habitPeriodPct, isPaused, streaks } from "@/lib/habits";
+import { doneHabits, habitPeriodPct, weeksMet, isPaused, streaks } from "@/lib/habits";
 import { learnedLines, weekdayName } from "@/lib/journal";
 import { noteDay, sortNotes } from "@/lib/knowledge";
 import { LEVELS, LEVEL_LABEL, childPeriods, goalsHref, monthLabel, monthOf, periodLabel, periodOf, shiftMonth, type Level } from "@/lib/period";
@@ -188,6 +188,10 @@ function habitProgress(h: Habit, done: ReadonlySet<string>, today: string): Item
   if (!first) return [];
   const from = [first, addDays(today, 1 - HABIT_DAYS)].sort()[1];
   const byDay = Object.fromEntries([...done].map((day) => [day, [h.name]]));
+  if (h.perWeek) {
+    const { met, weeks } = weeksMet(h, byDay, { start: from, end: today }, today);
+    return weeks ? [{ label: "Làm đủ", value: `${met}/${weeks} tuần gần đây` }] : [];
+  }
   const stat = habitPeriodPct(h, byDay, from, today, today);
   return stat ? [{ label: "Đã làm", value: `${stat.count}/${stat.tracked} ngày gần đây` }] : [];
 }

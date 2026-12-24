@@ -29,15 +29,22 @@ export type Goal = {
 };
 
 export type AutoInfo =
-  | { kind: "habit"; habit: string; /** Số ngày đã làm, và số ngày cả kỳ cần làm để đạt ngưỡng */ count: number; need: number }
+  | { kind: "habit"; habit: string; /** Số ngày đã làm, số ngày cần làm để đạt, và số ngày nhiều nhất làm được trong kỳ */ count: number; need: number; most: number }
   | { kind: "tasks"; done: number; total: number };
 
 export const DEFAULT_THRESHOLD = 80;
-export const BAD_PERCENT = "Số phần trăm phải từ 1 đến 100.";
-/** Số phần trăm người dùng gõ; không phải số nguyên từ 1 đến 100 → null. */
-export function parsePercent(text: string): number | null {
-  const n = Number(text);
-  return Number.isInteger(n) && n >= 1 && n <= 100 ? n : null;
+/** Số ngày phải làm để đạt `percent` % của `most` ngày. Trừ một chút vì số lẻ của máy tính (21 × 100 / 100 không được thành 22). */
+const daysFor = (percent: number, most: number) => Math.ceil((percent * most) / 100 - 1e-9);
+
+/**
+ * Người dùng nói bằng số ngày ("8 ngày"), database giữ số phần trăm: tìm số phần trăm ra đúng số ngày đó; kỳ dài quá 100 ngày thì lấy
+ * số gần nhất. Ngoài khoảng 1 tới `most` → null.
+ */
+export function percentFor(days: number, most: number): number | null {
+  if (!Number.isInteger(days) || days < 1 || days > most) return null;
+  let best = 1;
+  for (let p = 1; p <= 100; p++) if (Math.abs(daysFor(p, most) - days) <= Math.abs(daysFor(best, most) - days)) best = p;
+  return best;
 }
 
 /** Xong = tích tay hoặc tự xong. */
@@ -60,8 +67,9 @@ export function autoStatus(
     const stat = habitPeriodPct(habit, ctx.doneByDay, ctx.period.start, ctx.period.end, ctx.today);
     const from = habit.from > ctx.period.start && habit.from <= ctx.period.end ? habit.from : ctx.period.start;
     const days = daysBetween(from, ctx.period.end) + 1;
-    const need = Math.ceil((days * (habit.perWeek ?? 7) * goal.threshold) / 700);
-    auto.push({ kind: "habit", habit: habit.name, count: stat?.count ?? 0, need });
+    const most = (days * (habit.perWeek ?? 7)) / 7;
+    const need = daysFor(goal.threshold, most);
+    auto.push({ kind: "habit", habit: habit.name, count: stat?.count ?? 0, need, most: Math.ceil(most) });
     if (stat && (ctx.period.end < ctx.today ? stat.pct >= goal.threshold : stat.count >= need)) autoDone = true;
   }
 

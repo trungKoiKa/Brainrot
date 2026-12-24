@@ -4,11 +4,11 @@ import type { Metadata } from "next";
 import { logoutAction } from "@/app/actions/account";
 import { PageHeader } from "@/components/page-header";
 import { ExportRow, InstallRow, ReminderRow } from "@/components/settings/device-rows";
-import { CountdownForm, DeleteAccountForm, FieldManager, PasswordForm, ProfileForm, ProjectManager, RecoveryForm, SettingRow, ThemeChoice } from "@/components/settings/settings-forms";
+import { CountdownForm, DeleteAccountForm, PasswordForm, ProfileForm, RecoveryForm, SettingRow, ThemeChoice } from "@/components/settings/settings-forms";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDay } from "@/lib/date";
 import { pushPublicKey } from "@/lib/push";
-import { getFieldsWithCounts, getProfile, getProjectsWithCounts } from "@/lib/db/data";
+import { getProfile } from "@/lib/db/data";
 
 export const metadata: Metadata = { title: "Cài đặt" };
 
@@ -26,21 +26,12 @@ export default function SettingsPage() {
 
 async function SettingsContent() {
   await connection();
-  const [profile, projects, fields] = await Promise.all([getProfile(), getProjectsWithCounts(), getFieldsWithCounts()]);
+  const profile = await getProfile();
   return (
     <>
       <div className="border-t border-line">
         <SettingRow title="Tên" value={profile.name.trim() || "Chưa đặt"}>
           <ProfileForm name={profile.name} />
-        </SettingRow>
-        <SettingRow title="Đếm ngược" value={profile.target.date ? `${profile.target.label}, ${formatDay(profile.target.date)}` : "Chưa đặt"}>
-          <CountdownForm date={profile.target.date ?? ""} label={profile.target.date ? profile.target.label : ""} />
-        </SettingRow>
-        <SettingRow title="Dự án của việc" value={projects.length || "Chưa có"}>
-          <ProjectManager projects={projects} />
-        </SettingRow>
-        <SettingRow title="Lĩnh vực của ghi chú" value={fields.length || "Chưa có"}>
-          <FieldManager fields={fields} />
         </SettingRow>
         <div className="flex min-h-14 items-center border-b border-line">
           Nền
@@ -48,6 +39,9 @@ async function SettingsContent() {
         </div>
         <ReminderRow publicKey={pushPublicKey()} />
         <InstallRow />
+        <SettingRow title="Đếm ngược" value={profile.target.date ? `${profile.target.label}, ${formatDay(profile.target.date)}` : "Chưa đặt"}>
+          <CountdownForm date={profile.target.date ?? ""} label={profile.target.date ? profile.target.label : ""} />
+        </SettingRow>
       </div>
 
       <div className="mt-10 border-t border-line">

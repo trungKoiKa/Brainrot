@@ -1,43 +1,31 @@
 "use client";
 
-// Ý tưởng (SPEC.md mục 13.3): ghi nhanh rồi để đó, tới khi thành việc, thành ghi chú, hoặc bị xoá.
+// Ý tưởng cũ (SPEC.md mục 5.6). Từ v8 ý tưởng mới ghi thẳng vào Ghi chú; những gì đã ghi trước đó còn nguyên ở đây, tới khi thành việc,
+// thành ghi chú, hoặc bị xoá.
 
 import { useOptimistic, useRef, useState, useTransition } from "react";
-import { EllipsisIcon } from "lucide-react";
-import { addIdeaAction } from "@/app/actions/capture";
+import { ChevronRightIcon, EllipsisIcon } from "lucide-react";
 import { convertIdeaAction, deleteIdeaAction, restoreIdeaAction, undoConvertIdeaAction } from "@/app/actions/ideas";
-import { Ask } from "@/components/ask";
-import { AddLine } from "@/components/add-line";
 import { ErrorNotice } from "@/components/error-notice";
 import { MentionText } from "@/components/links/mention-text";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { undoToast } from "@/components/undo-toast";
-import { useAddLine } from "@/components/use-add-line";
 import { toVNDate } from "@/lib/date";
 import { focusUndo } from "@/lib/focus";
 import { closeItem, openItem } from "@/lib/links/open";
 import { itemRef } from "@/lib/links/types";
-import { MAX_TEXT } from "@/lib/quick-capture";
 import { reach } from "@/lib/reach";
 import type { Idea } from "@/lib/types";
 import { shortDay } from "./short-day";
 
-export function IdeaInbox({ ideas: initial, today }: { ideas: Idea[]; today: string }) {
+export function OldIdeas({ ideas: initial, today }: { ideas: Idea[]; today: string }) {
   const [ideas, remove] = useOptimistic(initial, (list, id: string) => list.filter((i) => i.id !== id));
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
-  const { line, add } = useAddLine();
   /** Ý tưởng đang chuyển, chờ server */
   const leaving = useRef(new Set<string>());
-
-  const submit = () =>
-    add(async (text) => {
-      const form = new FormData();
-      form.set("idea", text);
-      const res = await reach(() => addIdeaAction({}, form));
-      return res.ok ? null : (res.message ?? "Chưa thêm được.");
-    });
 
   const undo = (call: () => Promise<{ ok: true } | { ok: false; error: string }>) => () =>
     start(async () => {
@@ -78,9 +66,13 @@ export function IdeaInbox({ ideas: initial, today }: { ideas: Idea[]; today: str
   return (
     <>
       {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
-      {ideas.length === 0 && <Ask>Bạn vừa nghĩ ra điều gì?</Ask>}
-      <AddLine label="Thêm ý tưởng" {...line} onSubmit={submit} maxLength={MAX_TEXT} />
       {ideas.length > 0 && (
+        <Collapsible className="mt-9">
+          <CollapsibleTrigger className="group/ideas flex min-h-11 items-center gap-2 rounded-sm font-semibold hover:text-primary">
+            <ChevronRightIcon aria-hidden="true" strokeWidth={2.6} className="size-5 transition-transform group-data-[panel-open]/ideas:rotate-90" />
+            {ideas.length} ý tưởng ghi trước đây
+          </CollapsibleTrigger>
+          <CollapsibleContent>
         <ul>
           {ideas.map((idea) => (
             // Điện thoại: chữ một hàng riêng, ngày và nút ở dưới. Máy tính: ngày ở lề trái.
@@ -108,6 +100,8 @@ export function IdeaInbox({ ideas: initial, today }: { ideas: Idea[]; today: str
             </li>
           ))}
         </ul>
+          </CollapsibleContent>
+        </Collapsible>
       )}
     </>
   );

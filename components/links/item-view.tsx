@@ -7,7 +7,8 @@ import { useMemo, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { XIcon } from "lucide-react";
 import { linkTaskAction, trashGoalAction } from "@/app/actions/goals";
-import { deleteNoteAction, quickNoteAction, relateNoteAction, restoreNoteAction } from "@/app/actions/knowledge";
+import { deleteTaskAction } from "@/app/actions/tasks";
+import { deleteNoteAction, noteToTaskAction, quickNoteAction, relateNoteAction, restoreNoteAction } from "@/app/actions/knowledge";
 import { tickTask, untickTask } from "@/components/tasks/write-task";
 import { ErrorNotice } from "@/components/error-notice";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ import { isGoalDone } from "@/lib/goals";
 import { noteFromLine } from "@/lib/journal";
 import type { KnowledgeLevel } from "@/lib/knowledge";
 import type { ItemDetail } from "@/lib/links/item";
-import { closeItem } from "@/lib/links/open";
+import { closeItem, openItem } from "@/lib/links/open";
 import { itemRef, parseRef, type LinkRow, type RealKind } from "@/lib/links/types";
 import { useOutbox } from "@/lib/outbox";
 import { reach } from "@/lib/reach";
@@ -182,6 +183,17 @@ export function ItemView({
           reload={reload}
           onRelate={(n) => relate(note.id, n.id, true, `Đã nối với “${n.title}”`)}
           onRemove={(typed) => remove(() => deleteNoteAction(note.id), () => restoreNote({ ...note, ...typed }))}
+          onTask={() =>
+            start(async () => {
+              const res = await reach(() => noteToTaskAction(note.id));
+              if (!res.ok) return setError(res.error);
+              undoable("Ghi chú đã thành việc", async () => {
+                const back = await restoreNote({ ...note, title: res.title, summary: res.summary });
+                return back.ok ? deleteTaskAction(res.id) : back;
+              });
+              openItem(itemRef("task", res.id));
+            })
+          }
           sections={sections}
         />
       </>

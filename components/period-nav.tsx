@@ -37,7 +37,8 @@ export function PeriodHeader({
   /** "tuần", "tháng"… */
   word: string;
   prev: string;
-  next: string;
+  /** null: không có gì ở phía sau để xem (kỳ hiện tại) */
+  next: string | null;
   /** Đường về kỳ hiện tại; null khi đang ở đó */
   now: string | null;
   aside?: React.ReactNode;
@@ -49,9 +50,11 @@ export function PeriodHeader({
           <ChevronLeftIcon aria-hidden="true" className="size-6" strokeWidth={2.6} />
         </Link>
         <h2 className="min-w-0 px-1 text-xl leading-tight font-semibold md:text-[1.4375rem]">{title}</h2>
-        <Link href={next} aria-label={`Xem ${word} sau`} className={step}>
-          <ChevronRightIcon aria-hidden="true" className="size-6" strokeWidth={2.6} />
-        </Link>
+        {next && (
+          <Link href={next} aria-label={`Xem ${word} sau`} className={step}>
+            <ChevronRightIcon aria-hidden="true" className="size-6" strokeWidth={2.6} />
+          </Link>
+        )}
         {now && (
           <Link href={now} className="flex h-11 items-center rounded-sm px-3 font-semibold text-primary hover:bg-accent-soft">
             Về {word === "năm" ? "năm nay" : `${word} này`}

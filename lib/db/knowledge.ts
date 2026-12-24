@@ -3,9 +3,10 @@
 
 import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
 import type { Db } from "./client";
-import { fields, knowledge, knowledgeLinks } from "./schema";
+import { fields, knowledge, knowledgeLinks, tasks } from "./schema";
 import { MAX_RELATED, type KnowledgeLevel, type NoteInput } from "@/lib/knowledge";
 import { followRename } from "./mentions";
+import { MAX_TEXT } from "@/lib/quick-capture";
 import type { Knowledge } from "@/lib/types";
 
 // ---------- Lĩnh vực ----------
@@ -190,6 +191,19 @@ export async function updateNote(db: Db, userId: string, id: string, input: Part
 export async function deleteNote(db: Db, userId: string, id: string): Promise<void> {
   const res = await db.delete(knowledge).where(ownNote(userId, id)).returning({ id: knowledge.id });
   if (!res.length) throw new Error("Không tìm thấy ghi chú");
+}
+
+/**
+ * Ghi chú thành việc "Để sau": nội dung và link nguồn vào ô ghi chú của việc. Tạo việc trước rồi mới xoá ghi chú: đứt giữa chừng thì
+ * thừa chứ không mất. Trả chữ đang lưu để hoàn tác.
+ */
+export async function noteToTask(db: Db, userId: string, id: string): Promise<{ id: string; title: string; summary: string }> {
+  const [n] = await db.select({ title: knowledge.title, summary: knowledge.summary, source: knowledge.sourceUrl }).from(knowledge).where(ownNote(userId, id));
+  if (!n) throw new Error("Không tìm thấy ghi chú");
+  const note = [n.summary, n.source].filter(Boolean).join("\n");
+  const [t] = await db.insert(tasks).values({ userId, title: n.title, note: note.length <= MAX_TEXT ? note : n.summary }).returning({ id: tasks.id });
+  await deleteNote(db, userId, id);
+  return { id: t.id, title: n.title, summary: n.summary };
 }
 
 export type NoteSnapshot = {

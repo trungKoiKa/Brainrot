@@ -27,8 +27,8 @@ async function HabitsContent({ searchParams }: Pick<PageProps<"/habits">, "searc
   const params = await searchParams;
   const level: Level = LEVELS.includes(params.level as Level) ? (params.level as Level) : "week";
   const asked = typeof params.period === "string" ? parsePeriod(level, params.period) : null;
-  // Kỳ chưa tới xem được như lật lịch (chưa có gì để tích); năm quá xa là gõ nhầm trên URL
-  const period = asked && asked.start >= "2000-01-01" && asked.start < "2100-01-01" ? asked : periodOf(level, today);
+  // Kỳ chưa tới thì chưa có gì để xem; năm quá xa là gõ nhầm trên URL
+  const period = asked && asked.start >= "2000-01-01" && asked.start <= today ? asked : periodOf(level, today);
 
   const [habits, logs] = await Promise.all([
     getHabits(),

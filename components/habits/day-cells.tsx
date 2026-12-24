@@ -64,6 +64,8 @@ export function DayCells({
         const joinLeft = on && column > 0 && done.has(days[i - 1]);
         const joinRight = on && column < 6 && done.has(days[i + 1]);
         const isToday = d === today;
+        // Trước ngày tạo thói quen: vẫn ghi bù được nhưng không phải là đã bỏ lỡ
+        const early = !on && d < habit.from;
         const button = {
           type: "button" as const,
           "data-date": d,
@@ -83,7 +85,7 @@ export function DayCells({
               className={`${NUMBER} relative transition-colors focus-visible:z-10 ${
                 on ? `bg-primary text-primary-foreground ${joinLeft ? "rounded-l-none" : ""} ${joinRight ? "rounded-r-none" : ""}` : `hover:bg-accent-soft ${isSunday(d) ? "text-danger" : ""}`
               } ${isToday || !on ? "after:absolute after:rounded-sm" : ""} ${
-                on ? (isToday ? "after:inset-1 after:border-2 after:border-primary-foreground" : "") : `after:inset-x-0.5 after:inset-y-0 ${isToday ? "after:border-3 after:border-day" : "after:border-2 after:border-input-border"}`
+                on ? (isToday ? "after:inset-1 after:border-2 after:border-primary-foreground" : "") : `after:inset-x-0.5 after:inset-y-0 ${isToday ? "after:border-3 after:border-day" : early ? "after:border-2 after:border-dashed after:border-line" : "after:border-2 after:border-input-border"}`
               }`}
             >
               {Number(d.slice(8))}
@@ -95,7 +97,7 @@ export function DayCells({
             {joinLeft && <span aria-hidden="true" className={`absolute right-1/2 -left-1/2 bg-primary ${BOX_HEIGHT}`} />}
             <span
               className={`relative z-1 flex w-[min(2.75rem,12vw)] max-w-[calc(100%-2px)] items-center justify-center rounded-sm transition-colors group-focus-visible/day:outline-3 group-focus-visible/day:outline-offset-2 group-focus-visible/day:outline-ring md:w-12 min-[68.75rem]:w-14 ${BOX_HEIGHT} ${
-                on ? "bg-primary text-primary-foreground" : `group-hover/day:bg-accent-soft ${isToday ? "border-3 border-primary" : "border-2 border-input-border"}`
+                on ? "bg-primary text-primary-foreground" : `group-hover/day:bg-accent-soft ${isToday ? "border-3 border-primary" : early ? "border-2 border-dashed border-line" : "border-2 border-input-border"}`
               }`}
             >
               {on && <CheckIcon aria-hidden="true" strokeWidth={3.2} className="size-[min(1.5rem,6.5vw)] md:size-6 min-[68.75rem]:size-7.5" />}

@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useAddLine } from "@/components/use-add-line";
 import { workdayVN } from "@/lib/date";
-import { BAD_PERCENT, DEFAULT_THRESHOLD, MAX_GOAL_TITLE, isGoalDone, parsePercent, type Goal } from "@/lib/goals";
+import { DEFAULT_THRESHOLD, MAX_GOAL_TITLE, isGoalDone, percentFor, type Goal } from "@/lib/goals";
 import type { ItemDetail } from "@/lib/links/item";
 import { itemRef } from "@/lib/links/types";
 import { reach } from "@/lib/reach";
@@ -156,25 +156,28 @@ export function GoalView({
   );
 }
 
-/** Phần trăm số ngày phải làm được để mục tiêu tự xong. Rời ô, Enter hoặc ngừng gõ là lưu. */
+/** Số ngày phải làm được để mục tiêu tự xong. Rời ô hoặc Enter là lưu. */
 function Threshold({ goal, reload }: { goal: Goal; reload: () => Promise<void> }) {
-  const saved = goal.threshold === null ? "" : String(goal.threshold);
+  const habit = goal.auto?.find((a) => a.kind === "habit");
+  const most = habit?.most ?? 0;
+  const saved = habit ? String(habit.need) : "";
   const { draft, setDraft, dirty, problem, commit, dismiss } = useDraft(
     saved,
     async (v) => {
-      const threshold = parsePercent(v);
-      if (threshold === null) return { ok: false, error: BAD_PERCENT };
+      const threshold = percentFor(Number(v), most);
+      if (threshold === null) return { ok: false, error: `Số ngày phải từ 1 đến ${most}.` };
       const res = await updateGoalAction(goal.id, { threshold });
       if (res.ok) void reload();
       return res;
     },
     { required: true },
   );
+  if (!habit) return null;
   return (
     <Field label="Cần đạt">
       <Input
         data-autosave
-        aria-label="Phần trăm số ngày cần đạt"
+        aria-label={`Số ngày cần làm, nhiều nhất ${most}`}
         inputMode="numeric"
         enterKeyHint="done"
         autoComplete="off"
@@ -194,7 +197,7 @@ function Threshold({ goal, reload }: { goal: Goal; reload: () => Promise<void> }
         }}
         className="mr-2 h-11 w-16 text-center"
       />
-      % số ngày
+      trên {most} ngày
       {problem && (
         <p role="alert" className="w-full py-1 text-danger">
           {problem}

@@ -3,7 +3,7 @@
 import { GOAL_TYPES, MAX_GOAL_TITLE, type GoalType } from "@/lib/goals";
 import { BAD_REQUEST, okOnly, runWrite, type OkResult } from "@/lib/db/actions-db";
 import { BAD_PARENT, carryOverGoals, createGoal, setGoalParent, setTaskGoal, trashGoal, updateGoal, type GoalPatch } from "@/lib/db/goals";
-import { workdayVN } from "@/lib/date";
+import { todayVN, workdayVN } from "@/lib/date";
 import { isId } from "@/lib/ids";
 import { LEVELS, parsePeriod, periodOf as periodAt, shiftPeriod, type Level } from "@/lib/period";
 import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
@@ -89,14 +89,14 @@ export async function trashGoalAction(id: string, trashed: boolean): Promise<Goa
   return okOnly(await runWrite("trashGoal", (db, userId) => trashGoal(db, userId, id, trashed === true)));
 }
 
-/** Chuyển mục tiêu chưa xong của kỳ `key` sang kỳ kế tiếp (SPEC.md mục 5.3). */
+/** Đưa mục tiêu chưa xong của kỳ `key` sang kỳ sau; kỳ sau cũng đã qua thì sang kỳ hiện tại (SPEC.md mục 5.4). */
 export async function carryOverGoalsAction(level: Level, key: string, goalIds: string[]): Promise<CarryResult> {
   if (!(await isSignedIn())) return EXPIRED;
   const period = periodOf(level, key);
   if (!period || !Array.isArray(goalIds) || goalIds.length > 200 || !goalIds.every(isId)) return INVALID;
-  const r = await runWrite("carryOverGoals", (db, userId) =>
-    carryOverGoals(db, userId, period.level, period.start, shiftPeriod(period, 1).start, goalIds),
-  );
+  const next = shiftPeriod(period, 1);
+  const now = periodAt(period.level, todayVN());
+  const r = await runWrite("carryOverGoals", (db, userId) => carryOverGoals(db, userId, period.level, period.start, next.end < now.start ? now.start : next.start, goalIds));
   return r.ok ? { ok: true, ids: r.value } : r;
 }
 

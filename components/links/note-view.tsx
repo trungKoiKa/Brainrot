@@ -7,6 +7,7 @@ import { patchNoteAction } from "@/app/actions/knowledge";
 import { DeadlineField } from "@/components/deadline-field";
 import { ErrorNotice } from "@/components/error-notice";
 import { NativeSelect } from "@/components/native-select";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cleanSourceUrl, MAX_NOTE_TITLE, MAX_RELATED, MAX_SOURCE_URL, noteDay } from "@/lib/knowledge";
 import type { ItemDetail } from "@/lib/links/item";
@@ -26,6 +27,7 @@ export function NoteView({
   reload,
   onRelate,
   onRemove,
+  onTask,
   sections,
 }: {
   detail: ItemDetail;
@@ -34,6 +36,8 @@ export function NoteView({
   onRelate: (note: { id: string; title: string }) => void;
   /** Kèm chữ đang có trong các ô: hoàn tác xoá phải trả lại cả đoạn vừa gõ */
   onRemove: (typed: Pick<Knowledge, "title" | "summary" | "source" | "field" | "learnedOn">) => void;
+  /** Đổi ghi chú thành việc */
+  onTask: () => void;
   /** Đã vẽ sẵn, cùng thứ tự với `detail.sections` */
   sections: ReactNode[];
 }) {
@@ -150,7 +154,20 @@ export function NoteView({
         </div>
       )}
       {sections.filter((_, i) => i !== relatedAt)}
-      <RemoveButton onClick={remove}>Xoá ghi chú</RemoveButton>
+      <div className="flex flex-wrap items-center gap-x-4">
+        <Button
+          variant="ghost"
+          className="mt-6 -ml-3 px-3 text-primary"
+          onClick={async () => {
+            // Chữ vừa gõ phải tới máy chủ trước
+            await Promise.all([title.commit(), body.commit()]);
+            onTask();
+          }}
+        >
+          Thành việc
+        </Button>
+        <RemoveButton onClick={remove}>Xoá ghi chú</RemoveButton>
+      </div>
     </article>
   );
 }

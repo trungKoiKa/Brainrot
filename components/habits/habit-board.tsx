@@ -1,10 +1,9 @@
 "use client";
 
-// Trang Thói quen (SPEC.md mục 5.3). Tuần: bảy ô mỗi hàng. Tháng: tờ lịch của thói quen đang chọn. Quý, Năm: mỗi tháng một
-// con số, làm nhiều thì số to hơn. Bấm tên thì mở ngăn chi tiết, mọi việc sửa nằm ở đó.
+// Trang Thói quen (SPEC.md mục 5.3). Tuần: bảy ô mỗi hàng. Tháng: tờ lịch của thói quen đang chọn. Quý, Năm: hàng cột
+// cho thấy có đều hơn không (trend.tsx). Bấm tên thì mở ngăn chi tiết, mọi việc sửa nằm ở đó.
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ask } from "@/components/ask";
 import { ErrorNotice } from "@/components/error-notice";
@@ -13,13 +12,14 @@ import { useToday } from "@/components/offline";
 import { PageHeader } from "@/components/page-header";
 import { LinkTabs, PeriodHeader } from "@/components/period-nav";
 import { addDays, daysBetween, mondayOf, weekdayShort } from "@/lib/date";
-import { isPaused, monthCounts, rangeStats, weekCount, type HabitRow } from "@/lib/habits";
-import { daysOfMonth, habitsHref, LEVEL_LABEL, monthOf, periodOf, periodTitle, shiftPeriod, type Level, type Period } from "@/lib/period";
+import { buckets, isPaused, rangeStats, weekCount, weeksMet, type HabitRow } from "@/lib/habits";
+import { habitsHref, LEVEL_LABEL, monthOf, periodOf, periodTitle, shiftPeriod, type Level, type Period } from "@/lib/period";
 import { itemRef } from "@/lib/links/types";
 import type { Habit } from "@/lib/types";
 import { useAddLine } from "@/components/use-add-line";
 import { AddHabit } from "./add-habit";
 import { DayCells, isSunday } from "./day-cells";
+import { Trend } from "./trend";
 import { useHabitDays } from "./use-habit-days";
 
 const TABS: Level[] = ["week", "month", "quarter", "year"];
@@ -90,7 +90,7 @@ export function HabitBoard({ period, today: served, habits, doneByDay, selected 
         title={periodTitle(period, today)}
         word={LEVEL_LABEL[level].toLowerCase()}
         prev={href(shiftPeriod(period, -1))}
-        next={href(shiftPeriod(period, 1))}
+        next={isCurrent ? null : href(shiftPeriod(period, 1))}
         now={isCurrent ? null : href(current)}
         aside={
           <LinkTabs
@@ -107,7 +107,7 @@ export function HabitBoard({ period, today: served, habits, doneByDay, selected 
         </MonthView>
       ) : (
         <>
-          {rows.length === 0 ? none : level === "week" ? <WeekView {...view} /> : <MonthsView {...view} />}
+          {rows.length === 0 ? none : level === "week" ? <WeekView {...view} /> : <TrendView {...view} />}
           {rest}
         </>
       )}
@@ -172,7 +172,7 @@ const WeekGoal = ({ count, perWeek }: { count: number; perWeek: number }) => (
 
 // ---------- Tháng ----------
 
-function MonthView({ rows, days, today, done, toggle, picked, onPick, children }: ViewProps & { picked?: string; onPick: (id: string) => void; children: ReactNode }) {
+function MonthView({ rows, days, period, today, done, toggle, picked, onPick, children }: ViewProps & { picked?: string; onPick: (id: string) => void; children: ReactNode }) {
   const row = rows.find((r) => r.habit.id === picked) ?? rows[0];
   const monday = mondayOf(days[0]);
   return (
@@ -193,7 +193,7 @@ function MonthView({ rows, days, today, done, toggle, picked, onPick, children }
               }}
             >
               <HabitName habit={r.habit} className={`min-w-36 flex-1 ${on ? "" : "after:absolute after:inset-0"}`} />
-              {r.tracked > 0 && <Total count={r.count} tracked={r.tracked} className={on ? "text-primary" : "text-muted-foreground"} />}
+              <Progress row={r} period={period} today={today} done={done} className={on ? "text-primary" : "text-muted-foreground"} />
             </li>
           );
         })}
@@ -213,92 +213,42 @@ function MonthView({ rows, days, today, done, toggle, picked, onPick, children }
   );
 }
 
-/** "14/21 ngày": số ngày đã làm trên số ngày được tính. */
-const Total = ({ count, tracked, className }: { count: number; tracked: number; className: string }) => (
+/** "14/21 ngày": số đã làm trên số được tính. */
+const Total = ({ count, tracked, unit, className }: { count: number; tracked: number; unit: string; className: string }) => (
   <span className={`shrink-0 whitespace-nowrap ${className}`}>
-    <span className="sr-only">{`${count} trên ${tracked} ngày`}</span>
+    <span className="sr-only">{`${count} trên ${tracked} ${unit}`}</span>
     <span aria-hidden="true">
       <span className="num text-[1.4375rem] md:text-[2.125rem]">
         {count}/{tracked}
       </span>{" "}
-      ngày
+      {unit}
     </span>
   </span>
 );
 
 // ---------- Quý, Năm ----------
 
-function MonthsView({ rows, period, today, done }: ViewProps) {
-  const quarter = period.level === "quarter";
-  // Điện thoại: thường là 3 hoặc 6 cột; phóng chữ to thì tự bớt cột để nhãn tháng không đè nhau
-  const cols = quarter
-    ? "grid-cols-[repeat(auto-fill,minmax(max(4.5rem,30%),1fr))] md:grid-cols-3"
-    : "grid-cols-[repeat(auto-fill,minmax(max(2.95rem,15%),1fr))] md:grid-cols-12";
-  const split = "md:grid md:grid-cols-[11.25rem_minmax(0,1fr)] min-[68.75rem]:grid-cols-[27rem_minmax(0,1fr)]";
-  const label = (m: string) => `${quarter ? "Tháng" : "Th"} ${Number(m.slice(5))}`;
+function TrendView({ rows, period, today, done }: ViewProps) {
   return (
-    <>
-      <div aria-hidden="true" className={`max-md:hidden ${split} ${rows.every((r) => r.count === 0) ? "md:hidden" : ""}`}>
-        <div className={`col-start-2 grid pb-3 text-center text-muted-foreground ${cols}`}>
-          {monthCounts(rows[0].habit, {}, period, today).map((m) => (
-            <span key={m.month}>{label(m.month)}</span>
-          ))}
-        </div>
-      </div>
-      <ul className="border-b border-line [--k:.74] md:[--k:.62] min-[68.75rem]:[--k:1]">
-        {rows.map((r) => {
-          const months = monthCounts(r.habit, done, period, today);
-          // Điện thoại vẽ năm thành hai hàng sáu tháng: hàng không có số nào thì bỏ
-          const empty = [months.slice(0, 6), months.slice(6)].map((half) => !quarter && half.every((m) => m.count === null));
-          return (
-            <li key={r.habit.id} className={`items-center border-t border-line py-4 max-md:first:border-t-0 max-md:first:pt-0 md:min-h-23 md:py-3 ${split}`}>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-[68.75rem]:pr-6">
-                <HabitName habit={r.habit} className="relative min-w-36 flex-1 after:absolute after:inset-x-0 after:-inset-y-2.5" />
-                {r.count > 0 && <Total count={r.count} tracked={r.tracked} className="text-primary" />}
-              </div>
-              {r.count === 0 ? (
-                <p className="text-muted-foreground max-md:pt-1">Chưa tích ngày nào.</p>
-              ) : (
-                <ul className={`grid items-end gap-y-2.5 max-md:pt-2 md:items-center ${cols}`}>
-                  {months.map((m, i) => (
-                    <li key={m.month} className={empty[i < 6 ? 0 : 1] ? "max-md:hidden" : ""}>
-                      <MonthCount month={m.month} count={m.count} label={label(m.month)} grow={quarter ? 73 : 41} habit={r.habit} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </>
+    <ul className="border-b border-line">
+      {rows.map((r) => (
+        <li key={r.habit.id} className="grid items-center gap-x-8 border-t border-line py-4 max-md:first:border-t-0 max-md:first:pt-0 md:grid-cols-[11.25rem_minmax(0,1fr)] lg:grid-cols-[var(--lane,15rem)_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 md:flex-col md:items-start">
+            <HabitName habit={r.habit} className="relative min-w-36 flex-1 after:absolute after:inset-x-0 after:-inset-y-2.5" />
+            <Progress row={r} period={period} today={today} done={done} />
+          </div>
+          <Trend habit={r.habit} buckets={buckets(r.habit, done, period, today)} unit={period.level === "quarter" ? "week" : "month"} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
-/** Số ngày đã làm trong một tháng: cỡ chữ lớn dần theo con số. Bấm để mở lịch tháng đó. */
-function MonthCount({ month, count, label, grow, habit }: { month: string; count: number | null; label: string; grow: number; habit: Habit }) {
-  const box = "flex min-h-14 flex-col items-center justify-end rounded-sm md:min-h-17 md:justify-center";
-  const caption = <span className="mt-2 text-[0.9375rem] text-muted-foreground md:hidden">{label}</span>;
-  if (count === null)
-    return (
-      <span aria-hidden="true" className={box}>
-        {caption}
-      </span>
-    );
-  const total = daysOfMonth(month).length;
-  return (
-    <Link
-      href={`${habitsHref(periodOf("month", `${month}-01`))}&habit=${habit.id}`}
-      prefetch={false}
-      aria-label={`${habit.name}, tháng ${Number(month.slice(5))}: ${count} ngày`}
-      className={`${box} transition-colors hover:bg-accent-soft`}
-    >
-      <span className={`num leading-[.74]! ${count ? "" : "text-muted-foreground"}`} style={{ fontSize: `max(0.9375rem, calc(var(--k) * ${Math.round(18 + (count / total) * grow)}px))` }}>
-        {count}
-      </span>
-      {caption}
-    </Link>
-  );
+/** Tổng của kỳ: "247/358 ngày"; vài ngày mỗi tuần thì "31/50 tuần đủ". */
+function Progress({ row: r, period, today, done, className = "text-primary" }: { row: HabitRow; period: Period; today: string; done: Record<string, string[]>; className?: string }) {
+  if (!r.habit.perWeek) return r.tracked > 0 && <Total count={r.count} tracked={r.tracked} unit="ngày" className={className} />;
+  const { met, weeks } = weeksMet(r.habit, done, period, today);
+  return weeks > 0 && <Total count={met} tracked={weeks} unit="tuần đủ" className={className} />;
 }
 
 // ---------- Tạm nghỉ ----------

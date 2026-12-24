@@ -19,13 +19,16 @@ import { useOutbox, type Saved } from "@/lib/outbox";
 import { reach } from "@/lib/reach";
 import { withTaskOps } from "@/lib/sync";
 import type { Task } from "@/lib/types";
-import { AddGoal, CarryOver } from "./goal-forms";
+import { AddGoal, CarryOver, LastPeriod } from "./goal-forms";
 import { GoalRow } from "./goal-row";
+import type { GoalHabit } from "./habit-line";
 
 export type Named = { id: string; title: string };
 /** Mục tiêu nhỏ hơn; `period`: "Tuần 51". */
 export type ChildGoal = Named & { done: boolean; mark: GoalMark | null; /** Chưa có gì để đếm: tự tay tích xong */ byHand: boolean; period: string };
-export type GoalItem = { goal: Goal; tasks: Task[]; children: ChildGoal[] };
+export type GoalItem = { goal: Goal; tasks: Task[]; children: ChildGoal[]; /** Thói quen mà mục tiêu tính theo */ habit: GoalHabit | null };
+/** Kỳ ngay trước và các mục tiêu còn dở của nó. */
+export type Last = { userId: string; key: string; /** "tuần trước" */ name: string; goals: Named[] };
 
 /** Mục tiêu lớn hơn chọn được cho kỳ này; `word`: "tháng", `period`: "Tháng 12". */
 export type Up = { word: string; options: (Named & { period: string })[] };
@@ -124,6 +127,7 @@ export function GoalPanel({
   openTasks,
   up,
   carryTo,
+  last,
   footer,
 }: {
   level: Level;
@@ -139,6 +143,8 @@ export function GoalPanel({
   up: Up | null;
   /** Kỳ đã hết → kỳ sau để chuyển mục tiêu chưa xong sang, `has`: tên (chữ thường) các mục tiêu kỳ sau đã có; null = không hiện */
   carryTo: { name: string; has: string[] } | null;
+  /** Mục tiêu dở của kỳ trước, chỉ ở kỳ hiện tại */
+  last: Last | null;
   /** Dòng "Nhìn lại", đứng sau dòng thêm mục tiêu */
   footer?: React.ReactNode;
 }) {
@@ -149,6 +155,7 @@ export function GoalPanel({
   return (
     <>
       {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
+      {last && <LastPeriod level={level} last={{ ...last, goals: last.goals.filter((g) => !items.some((i) => i.goal.title.trim().toLowerCase() === g.title.trim().toLowerCase())) }} name={name} onError={setError} />}
       {items.map((item) => (
         <GoalRow key={item.goal.id} item={item} today={today} openTasks={openTasks} up={up} actions={actions} />
       ))}
@@ -157,7 +164,11 @@ export function GoalPanel({
       <div className={items.length ? "lane-grid pt-8 md:pt-10" : ""}>
         <div className={items.length ? "min-w-0 md:col-start-2" : ""}>
           <AddGoal level={level} periodKey={periodKey} name={name} up={up} />
-          {carryTo && <CarryOver level={level} periodKey={periodKey} goalIds={undone} to={carryTo.name} onError={setError} />}
+          {carryTo && (
+            <div className="mt-5">
+              <CarryOver level={level} periodKey={periodKey} goalIds={undone} to={carryTo.name} onError={setError} />
+            </div>
+          )}
           {footer}
         </div>
       </div>

@@ -29,7 +29,9 @@ export function ForgetSaved() {
     // Tự đăng xuất hay xoá tài khoản thì thôi nhắc trên máy này; chỉ hết phiên thì vẫn nhắc
     const out = new URLSearchParams(location.search).get("out") ?? "";
     forgetSent(out === "xoa");
-    if (["1", "xoa"].includes(out)) void unsubscribe();
+    if (!["1", "xoa"].includes(out)) return;
+    void unsubscribe();
+    sessionStorage.removeItem("note-draft");
   }, []);
   return null;
 }

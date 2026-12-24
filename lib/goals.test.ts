@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoStatus, goalsOf, isGoalDone, periodName, sortGoals, type Goal } from "./goals";
+import { autoStatus, goalsOf, isGoalDone, percentFor, periodName, sortGoals, type Goal } from "./goals";
 import { childPeriods, parsePeriod, periodLabel, periodOf, shiftPeriod } from "./period";
 
 const goal = (title: string, o: Partial<Goal> = {}): Goal => ({
@@ -77,7 +77,7 @@ describe("tự xong (SPEC.md mục 5.3)", () => {
     const g = goal("Đọc 80%", { habitId: "h1", threshold: 75 });
     const three = { "2026-10-01": ["Đọc sách"], "2026-10-02": ["Đọc sách"], "2026-10-04": ["Đọc sách"] }; // lỡ ngày 3
     // mới ngày 4: 75% nhưng chưa đủ 24/31 ngày
-    expect(autoStatus(g, ctx(three))).toEqual({ autoDone: false, auto: [{ kind: "habit", habit: "Đọc sách", count: 3, need: 24 }] });
+    expect(autoStatus(g, ctx(three))).toEqual({ autoDone: false, auto: [{ kind: "habit", habit: "Đọc sách", count: 3, need: 24, most: 31 }] });
     const days = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`2026-10-${String(i + 1).padStart(2, "0")}`, ["Đọc sách"]]));
     expect(autoStatus(g, { ...ctx(days(24)), today: "2026-10-25" }).autoDone).toBe(true); // làm đủ rồi, không cần chờ hết tháng
     expect(autoStatus(g, { ...ctx(days(23)), today: "2026-10-25" }).autoDone).toBe(false);
@@ -85,11 +85,24 @@ describe("tự xong (SPEC.md mục 5.3)", () => {
     expect(autoStatus(g, { ...ctx(days(20)), today: "2026-11-01" }).autoDone).toBe(false);
   });
 
+  it("nói bằng số ngày, lưu bằng phần trăm: ra đúng số ngày đã gõ", () => {
+    for (const [perWeek, most] of [[null, 31], [null, 7], [3, 14]] as const)
+      for (let n = 1; n <= most; n++) {
+        const g = goal("Tập", { habitId: "h1", threshold: percentFor(n, most)!, start: "2026-10-01" });
+        const period = most === 7 ? parsePeriod("week", "2026-W41")! : parsePeriod("month", "2026-10")!;
+        const base = ctx({});
+        const auto = autoStatus(g, { ...base, period, habits: base.habits.map((h) => ({ ...h, perWeek })) }).auto[0];
+        expect(auto).toMatchObject({ need: n, most });
+      }
+    expect([percentFor(0, 31), percentFor(32, 31), percentFor(2.5, 31)]).toEqual([null, null, null]);
+    expect(percentFor(200, 365)).toBe(55);
+  });
+
   it("kỳ chưa tới → 0 ngày, không tự xong", () => {
     const g = goal("Tháng sau", { habitId: "h1", threshold: 50, start: "2026-11-01" });
     expect(autoStatus(g, { ...ctx({}), period: parsePeriod("month", "2026-11")! })).toEqual({
       autoDone: false,
-      auto: [{ kind: "habit", habit: "Đọc sách", count: 0, need: 15 }],
+      auto: [{ kind: "habit", habit: "Đọc sách", count: 0, need: 15, most: 30 }],
     });
   });
 

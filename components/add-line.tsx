@@ -21,7 +21,6 @@ export function AddLine({
   onFocusChange,
   id,
   button = "Thêm",
-  onEnter,
   children,
 }: {
   /** Vừa là chữ mờ trong dòng, vừa là tên ô cho trình đọc màn hình: "Thêm việc" */
@@ -39,12 +38,9 @@ export function AddLine({
   onFocusChange?: (on: boolean) => void;
   id?: string;
   button?: string;
-  /** Enter ở ô tên làm việc này thay vì thêm luôn (ghi chú: xuống ô nội dung) */
-  onEnter?: () => void;
   children?: ReactNode;
 }) {
   const has = value.trim() !== "";
-  const enter = onEnter ?? onSubmit;
   return (
     <form
       noValidate
@@ -66,17 +62,17 @@ export function AddLine({
           value={value}
           maxLength={maxLength}
           autoComplete="off"
-          enterKeyHint={onEnter ? "next" : "done"}
+          enterKeyHint="done"
           onKeyDown={(e) => {
             if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
             e.preventDefault();
-            if (has) enter();
+            if (has) onSubmit();
           }}
           onChange={(e) => {
             const text = e.target.value;
             onChange(text.replace(/\s*\n\s*/g, " "));
             // Bàn phím điện thoại có loại không báo phím Enter mà chèn luôn dấu xuống dòng
-            if ((e.nativeEvent as InputEvent).inputType === "insertLineBreak" && has) enter();
+            if ((e.nativeEvent as InputEvent).inputType === "insertLineBreak" && has) onSubmit();
           }}
           onFocus={() => onFocusChange?.(true)}
           onBlur={() => onFocusChange?.(false)}

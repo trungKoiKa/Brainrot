@@ -2,6 +2,7 @@
 
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { GoalPanel, type GoalItem } from "@/components/goals/goal-panel";
 import { requireUserId } from "@/lib/session";
@@ -9,10 +10,11 @@ import { ReflectionBlock } from "@/components/goals/reflection-form";
 import { LinkTabs, PeriodHeader } from "@/components/period-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayVN } from "@/lib/date";
-import { getGoals, getReflections, getTasks } from "@/lib/db/data";
+import { getDailyLogsBetween, getGoals, getHabits, getReflections, getTasks } from "@/lib/db/data";
 import { resolveGoals } from "@/lib/db/goal-status";
 import { goalMark } from "@/lib/goal-mark";
 import { goalsOf, isGoalDone, PARENT_LEVEL, parentOptions, periodName, sortGoals, type Goal } from "@/lib/goals";
+import { doneHabits, isPaused } from "@/lib/habits";
 import { goalsHref, LEVEL_LABEL, LEVELS, parsePeriod, periodOf, periodTitle, shiftPeriod, type Level } from "@/lib/period";
 import { reflectionOf } from "@/lib/reflections";
 
@@ -47,6 +49,7 @@ function Loading() {
   );
 }
 
+const LAST_NAME: Record<Level, string> = { week: "tuần trước", month: "tháng trước", quarter: "quý trước", year: "năm ngoái" };
 const word = (level: Level) => LEVEL_LABEL[level].toLowerCase();
 /** Từ gần tới xa: người mới bắt đầu ở Tuần */
 const TABS: Level[] = ["week", "month", "quarter", "year"];
@@ -70,13 +73,28 @@ async function GoalsContent({ searchParams }: Pick<PageProps<"/goals">, "searchP
   };
   const mine = sortGoals(goalsOf(named, period));
   const children = below(mine);
-  const resolved = await resolveGoals([...mine, ...children, ...below(children)]);
+  const before = shiftPeriod(current, -1);
+  const lastGoals = isCurrent ? sortGoals(goalsOf(named, before)) : [];
+  const usesHabit = mine.some((g) => g.habitId);
+  const [resolvedAll, habits, todayLogs] = await Promise.all([
+    resolveGoals([...mine, ...children, ...below(children), ...lastGoals]),
+    usesHabit ? getHabits() : [],
+    usesHabit ? getDailyLogsBetween(today, today) : [],
+  ]);
+  const resolved = resolvedAll.slice(0, resolvedAll.length - lastGoals.length);
+  const last = resolvedAll.slice(resolved.length).filter((g) => !isGoalDone(g));
+  const doneToday = todayLogs.flatMap(doneHabits);
+  const habitOf = (g: Goal) => {
+    const h = habits.find((x) => x.id === g.habitId);
+    return h ? { id: h.id, name: h.name, today: isCurrent && !isPaused(h, today) ? doneToday.includes(h.name) : null } : null;
+  };
   const childrenOf = (id: string) => resolved.filter((g) => g.parentId === id);
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const tasksOf = (g: Goal) => g.taskIds.flatMap((id) => taskById.get(id) ?? []);
 
   const items: GoalItem[] = resolved.slice(0, mine.length).map((goal) => ({
     goal,
+    habit: habitOf(goal),
     tasks: tasksOf(goal),
     children: childrenOf(goal.id).map((c) => ({
       id: c.id,
@@ -94,7 +112,10 @@ async function GoalsContent({ searchParams }: Pick<PageProps<"/goals">, "searchP
   const title = periodTitle(period, today);
   const name = title.toLowerCase();
   const past = period.end < today;
-  const after = shiftPeriod(period, 1);
+  const next = shiftPeriod(period, 1);
+  const after = next.end < today ? current : next; // kỳ sau cũng đã qua thì đưa về kỳ hiện tại
+  // Quý, Năm chỉ bày ra khi đã dùng: người mới chỉ cần tuần và tháng
+  const tabs = TABS.filter((l) => l === "week" || l === "month" || l === level || all.some((g) => g.level === l));
 
   return (
     <>
@@ -106,7 +127,7 @@ async function GoalsContent({ searchParams }: Pick<PageProps<"/goals">, "searchP
         next={goalsHref(shiftPeriod(period, 1))}
         now={isCurrent ? null : goalsHref(current)}
         // Đổi cấp giữ ngữ cảnh: đang xem tháng 10 → bấm Năm ra năm 2026
-        aside={<LinkTabs label="Xem mục tiêu theo" items={TABS.map((l) => ({ href: goalsHref(periodOf(l, isCurrent ? today : period.start)), label: LEVEL_LABEL[l], on: l === level }))} />}
+        aside={<LinkTabs label="Xem mục tiêu theo" items={tabs.map((l) => ({ href: goalsHref(periodOf(l, isCurrent ? today : period.start)), label: LEVEL_LABEL[l], on: l === level }))} />}
       />
       {motto && <p className="text-pretty text-muted-foreground">“{motto}”</p>}
 
@@ -120,9 +141,26 @@ async function GoalsContent({ searchParams }: Pick<PageProps<"/goals">, "searchP
         initial={items}
         openTasks={tasks.filter((t) => t.status !== "Xong" && t.goalIds.length === 0 && t.title.trim()).map((t) => ({ id: t.id, title: t.title }))}
         up={upLevel && { word: word(upLevel), options: parentOptions(named, period).map((g) => ({ id: g.id, title: g.title, period: `${g.level === "year" ? "Năm " : ""}${periodName(g.level, g.start)}` })) }}
+        last={isCurrent && last.length ? { userId, key: before.key, name: LAST_NAME[level], goals: last.map((g) => ({ id: g.id, title: g.title })) } : null}
         carryTo={past ? { name: periodTitle(after, today).toLowerCase(), has: goalsOf(named, after).map((g) => g.title.trim().toLowerCase()) } : null}
         // Có gì để nhìn lại mới hiện: kỳ đã bắt đầu và có mục tiêu, kỳ đã qua, hoặc đã viết rồi
-        footer={(reflection || past || (period.start <= today && mine.length > 0)) && <ReflectionBlock key="reflection" userId={userId} level={level} periodKey={period.key} name={name} initial={reflection} />}
+        footer={
+          <>
+            {(reflection || past || (period.start <= today && mine.length > 0)) && <ReflectionBlock key="reflection" userId={userId} level={level} periodKey={period.key} name={name} initial={reflection} />}
+            {tabs.length < TABS.length && level !== "week" && (
+              <p className="pt-4 text-muted-foreground">
+                Nhìn xa hơn: {TABS.filter((l) => !tabs.includes(l)).map((l, i) => (
+                  <span key={l}>
+                    {i > 0 && ", "}
+                    <Link href={goalsHref(periodOf(l, today))} className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline hover:underline-offset-4">
+                      {`mục tiêu ${word(l)}`}
+                    </Link>
+                  </span>
+                ))}
+              </p>
+            )}
+          </>
+        }
       />
     </>
   );

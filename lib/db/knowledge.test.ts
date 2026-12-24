@@ -8,12 +8,14 @@ import {
   listFieldNames,
   listFieldsWithCounts,
   listKnowledge,
+  noteToTask,
   relateNote, FIELD_GONE, renameField,
   restoreNote,
   updateNote,
 } from "./knowledge";
 import { deleteUser } from "./account";
 import { DEFAULT_USER_ID, knowledge, knowledgeLinks, users } from "./schema";
+import { listTasks } from "./tasks";
 import { createTestDb } from "./test-db";
 import type { NoteInput } from "@/lib/knowledge";
 
@@ -182,5 +184,17 @@ describe("ghi chú", () => {
     const left = await db.select({ id: knowledge.id }).from(knowledge);
     const links = await db.select().from(knowledgeLinks);
     expect(links.every((l) => left.some((k) => k.id === l.fromId) && left.some((k) => k.id === l.toId))).toBe(true);
+  });
+});
+
+describe("ghi chú thành việc", () => {
+  it("nội dung và nguồn đi theo, ghi chú cũ mất; không đụng ghi chú của người khác", async () => {
+    await createNote(db, ME, note("Đọc sách này", { summary: "chương 3", source: "https://vi.wikipedia.org/wiki/S" }));
+    const n = await byTitle(ME, "Đọc sách này");
+    await expect(noteToTask(db, other, n.id)).rejects.toThrow();
+    const made = await noteToTask(db, ME, n.id);
+    expect(made).toMatchObject({ title: "Đọc sách này", summary: "chương 3" });
+    expect(await byTitle(ME, "Đọc sách này")).toBeUndefined();
+    expect((await listTasks(db, ME)).find((t) => t.id === made.id)).toMatchObject({ title: "Đọc sách này", note: "chương 3\nhttps://vi.wikipedia.org/wiki/S", plannedOn: null });
   });
 });

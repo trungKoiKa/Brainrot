@@ -88,8 +88,8 @@ Hai mực trên giấy trắng. Nền tối là giấy xanh rêu đậm, mực s
   (hành động) chỉ một kiểu: đậm 600, mực xanh, không gạch chân; link trong câu văn thì gạch chân.
 - **Bấm tên là mở ngăn, sửa trong ngăn, tự lưu.** Không có form sửa trong trang, không có nút "Sửa".
 - Vùng chạm từ 44px. Không có gì chỉ hiện khi rê chuột.
-- Tiến độ là **con số** ("1/5"), không vòng tròn, không thanh. Thói quen theo quý, năm: tổng "244/355" xanh cạnh tên, rồi số ngày
-  từng tháng, tháng làm nhiều thì số to hơn. Mọi nơi viết tiến độ là "a/b", không dùng %.
+- Tiến độ là **con số** ("1/5"), không vòng tròn, không thanh. Thói quen theo quý, năm: tổng "244/355" xanh cạnh tên, rồi
+  một hàng cột mực xanh cao theo phần làm được, vạch đứt là mức đủ, cột đang chạy nhạt hơn (`components/habits/trend.tsx`). Mọi nơi viết tiến độ là "a/b", không dùng %.
 - Nút Hoàn tác trong dải báo tối màu ở dưới, 8 giây; tên dài trong câu báo thì cắt ở 40 ký tự.
 
 ## Câu chữ

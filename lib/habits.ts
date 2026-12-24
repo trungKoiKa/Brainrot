@@ -181,15 +181,46 @@ export function habitPeriodPct(habit: Habit, doneByDay: Record<string, string[]>
   return tracked ? { pct: pctOf(count, tracked), count, tracked } : null;
 }
 
-/**
- * Số ngày đã làm của từng tháng trong kỳ (Quý: 3 số, Năm: 12 số). `null`: tháng chưa tới hoặc không theo dõi, để trống chứ
- * không ghi 0.
- */
-export function monthCounts(habit: Habit, doneByDay: Record<string, string[]>, period: Period, today: string): { month: string; count: number | null }[] {
+/** Một cột của biểu đồ Quý, Năm. `stat` null: chưa tới, hoặc lúc đó chưa theo dõi. `now`: cột chứa hôm nay, chưa xong. */
+export type Bucket = { start: string; end: string; now: boolean; stat: { pct: number; count: number; tracked: number } | null };
+
+/** Các tuần (thứ Hai tới Chủ nhật) nằm trong kỳ; tuần nằm vắt qua hai kỳ thì cắt ở ranh giới. */
+function weeksOf(period: Pick<Period, "start" | "end">): { start: string; end: string }[] {
+  const weeks: { start: string; end: string }[] = [];
+  for (let start = period.start; start <= period.end; ) {
+    const sunday = addDays(mondayOf(start), 6);
+    const end = sunday < period.end ? sunday : period.end;
+    weeks.push({ start, end });
+    start = addDays(end, 1);
+  }
+  return weeks;
+}
+
+/** Năm: 12 cột tháng. Quý: các cột tuần. */
+export function buckets(habit: Habit, doneByDay: Record<string, string[]>, period: Period, today: string): Bucket[] {
+  const spans = period.level === "quarter" ? weeksOf(period) : monthsOf(period).map((m) => ({ start: `${m}-01`, end: lastDayOf(m) }));
+  return spans.map((s) => ({ ...s, now: s.start <= today && today <= s.end, stat: s.start > today ? null : habitPeriodPct(habit, doneByDay, s.start, s.end, today) }));
+}
+
+function monthsOf(period: Period): string[] {
   const months: string[] = [];
   for (let m = monthOf(period.start); m <= monthOf(period.end); m = shiftMonth(m, 1)) months.push(m);
-  return months.map((month) => ({
-    month,
-    count: month > monthOf(today) || !isHabitActive(habit, month) ? null : (habitPeriodPct(habit, doneByDay, `${month}-01`, lastDayOf(month), today)?.count ?? 0),
-  }));
+  return months;
+}
+
+/**
+ * Thói quen vài ngày mỗi tuần: số tuần đã làm đủ trên số tuần đã qua. Cộng dồn ngày thì tuần làm dư bù cho tuần bỏ, ra những số như
+ * "46/39". Tuần này chưa đủ thì chưa tính.
+ */
+export function weeksMet(habit: Habit, doneByDay: Record<string, string[]>, period: Pick<Period, "start" | "end">, today: string): { met: number; weeks: number } {
+  let met = 0;
+  let weeks = 0;
+  for (const w of weeksOf(period)) {
+    if (w.start > today) break;
+    const stat = habitPeriodPct(habit, doneByDay, w.start, w.end, today);
+    const enough = stat !== null && stat.count >= (w.end < today ? stat.tracked : (habit.perWeek ?? 7));
+    if (enough) met++;
+    if (enough || (stat !== null && w.end < today)) weeks++;
+  }
+  return { met, weeks };
 }
