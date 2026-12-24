@@ -1,7 +1,7 @@
 "use client";
 
 // Ngăn chi tiết (SPEC.md mục 13.1): `?xem=<loại>:<id>` ở bất kỳ trang nào. Không khoá trang phía sau: bấm mục khác thì
-// ngăn đổi nội dung. Việc và mục tiêu tự lưu; ghi chú, nhật ký đang sửa dở mà rời đi thì giữ lại form và hỏi.
+// ngăn đổi nội dung. Mọi ô trong ngăn tự lưu, kể cả khi đóng lúc đang gõ.
 
 import { reach } from "@/lib/reach";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -49,14 +49,10 @@ function lockOutside(panel: HTMLElement): () => void {
 export function ItemDrawer() {
   const raw = useSearchParams().get(ITEM_PARAM);
   const asked = parseRef(raw) ? (raw as ItemRef) : null;
-  /** Mục đang sửa dở: ở lại màn hình tới khi người dùng lưu, huỷ hoặc chọn bỏ. */
-  const [held, setHeld] = useState<ItemRef | null>(null);
-  const active = held ?? asked;
-  if (!active) return null;
-  return <Drawer active={active} leaving={held !== null && held !== asked} onHold={setHeld} />;
+  return asked && <Drawer active={asked} />;
 }
 
-function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean; onHold: (ref: ItemRef | null) => void }) {
+function Drawer({ active }: { active: ItemRef }) {
   const stamp = useDataStamp();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [editing, setEditing] = useState<ItemRef | null>(null);
@@ -131,15 +127,14 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
   }, [full, ready]);
   useEffect(() => panel.current?.focus({ preventScroll: true }), [active]);
 
-  // Esc đóng ngăn, trừ khi đang sửa hoặc đang có lớp khác mở (lịch, menu, "Nhắc tới…"): lớp đó tự nhận Esc trước
-  const busy = editing === active;
+  // Esc đóng ngăn, trừ khi đang có lớp khác mở (lịch, menu, "Nhắc tới…"): lớp đó tự nhận Esc trước
   const skip = useRef(false);
   useEffect(() => {
     const before = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.isComposing) return;
       const at = document.activeElement;
       const outside = !panel.current?.contains(at) && at !== document.body;
-      skip.current = busy || popupOpen(panel.current) || outside || isTyping(at);
+      skip.current = popupOpen(panel.current) || outside || isTyping(at);
     };
     const after = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !e.isComposing && !skip.current && !e.defaultPrevented) closeItem();
@@ -150,13 +145,9 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
       document.removeEventListener("keydown", before, true);
       document.removeEventListener("keydown", after);
     };
-  }, [busy]);
+  }, []);
 
   const shown = loaded?.ref === active ? loaded : null;
-  const stopEditing = () => {
-    setEditing(null);
-    onHold(null);
-  };
 
   return (
     <>
@@ -178,15 +169,6 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
             <XIcon className="size-6" />
           </Button>
         </div>
-        {leaving && (
-          <div role="alert" className="flex flex-wrap items-center gap-2 border-y border-line bg-accent-soft px-5 py-3 md:px-8">
-            <p className="w-full">Bạn đang sửa dở mục này.</p>
-            <Button onClick={() => openItem(active)}>Sửa tiếp</Button>
-            <Button variant="ghost" onClick={stopEditing}>
-              Bỏ phần đang sửa
-            </Button>
-          </div>
-        )}
         {/* Gõ tiếp thì chữ mới chưa lưu, nên tắt "Đã lưu" của lần trước */}
         <div onInput={() => setSaved(null)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-[calc(2.5rem+env(safe-area-inset-bottom))] md:px-8">
           {!shown ? (
@@ -201,10 +183,9 @@ function Drawer({ active, leaving, onHold }: { active: ItemRef; leaving: boolean
               <ItemView
                 key={shown.detail.ref}
                 detail={shown.detail}
-                editing={busy}
+                editing={editing === active}
                 onEdit={() => setEditing(active)}
-                onDirty={() => onHold(active)}
-                onDone={stopEditing}
+                onDone={() => setEditing(null)}
                 reload={load}
               />
             </SavedContext>

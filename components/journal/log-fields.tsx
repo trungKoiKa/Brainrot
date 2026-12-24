@@ -7,7 +7,7 @@ import { PlusIcon } from "lucide-react";
 import { MentionBox } from "@/components/links/mention-box";
 import { Button } from "@/components/ui/button";
 import type { LogText } from "@/lib/journal";
-import { MAX_TEXT } from "@/lib/quick-capture";
+import { MAX_LOG } from "@/lib/quick-capture";
 import { LOG_LABEL } from "./log-labels";
 
 /** Viết thẳng lên giấy: không khung, chỉ dòng kẻ dưới */
@@ -21,15 +21,18 @@ export const isBlank = (v: LogText) => !v.done.trim() && !v.dropped.trim() && !v
 export function LogFields({
   values,
   onChange,
+  onBlur,
   question,
   settled = false,
   autoFocus = false,
 }: {
   values: LogText;
   onChange: (key: keyof LogText, value: string) => void;
+  /** Rời một ô: lưu luôn */
+  onBlur: () => void;
   /** "Hôm nay thế nào?": chữ mờ trong ô, cũng là tên ô cho trình đọc màn hình */
   question: string;
-  /** Chữ đã lưu xong: không viết nữa thì `[[Tên]]` hiện thành link. Đang có chữ chưa lưu thì ô đứng yên để bấm Lưu không trượt */
+  /** Không viết nữa thì `[[Tên]]` hiện thành link */
   settled?: boolean;
   autoFocus?: boolean;
 }) {
@@ -51,6 +54,8 @@ export function LogFields({
           {question}
         </label>
         <MentionBox
+          data-autosave
+          onBlur={onBlur}
           label={question}
           readable={settled && values.done.includes("[[")}
           readClass="min-h-28 border-b-2 border-primary py-3 text-xl leading-normal md:text-[1.4375rem]"
@@ -60,7 +65,7 @@ export function LogFields({
           value={values.done}
           onChange={(e) => onChange("done", e.target.value)}
           placeholder={question}
-          maxLength={MAX_TEXT}
+          maxLength={MAX_LOG}
           className={`${PAPER} min-h-28 py-3 text-xl leading-normal md:text-[1.4375rem]`}
         />
       </div>
@@ -69,7 +74,7 @@ export function LogFields({
           <label htmlFor={`${id}-${k}`} className="font-semibold">
             {LOG_LABEL[k]}
           </label>
-          <MentionBox label={LOG_LABEL[k]} readable={settled && values[k].includes("[[")} readClass="min-h-12 border-b-2 border-primary py-2 text-[1.0625rem] leading-relaxed" id={`${id}-${k}`} name={k} autoFocus={clicked === k} value={values[k]} onChange={(e) => onChange(k, e.target.value)} maxLength={MAX_TEXT} className={`${PAPER} min-h-12`} />
+          <MentionBox data-autosave onBlur={onBlur} label={LOG_LABEL[k]} readable={settled && values[k].includes("[[")} readClass="min-h-12 border-b-2 border-primary py-2 text-[1.0625rem] leading-relaxed" id={`${id}-${k}`} name={k} autoFocus={clicked === k} value={values[k]} onChange={(e) => onChange(k, e.target.value)} maxLength={MAX_LOG} className={`${PAPER} min-h-12`} />
         </div>
       ))}
       {closed.length > 0 && (touched || !isBlank(values)) && (

@@ -41,7 +41,7 @@ export function TaskView({ detail, task: server, reload, children }: { detail: I
   const [pending, start] = useTransition();
   const showSaved = useSaved();
   const [task, patch] = useOptimistic(saved, (t, p: Partial<Task>) => ({ ...t, ...p }));
-  const title = useDraft(saved.title, (v) => patchTaskAction(saved.id, { title: v }), { revert: true });
+  const title = useDraft(saved.title, (v) => patchTaskAction(saved.id, { title: v }), { required: true, idle: TEXT_IDLE_MS });
   const note = useDraft(saved.note, (v) => patchTaskAction(saved.id, { note: v }), { idle: TEXT_IDLE_MS });
 
   const today = workdayVN();

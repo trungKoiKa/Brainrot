@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { AppInstall } from "@/components/app-install";
+import { DayWatch } from "@/components/day-watch";
 import { OfflineSaver } from "@/components/offline";
 import { AppShell } from "@/components/app-shell";
 import { CommandPalette } from "@/components/links/command-palette";
@@ -50,5 +51,12 @@ const now = () => Date.now();
 async function Stamp() {
   await connection();
   const user = await getUserId();
-  return user && <DataStamp value={now()} user={user} />;
+  if (!user) return null;
+  const value = now();
+  return (
+    <>
+      <DataStamp value={value} user={user} />
+      <DayWatch value={value} user={user} />
+    </>
+  );
 }

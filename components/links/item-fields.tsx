@@ -30,9 +30,9 @@ const same = (a: string, b: string) => a.trim() === b.trim();
 
 /**
  * Chữ đang gõ của một ô tự lưu. `commit` lưu nếu đã đổi (gọi khi rời ô); `idle` thì ngừng gõ chừng đó mili giây cũng lưu;
- * đóng ngăn lúc đang gõ vẫn lưu. Lưu lỗi: `revert` trả lại chữ cũ, không thì giữ chữ vừa gõ để thử lại.
+ * đóng ngăn lúc đang gõ vẫn lưu. Lưu lỗi thì giữ chữ vừa gõ để thử lại. `required`: ô trống thì không lưu.
  */
-export function useDraft(saved: string, write: (value: string) => Promise<Result>, { idle, revert = false }: { idle?: number; revert?: boolean } = {}) {
+export function useDraft(saved: string, write: (value: string) => Promise<Result>, { idle, required = false }: { idle?: number; required?: boolean } = {}) {
   const [draft, setDraft] = useState(saved);
   const [base, setBase] = useState(saved);
   const [problem, setProblem] = useState<string | null>(null);
@@ -54,7 +54,7 @@ export function useDraft(saved: string, write: (value: string) => Promise<Result
   const alive = useRef(false);
 
   async function commit() {
-    if (!dirty || sending.current === draft) return;
+    if (!dirty || sending.current === draft || (required && !draft.trim())) return;
     const mine = ++turn.current;
     sending.current = draft;
     setSent((list) => [...list, draft]);
@@ -67,8 +67,6 @@ export function useDraft(saved: string, write: (value: string) => Promise<Result
     // Ngăn đã đóng: chữ chỉ còn ở đây, nên giữ câu báo tới khi lưu được
     if (!alive.current) return retryToast(`Chưa lưu được “${draft.trim().slice(0, 60)}”.`, res.error, () => write(draft.trim()), "Đã lưu.");
     setProblem(res.error);
-    // Gõ thêm trong lúc chờ thì giữ chữ đang gõ
-    if (revert) setDraft((now) => (now === draft ? before : now));
   }
 
   const latest = useRef(commit);
@@ -96,6 +94,14 @@ export function useDraft(saved: string, write: (value: string) => Promise<Result
       flush();
     };
   }, []);
+
+  // Tải lại hay đóng trang khi chữ vừa gõ chưa kịp lưu: trình duyệt hỏi lại một câu
+  useEffect(() => {
+    if (!dirty) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [dirty]);
 
   return { draft, setDraft, dirty, problem, commit, dismiss: () => setProblem(null) };
 }

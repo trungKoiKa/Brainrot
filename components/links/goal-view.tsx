@@ -18,6 +18,7 @@ import type { ItemDetail } from "@/lib/links/item";
 import { itemRef } from "@/lib/links/types";
 import { reach } from "@/lib/reach";
 import { EditableTitle, Field, PickField, undoable, useDraft, useSaved, type Result } from "./item-fields";
+import { TEXT_IDLE_MS } from "./long-text";
 import { LinkPicker } from "./link-picker";
 import { RemoveButton } from "./task-view";
 
@@ -46,7 +47,7 @@ export function GoalView({
   /** Đã vẽ sẵn, cùng thứ tự với `detail.sections` */
   sections: ReactNode[];
 }) {
-  const title = useDraft(goal.title, (v) => updateGoalAction(goal.id, { title: v }), { revert: true });
+  const title = useDraft(goal.title, (v) => updateGoalAction(goal.id, { title: v }), { required: true, idle: TEXT_IDLE_MS });
   const name = goal.title || "(Chưa đặt tên)";
   const parent = detail.chain[0];
   const { parents, habits, tasks } = detail.options;
@@ -167,7 +168,7 @@ function Threshold({ goal, reload }: { goal: Goal; reload: () => Promise<void> }
       if (res.ok) void reload();
       return res;
     },
-    { revert: true },
+    { required: true },
   );
   return (
     <Field label="Cần đạt">

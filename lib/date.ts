@@ -37,6 +37,9 @@ export const isEveningVN = (now: Date = new Date()): boolean => {
   return h >= 18 || h < DAY_START_HOUR;
 };
 
+/** Đổi khi trang vẽ lúc trước không còn đúng: sang ngày mới (0:00), sang ngày làm việc mới (4:00), tới tối (18:00). */
+export const dayPhase = (now: Date = new Date()): string => `${todayVN(now)} ${workdayVN(now)} ${isEveningVN(now)}`;
+
 /** "2026-12-06" → "06/12/2026" (bỏ năm nếu `short`) */
 export function formatDay(day: string, short = false): string {
   const [y, m, d] = day.split("-");

@@ -41,7 +41,7 @@ export function NoteView({
   const [pending, start] = useTransition();
   const showSaved = useSaved();
   const [note, patch] = useOptimistic(saved, (n, p: Partial<Knowledge>) => ({ ...n, ...p }));
-  const title = useDraft(saved.title, (v) => patchNoteAction(saved.id, { title: v }), { revert: true });
+  const title = useDraft(saved.title, (v) => patchNoteAction(saved.id, { title: v }), { required: true, idle: TEXT_IDLE_MS });
   const body = useDraft(saved.summary, (v) => patchNoteAction(saved.id, { summary: v }), { idle: TEXT_IDLE_MS });
   const source = useDraft(saved.source ?? "", (v) => patchNoteAction(saved.id, { source: withScheme(v) }));
   const { fields, notes } = detail.options;

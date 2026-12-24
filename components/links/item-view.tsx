@@ -41,7 +41,6 @@ export function ItemView({
   detail,
   editing,
   onEdit,
-  onDirty,
   onDone,
   reload,
 }: {
@@ -49,8 +48,6 @@ export function ItemView({
   /** Đang mở form nhật ký */
   editing: boolean;
   onEdit: () => void;
-  /** Người dùng đã gõ gì đó vào form */
-  onDirty: () => void;
   onDone: () => void;
   reload: () => Promise<void>;
 }) {
@@ -200,9 +197,9 @@ export function ItemView({
         <Title>{detail.title}</Title>
       </header>
 
-      {editing && day ? (
-        <div onInput={onDirty} className="border-t border-line pt-5">
-          <DayLogForm owner={detail.owner} day={day} today={day === workdayVN()} log={detail.log ?? null} onClose={onDone} reload={reload} />
+      {editing && day && detail.owner ? (
+        <div className="border-t border-line pt-5">
+          <DayLogForm owner={detail.owner} day={day} today={day === workdayVN()} log={detail.log ?? null} onClose={onDone} />
         </div>
       ) : (
         <>

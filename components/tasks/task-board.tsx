@@ -13,13 +13,14 @@ import { PageHeader } from "@/components/page-header";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { undoToast } from "@/components/undo-toast";
 import { formatDay } from "@/lib/date";
-import { focusSoon, focusUndo } from "@/lib/focus";
+import { focusSoon } from "@/lib/focus";
 import type { Task } from "@/lib/types";
 import { dayHeading, groupTasks, plannedNote } from "@/lib/week-days";
 import { doneText } from "./done-text";
 import { NewTaskForm } from "./task-forms";
 import { TaskRow } from "./task-row";
 import { usePlanTasks } from "./use-plan-tasks";
+import { useStaying } from "./use-staying";
 
 const NO_PROJECT = "Không có dự án";
 const projectOf = (t: Task) => t.project ?? NO_PROJECT;
@@ -42,23 +43,30 @@ export function TaskBoard({ tasks: initial, projects, today: served }: { tasks: 
   const project = useSearchParams().get("project") || null;
 
   const inProject = (t: Task) => project === null || projectOf(t) === project;
+  const { staying, stay, leave } = useStaying();
+  const isStaying = (t: Task) => t.status === "Xong" && staying.includes(t.id);
   const allOpen = tasks.filter((t) => t.status !== "Xong");
   const open = allOpen.filter(inProject);
-  const done = tasks.filter((t) => t.status === "Xong" && inProject(t)).sort((a, b) => (b.doneOn ?? "").localeCompare(a.doneOn ?? ""));
+  const done = tasks.filter((t) => t.status === "Xong" && inProject(t) && !isStaying(t)).sort((a, b) => (b.doneOn ?? "").localeCompare(a.doneOn ?? ""));
 
   // Chỉ những dự án còn việc (và dự án đang lọc, để còn bỏ lọc được); thứ tự theo Cài đặt
   const used = new Set(allOpen.map(projectOf));
   const names = [...new Set([...projects, NO_PROJECT, ...(project ? [project] : [])])].filter((p) => used.has(p) || p === project);
   const showFilter = names.length >= 2 || project !== null;
 
-  function finish(t: Task) {
-    complete(t, () => {
+  function toggle(t: Task) {
+    const back = () => {
+      leave(t.id);
+      reopen(t);
+    };
+    if (t.status === "Xong") return back();
+    stay(t.id);
+    complete(t, () =>
       undoToast(doneText(t), () => {
-        reopen(t);
+        back();
         focusSoon(`[data-task-id="${t.id}"] [role=checkbox]`);
-      });
-      focusUndo(); // dòng vừa tích đã rời danh sách
-    });
+      }),
+    );
   }
 
   return (
@@ -84,11 +92,11 @@ export function TaskBoard({ tasks: initial, projects, today: served }: { tasks: 
 
       {project !== null && open.length === 0 && <p className="pt-6 text-muted-foreground">Không còn việc nào ở đây.</p>}
 
-      {groupTasks(open, today).map(({ group, tasks: list }) => {
+      {groupTasks(tasks.filter((t) => inProject(t) && (t.status !== "Xong" || isStaying(t))), today).map(({ group, tasks: list }) => {
         const rows = (
-          <ul>
+          <ul data-open-tasks>
             {list.map((t) => (
-              <TaskRow key={t.id} task={t} today={today} onToggle={finish} right={group === "late" && !t.deadline && t.plannedOn ? <Aside>{plannedNote(t.plannedOn, today).text}</Aside> : undefined} />
+              <TaskRow key={t.id} task={t} today={today} onToggle={toggle} right={group === "late" && !t.deadline && t.plannedOn ? <Aside>{plannedNote(t.plannedOn, today).text}</Aside> : undefined} />
             ))}
           </ul>
         );
