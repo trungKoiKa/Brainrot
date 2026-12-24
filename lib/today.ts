@@ -89,15 +89,22 @@ export function dayRows(today: string, tasks: Task[]): DayList {
 /** Nhãn việc trễ: "từ hôm qua", "từ 20/12". */
 export const sinceLabel = (plannedOn: string, today: string) => (plannedOn === addDays(today, -1) ? "từ hôm qua" : `từ ${formatDay(plannedOn, true)}`);
 
+/** Việc chưa xong đã xếp cho ngày `day`. */
+export const plannedFor = (day: string, tasks: Task[]): Task[] => tasks.filter((t) => isOpen(t) && t.plannedOn === day).sort(compareTasks);
+
+/** Ngày gần nhất sau hôm nay có việc, để màn Hôm nay trống vẫn nói sắp tới có gì. */
+export function nextUp(today: string, tasks: Task[]): { day: string; tasks: Task[] } | null {
+  const day = tasks.flatMap((t) => (isOpen(t) && t.plannedOn && t.plannedOn > today ? [t.plannedOn] : [])).sort()[0];
+  return day ? { day, tasks: plannedFor(day, tasks) } : null;
+}
+
 /**
- * Việc chọn được cho ngày mai (khối Cuối ngày): đã xếp ngày mai, rồi việc hôm nay còn dở (kể cả trễ), rồi việc chưa có
- * ngày; trong nhóm thì ưu tiên cao trước.
+ * Việc chọn được cho ngày mai (khối Cuối ngày): mọi việc hôm nay còn dở (kể cả trễ), rồi vài việc chưa có ngày; trong nhóm thì
+ * ưu tiên cao trước. Việc đã xếp ngày mai không nằm ở đây, chỉ đếm (`plannedFor`), để không chiếm chỗ của việc còn dở.
  */
 export function tomorrowCandidates(today: string, tasks: Task[], limit = 8): Task[] {
-  const tomorrow = addDays(today, 1);
   const open = tasks.filter(isOpen);
-  const picked = open.filter((t) => t.plannedOn === tomorrow).sort(compareTasks);
   const unfinished = open.filter((t) => t.plannedOn !== null && t.plannedOn <= today).sort(compareTasks);
   const unplanned = open.filter((t) => t.plannedOn === null).sort(compareTasks);
-  return [...picked, ...unfinished, ...unplanned].slice(0, Math.max(limit, picked.length));
+  return [...unfinished, ...unplanned].slice(0, Math.max(limit, unfinished.length));
 }

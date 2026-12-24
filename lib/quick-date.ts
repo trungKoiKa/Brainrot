@@ -1,5 +1,5 @@
 // Đọc ngày viết bằng lời trong tên việc: "nộp bài thứ 6", "mai gọi cho mẹ", "làm slide hạn 25/12" (SPEC.md mục 5.2). Hàm thuần.
-import { addDays, mondayOf } from "./date";
+import { addDays, daysBetween, mondayOf } from "./date";
 import { firstRepeat, monthlyOn, weeklyOn } from "./repeat";
 
 export type QuickDate = {
@@ -26,7 +26,10 @@ const WEEKDAY: [accented: string, plain: string, offset: number][] = [
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Ngày d/m (và năm) có thật; không ghi năm mà đã qua thì là năm sau. */
+/** Ngày không ghi năm mà mới qua chừng này ngày thì là chuyện vừa rồi, không phải năm sau */
+const JUST_PAST = 60;
+
+/** Ngày d/m (và năm) có thật; không ghi năm mà đã qua lâu thì là năm sau, mới qua thì không đọc. */
 function calendarDay(d: number, m: number, y: number | null, today: string): string | null {
   const build = (year: number) => {
     const s = `${year}-${pad(m)}-${pad(d)}`;
@@ -37,7 +40,8 @@ function calendarDay(d: number, m: number, y: number | null, today: string): str
   if (y !== null) return build(y < 100 ? 2000 + y : y);
   const year = Number(today.slice(0, 4));
   const here = build(year);
-  return here && here >= today ? here : build(year + 1);
+  if (here && here >= today) return here;
+  return here && daysBetween(here, today) <= JUST_PAST ? null : build(year + 1);
 }
 
 const lastDay = (today: string) => addDays(`${addDays(`${today.slice(0, 7)}-28`, 4).slice(0, 7)}-01`, -1);
@@ -70,7 +74,8 @@ const RULES: Rule[] = [
       read: (m, t) => {
         const which = (m[1] ?? "").trim();
         const inWeek = addDays(mondayOf(t), offset);
-        if (/^(tuần|tuan)\s(sau|tới|toi)$/.test(which)) return addDays(inWeek, 7);
+        if (/^(tuần|tuan)\s(sau|tới|toi)$/i.test(which)) return addDays(inWeek, 7);
+        if (/^(tuần|tuan)\s(này|nay)$/i.test(which)) return inWeek >= t ? inWeek : null;
         return inWeek > t ? inWeek : addDays(inWeek, 7);
       },
     }),
@@ -78,6 +83,8 @@ const RULES: Rule[] = [
   { re: "hôm\\snay", plain: "hom\\snay", read: (_, t) => t },
   { re: "(?:ngày\\s)?mai", plain: "(?:ngay\\s)?mai", read: (_, t) => addDays(t, 1) },
   { re: "ngày\\skia|ngày\\smốt|mốt", plain: "ngay\\skia", read: (_, t) => addDays(t, 2) },
+  { re: "(đầu|giữa|cuối)\\stuần\\s(?:sau|tới)", plain: "(dau|giua|cuoi)\\stuan\\s(?:sau|toi)", read: (m, t) => addDays(mondayOf(t), 7 + ({ đ: 0, d: 0, g: 2, c: 5 }[m[1][0].toLowerCase()] ?? 0)) },
+  { re: "(đầu|cuối)\\stháng\\s(?:sau|tới)", plain: "(dau|cuoi)\\sthang\\s(?:sau|toi)", read: (m, t) => (/^c/i.test(m[1]) ? lastDay(addDays(lastDay(t), 1)) : addDays(lastDay(t), 1)) },
   { re: "cuối\\stuần(?:\\snày)?", plain: "cuoi\\stuan(?:\\snay)?", read: (_, t) => (addDays(mondayOf(t), 6) === t ? t : addDays(mondayOf(t), 5)) },
   { re: "tuần\\s(?:sau|tới)", plain: "tuan\\s(?:sau|toi)", read: (_, t) => addDays(mondayOf(t), 7) },
   { re: "cuối\\stháng(?:\\snày)?", plain: "cuoi\\sthang(?:\\snay)?", read: (_, t) => lastDay(t) },
@@ -85,6 +92,17 @@ const RULES: Rule[] = [
 
 /** "chị Mai", "hoa mai": đây là tên, không phải ngày mai. */
 const NAME_BEFORE = /(?:^|\s)(?:anh|chị|chi|em|bạn|ban|cô|co|chú|chu|bác|bac|bà|ba|ông|ong|thầy|thay|bé|be|hoa|cây|cay|cành|canh|mai|tên|ten|cho|của|cua|với|voi|gặp|gap)$/i;
+
+/** "lần thứ 2", "chương thứ 3": thứ tự, không phải thứ trong tuần. */
+const ORDER_BEFORE = /(?:^|\s)(?:lần|lan|tập|tap|chương|chuong|hạng|hang|vòng|vong|người|nguoi|quyển|quyen|cuốn|cuon|buổi|buoi|tuần|tuan|tháng|thang|năm|nam|con|đời|doi)$/i;
+/** "28/12 đến 30/12", "thứ 2 và thứ 4": nhiều ngày, đọc một ngày thì sai nghĩa. */
+const RANGE_BEFORE = /(?:^|[\s\d])(?:đến|den|tới|toi|và|va|hoặc|hoac|hay|-|–)\s*$/i;
+
+/** Giờ viết sau ngày: "mai 9h", "thứ 6 lúc 14:30". Giờ ở lại trong tên việc. */
+const TIME = "(?<time>\\s(?:(?:lúc|luc)\\s)?\\d{1,2}(?:h(?:\\d{2})?|:\\d{2}|\\s?(?:giờ|gio)(?:\\s(?:\\d{1,2}|rưỡi|ruoi))?)(?:\\s(?:sáng|sang|trưa|trua|chiều|chieu|tối|toi))?)?";
+
+/** "mai 9h": bỏ ngày đi thì chỉ còn giờ, chưa có tên việc */
+const ONLY_TIME = new RegExp(`^${TIME.slice(0, -1)}$`, "iu");
 
 const DUE = { accented: "(?:hạn(?:\\schót|\\snộp)?|trước)\\s", plain: "(?:han(?:\\schot|\\snop)?|truoc|deadline)\\s" };
 const clean = (s: string) => s.replace(/\s+/g, " ").replace(/^[\s,:;–-]+|[\s,:;–-]+$/g, "");
@@ -96,15 +114,16 @@ function takeOne(text: string, today: string, plainText: boolean): { rest: strin
       const body = plainText ? rule.plain : rule.re;
       if (!body || (at === "start" && rule.endOnly)) continue;
       const due = `(?:${plainText ? DUE.plain : `${DUE.accented}|deadline\\s`})`;
-      const re = at === "end" ? new RegExp(`(?:^|[\\s,])(?<due>${due})?(?:vào\\s|vao\\s)?(?<when>${body})$`, "iu") : new RegExp(`^(?<due>${due})?(?<when>${body})(?=[\\s,:])`, "iu");
+      const re = at === "end" ? new RegExp(`(?:^|[\\s,])(?<due>${due})?(?:vào\\s|vao\\s)?(?<when>${body})${TIME}$`, "iu") : new RegExp(`^(?<due>${due})?(?<when>${body})(?=[\\s,:])`, "iu");
       const m = text.match(re);
       if (!m) continue;
       const rest = at === "end" ? text.slice(0, m.index) : text.slice(m[0].length);
       const word = m.groups!.when;
       if (/^mai$/i.test(word) && at === "end" && !m.groups!.due && (NAME_BEFORE.test(rest) || (word === "Mai" && rest.trim() !== ""))) continue;
+      if (at === "end" && (RANGE_BEFORE.test(rest) || (/^th[ứu]\s?\S+$/i.test(word) && ORDER_BEFORE.test(rest)))) return null;
       // Các nhóm có tên cũng chiếm số thứ tự: đọc lại riêng phần ngày để số nhóm khớp với luật
       const day = rule.read(word.match(new RegExp(`^(?:${body})$`, "iu"))!, today);
-      if (day) return { rest: clean(rest), day, due: !!m.groups!.due };
+      if (day) return { rest: clean(`${rest}${m.groups!.time ?? ""}`), day, due: !!m.groups!.due };
     }
   }
   return null;
@@ -151,7 +170,7 @@ export function readQuickDate(text: string, today: string): QuickDate | null {
   if (again) rest = again.rest;
   for (let i = 0; i < 2; i++) {
     const hit = takeOne(rest, today, plainText);
-    if (!hit || !hit.rest || (hit.due ? out.deadline : out.day)) break;
+    if (!hit || !hit.rest || ONLY_TIME.test(` ${hit.rest}`) || (hit.due ? out.deadline : out.day)) break;
     rest = hit.rest;
     if (hit.due) out.deadline = hit.day;
     else out.day = hit.day;

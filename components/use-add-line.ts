@@ -12,7 +12,7 @@ export function useAddLine() {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const typing = useRef(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const now = useRef(text);
@@ -28,7 +28,7 @@ export function useAddLine() {
   }, []);
 
   // Trang vẽ lại quanh dòng thêm (mục đầu tiên vừa hiện ra) thì ô là phần tử mới: đang gõ thì đưa con trỏ về cuối chữ
-  const inputRef = useCallback((el: HTMLInputElement | null) => {
+  const inputRef = useCallback((el: HTMLTextAreaElement | null) => {
     input.current = el;
     if (!el || !typing.current) return;
     el.focus({ preventScroll: true });

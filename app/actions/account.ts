@@ -56,6 +56,7 @@ export async function updateCountdownAction(_prev: AccountState, form: FormData)
   const date = String(form.get("targetDate") ?? "").trim();
   const label = String(form.get("targetLabel") ?? "").trim().replace(/\s+/g, " ");
   if (label.length > MAX_LABEL) return { ok: false, message: `Tên tối đa ${MAX_LABEL} ký tự.` };
+  if (label && !date) return { ok: false, message: "Chọn ngày trước đã." };
   if (date && !isDay(date)) return { ok: false, message: "Ngày chưa đúng, chọn lại nhé." };
   return write(
     "updateCountdown",

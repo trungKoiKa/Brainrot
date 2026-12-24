@@ -11,7 +11,7 @@ import { AddTask } from "@/components/tasks/today-plan";
 import { taskName } from "@/components/tasks/task-row";
 import { addDays } from "@/lib/date";
 import { focusSoon } from "@/lib/focus";
-import { tomorrowCandidates } from "@/lib/today";
+import { plannedFor, tomorrowCandidates } from "@/lib/today";
 import type { DailyLog, Task } from "@/lib/types";
 import { TEXT_ACTION } from "./text-action";
 
@@ -57,6 +57,7 @@ function Tomorrow({ today, tasks, onPlan }: { today: string; tasks: Task[]; onPl
   const fresh = candidates.filter((t) => !order.includes(t.id)).map((t) => t.id);
   if (fresh.length) setOrder([...order, ...fresh]);
   const list = order.flatMap((id) => tasks.filter((t) => t.id === id && t.status !== "Xong" && (t.plannedOn === null || t.plannedOn <= tomorrow)));
+  const already = plannedFor(tomorrow, tasks).filter((t) => !order.includes(t.id));
   const [before, setBefore] = useState<Record<string, { day: string | null; top: boolean }>>({});
 
   function toggle(t: Task) {
@@ -68,6 +69,12 @@ function Tomorrow({ today, tasks, onPlan }: { today: string; tasks: Task[]; onPl
   return (
     <section>
       <h2 className="mb-1 text-xl font-semibold">Ngày mai làm gì?</h2>
+      {already.length > 0 && (
+        <p className="py-2 text-muted-foreground">
+          Đã có {already.length} việc: {already.slice(0, 2).map(taskName).join(", ")}
+          {already.length > 2 && "…"}
+        </p>
+      )}
       {list.length > 0 && (
         <ul>
           {list.map((t) => (

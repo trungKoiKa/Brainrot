@@ -81,7 +81,7 @@ Mọi bảng có `user_id` → `users.id` **ON DELETE CASCADE**. Ngày lưu ki�
 | `login_attempts` | email, thời điểm (chống dò mật khẩu) |
 | `push_devices` | máy đã bật nhắc: endpoint (địa chỉ do trình duyệt cấp, không trùng, không đưa ra ngoài), hour (5–23), sent_on (ngày nhắc gần nhất) |
 
-Mỗi ô văn bản ≤ 2000 ký tự.
+Mỗi ô văn bản ≤ 2000 ký tự; mỗi ô nhật ký ≤ 10.000.
 
 ## 4. Đăng nhập và quyền
 
@@ -137,20 +137,24 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
   tại chỗ, có Hoàn tác; việc xong ở nguyên chỗ tới hết ngày. Việc nào quan trọng thì chọn trong ngăn chi tiết; server chặn việc thứ 4; dời ngày
   thì hết quan trọng.
 - **Thói quen:** mỗi thói quen một ô vuông của hôm nay. Ngày khác tích ở màn Thói quen.
+- **Nhiều việc tồn:** trên 4 việc từ hôm trước thì gập thành một dòng "14 việc từ hôm trước"; mở ra có **Dời … việc sang hôm nay** và **Để sau hết**,
+  Hoàn tác được cả lượt. Nhóm Trễ ở màn Việc cũng có hai nút này. Việc quá hạn thì không dời theo lượt, phải đổi hạn.
+- Hôm nay chưa có việc nào mà sắp tới có thì hiện luôn, ví dụ "Ngày mai: Mua sữa".
 - **Từ 18:00** có thêm "Viết nhật ký" và "Việc cho mai" mở ngay tại chỗ; ban ngày chỉ là link. Chọn cho mai: mỗi việc một
-  nút "Để mai", bấm lại thì về ngày cũ.
+  nút "Để mai", bấm lại thì về ngày cũ. Việc còn dở hiện đủ; việc đã xếp sẵn cho mai chỉ là một dòng đếm.
 
 ### 5.2 Việc — "Còn những gì?"
 
 - **Thêm việc:** gõ tên rồi chọn Hôm nay / Mai / Để sau / Ngày khác, mặc định Hôm nay. Hạn, dự án, mục tiêu đặt trong ngăn chi tiết.
 - **Viết ngày ngay trong câu** (`lib/quick-date.ts`), ở mọi chỗ thêm việc kể cả Ctrl+K: "mai", "thứ 6 tuần sau", "3 ngày nữa", "cuối tháng", "25/12" ở đầu
   hoặc cuối câu thành ngày làm; có "hạn" hay "trước" đứng trước thì thành hạn. Gõ không dấu cũng được. Ngày đọc được hiện ngay dưới ô, bấm "Giữ
-  nguyên chữ" thì thôi. Phân vân thì không đọc: "sinh nhật chị Mai", "đọc 1/2 chương" giữ nguyên.
+  nguyên chữ" thì thôi. Giờ viết sau ngày ("mai 9h") thì ở lại trong tên. Phân vân thì không đọc: "sinh nhật chị Mai", "đọc 1/2 chương", "lần thứ 2",
+  "28/12 đến 30/12", và ngày vừa qua trong 60 ngày đều giữ nguyên.
 - **Lặp lại** (`lib/repeat.ts`): mỗi ngày, thứ Hai tới thứ Sáu, mỗi thứ …, ngày … mỗi tháng. Đặt trong ngăn chi tiết hoặc viết trong câu ("đổ rác mỗi
   thứ 6"). Tích xong thì lần kế tiếp tự hiện ở ngày của nó; lần đã lỡ thì bỏ qua, không dồn. Dời một lần không làm lệch các lần sau. Bỏ tích thì
   lần kế tiếp mất, trừ khi đã sửa. Mục tiêu đã hết kỳ thì lần kế tiếp không thuộc mục tiêu đó nữa. Muốn dừng thì chọn "Không" hoặc xoá việc.
 - **Danh sách:** nhóm theo Trễ, từng ngày, Để sau, số ngày nằm ở lề. Lọc dự án chỉ hiện khi có từ hai dự án, nằm trong URL.
-- **Tích xong** → ngày xong = hôm nay; mục "Đã xong" thu gọn, bỏ tích được. **Xoá** ngay, có Hoàn tác chèn lại đúng như cũ.
+- **Tích xong** → ngày xong = hôm nay; dòng gạch ngang đứng yên 2,5 giây rồi mới rời danh sách, để chạm đúp không tích nhầm việc kế bên; mục "Đã xong" thu gọn, bỏ tích được. **Xoá** ngay, có Hoàn tác chèn lại đúng như cũ.
 - Mức ưu tiên và trạng thái "Đang làm" không còn trên giao diện, giá trị cũ giữ nguyên.
 
 ### 5.3 Thói quen — "Tôi có đều không?"
@@ -174,6 +178,7 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
   thì xét %, chưa hết kỳ thì phải làm đủ số ngày của cả kỳ); hoặc mọi việc gắn kèm đã xong.
   Mục tiêu lớn **không** tự xong theo mục tiêu nhỏ.
 - **Bấm tên** mở ngăn chi tiết, sửa và tự lưu ở đó: tên, để tới mục tiêu lớn hơn, gắn thói quen và ngưỡng %, đánh dấu xong, chia nhỏ (mục 13.2), xoá.
+- **Thêm việc dưới mục tiêu** cũng chọn được Hôm nay / Mai / Để sau (mặc định Để sau) và câu báo nói rõ ngày.
 - **Chuyển sang kỳ sau** chỉ hiện khi kỳ đã hết và còn mục tiêu chưa có ở kỳ sau: tạo bản sao các mục tiêu chưa xong, giữ thói quen và số % cần
   đạt, không kèm việc; có Hoàn tác.
 - Một tuần chỉ có một tên: "Tuần này" hoặc khoảng ngày "Tuần 14–20/12", không dùng số thứ tự tuần.
@@ -207,10 +212,12 @@ Ba chữ lớn trên cùng, mỗi chữ một trang:
 
 ## 6. Quy tắc chung
 
-- **Hoàn tác:** mọi thao tác xoá / dời / tích xong / bỏ gắn hiện toast có nút Hoàn tác **8 giây**, dừng đếm khi rê
-  chuột hoặc có focus bàn phím (`sonner`, `useAutoDismiss`).
+- **Hoàn tác:** mọi thao tác xoá / dời / tích xong / bỏ gắn hiện toast có nút Hoàn tác **8 giây**, ở lại
+  khi đang rê chuột hoặc có focus bàn phím (`components/undo-toast.ts`).
 - **Dòng thêm:** Enter là ô trống ngay để gõ mục kế, các lần thêm lưu lần lượt đúng thứ tự gõ. Lưu lỗi thì chữ quay lại ô; ô đã có chữ khác hoặc
   đã rời trang thì câu báo giữ nó, kèm nút "Thử lại", tới khi lưu được hoặc bấm đóng.
+- **Trang mở qua đêm** tự lấy bản mới khi quay lại, lúc sang ngày (0:00, 4:00) và tới tối (18:00) (`components/day-watch.tsx`).
+- **Ô tên** cũng tự lưu khi ngừng gõ; lưu lỗi thì giữ chữ vừa gõ, không quay về tên cũ.
 - **Mất mạng** không làm mất chữ đang gõ và không báo "đã xong" khi chưa lưu được; đóng ngăn lúc chưa lưu được thì câu báo có nút "Thử lại".
 - **Giao diện** theo `DESIGN.md` (hướng "Lịch bloc"): dùng mảnh dùng chung ở đó; màu qua CSS variables cho cả hai theme.
 - **Theme:** mặc định theo hệ điều hành, nhớ lựa chọn, không nhấp nháy khi tải.
@@ -302,6 +309,7 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 22/12/2026 | Tự lấy lại mật khẩu bằng mã (không cần dịch vụ thư, không đổi schema); mất mạng vẫn xem được các trang chính | mục 4, 5.0, 5.5 |
 | 23/12/2026 | Nhắc mỗi ngày bằng thông báo của máy, tín hiệu rỗng nên không dịch vụ nào thấy tên việc; thêm bảng `push_devices` | mục 3, 5.5 |
 | 23/12/2026 | Mất mạng vẫn thêm việc, tích việc và thói quen; giữ trong máy rồi tự gửi, không đổi schema | mục 5.5 |
+| 25/12/2026 | v8: năm agent rà soát cả sản phẩm; nhật ký tự lưu và ghép chữ hai máy, trang qua đêm tự mới, chống chạm đúp | `docs/plans/active/v8.md` |
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 
@@ -336,6 +344,9 @@ chứa kỳ của con (tuần: tháng mà tuần chạm tới). Cha không tự 
 
 - Ngày mới nhất trước, số ngày ở lề: nhật ký, rồi một dòng gộp việc xong, thói quen, ghi chú của ngày đó. Ngày không viết gì và không xong việc
   nào thì không chiếm chỗ, nằm trong "Viết bù cho ngày đã qua".
+- **Tự lưu** khi ngừng gõ hoặc rời ô (`components/journal/use-log.ts`), không có nút Lưu. Chữ chưa tới được máy chủ thì nằm trong máy kèm bản gốc
+  lúc bắt đầu gõ, mở lại Brainrot ở bất kỳ màn nào là tự gửi, kể cả đã sang ngày khác. Hai máy cùng viết một ngày thì **ghép, không đè**
+  (`lib/merge-text.ts`); Nhìn lại cũng vậy.
 - Sửa được nhật ký của ngày đã qua, xoá trắng cũng được. Một dòng "Học được" chuyển thành ghi chú bằng một nút.
 - **Hộp ý tưởng**: ý tưởng ghi nhanh nằm chờ ở đây, chuyển thành việc hoặc ghi chú, hoặc xoá; đều có Hoàn tác.
 - Ngày xong của việc đổi lúc 4:00 như Daily Log, để việc làm xong lúc 1 giờ sáng nằm cùng ngày với nhật ký đêm đó.

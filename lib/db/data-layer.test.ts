@@ -7,7 +7,7 @@ import { createIdea } from "./ideas";
 import { carryOverGoals, createGoal, saveReflection, setTaskGoal, trashGoal, updateGoal } from "./goals";
 import { createHabit, deleteHabit, restoreHabit, setHabitEnd } from "./habits";
 import { createProject, deleteProject, renameProject } from "./projects";
-import { createTask, deleteTask, markTaskDone, patchTask, reopenTask, restoreTask, setTaskPlannedOn } from "./tasks";
+import { createTask, deleteTask, markTaskDone, patchTask, reopenTask, restoreTask, setTaskPlannedOn, setTasksPlannedOn } from "./tasks";
 import { getProfileRow } from "./account";
 import { listAllDailyLogs, listDailyLogsBetween, listRecentDailyLogs } from "./daily-logs";
 import { listGoals, listReflections } from "./goals";
@@ -356,6 +356,20 @@ describe("goals và nhìn lại", () => {
     expect((await listGoals(db, ME)).find((g) => g.id === goalId)).toMatchObject({ habitId: mine.id, threshold: 60 });
     const logs = await listDailyLogsBetween(db, ME, "2027-01-05", "2027-01-05");
     expect(logs[0]?.habits ?? []).toContain("Thiền");
+  });
+
+  it("dời nhiều việc một lượt: chỉ việc của mình, chưa xong; dời lại được về từng ngày cũ", async () => {
+    const ids: string[] = [];
+    for (const n of ["dời 1", "dời 2", "dời xong"]) ids.push(await createTask(db, ME, input(n)));
+    const theirs = await createTask(db, other, input("của người khác"));
+    await markTaskDone(db, ME, ids[2]);
+    const at = async () => (await listTasks(db, ME)).filter((t) => ids.includes(t.id)).sort((a, b) => a.title.localeCompare(b.title)).map((t) => t.plannedOn);
+    const before = await at();
+    await setTasksPlannedOn(db, ME, [...ids, theirs].map((id) => ({ id, day: "2027-05-05" })));
+    expect(await at()).toEqual(["2027-05-05", "2027-05-05", before[2]]);
+    expect((await listTasks(db, other)).find((t) => t.id === theirs)?.plannedOn).not.toBe("2027-05-05");
+    await setTasksPlannedOn(db, ME, [{ id: ids[0], day: null }, { id: ids[1], day: "2027-05-01" }]);
+    expect((await at()).slice(0, 2)).toEqual([null, "2027-05-01"]);
   });
 
   it("gắn việc từ dòng mục tiêu: thay liên kết cũ, bỏ gắn, không chạm đồ của người khác", async () => {

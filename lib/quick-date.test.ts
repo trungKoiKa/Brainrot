@@ -50,6 +50,29 @@ describe("đọc ngày trong tên việc", () => {
   it("không phải ngày thì để yên", () => {
     for (const s of ["gọi cho Mai", "sinh nhật chị Mai", "mua hoa mai", "mai", "thứ 6", "đọc 1/2 chương", "đọc 14/25", "1/2 chương", "học thu âm", "mua mai mối", "ở nhà tối mai mốt tính", "ngày 40", "làm việc", "khám răng 31/2", ""]) expect([s, day(s)]).toEqual([s, null]);
   });
+  it("giờ đứng sau ngày thì ở lại trong tên", () => {
+    expect(day("Họp nhóm mai 9h")).toEqual(["Họp nhóm 9h", "2026-12-23", null]);
+    expect(day("Họp thứ 6 lúc 14:30")).toEqual(["Họp lúc 14:30", "2026-12-25", null]);
+    expect(day("hop nhom mai 9 gio sang")).toEqual(["hop nhom 9 gio sang", "2026-12-23", null]);
+    expect(day("họp 9h mai")).toEqual(["họp 9h", "2026-12-23", null]);
+    expect(day("khám răng 28/12 9h30")).toEqual(["khám răng 9h30", "2026-12-28", null]);
+    expect(day("mai 9h")).toEqual(null);
+  });
+  it("đầu, giữa, cuối tuần sau và tháng sau", () => {
+    expect(day("họp lớp cuối tuần sau")).toEqual(["họp lớp", "2027-01-02", null]);
+    expect(day("họp đầu tuần sau")).toEqual(["họp", "2026-12-28", null]);
+    expect(day("họp giữa tuần tới")).toEqual(["họp", "2026-12-30", null]);
+    expect(day("đóng học phí đầu tháng sau")).toEqual(["đóng học phí", "2027-01-01", null]);
+    expect(day("đóng học phí cuối tháng sau")).toEqual(["đóng học phí", "2027-01-31", null]);
+  });
+  it("thứ mấy tuần này gồm cả hôm nay; đã qua thì không đoán", () => {
+    expect(day("họp thứ ba tuần này")).toEqual(["họp", T, null]);
+    expect(day("họp thứ hai tuần này")).toEqual(null);
+  });
+  it("nhiều ngày, thứ tự, ngày vừa qua: để nguyên chữ", () => {
+    for (const s of ["xin nghỉ 28/12 đến 30/12", "xin nghỉ 28/12 - 30/12", "học thứ 2 và thứ 4", "kiểm tra lần thứ 2", "đọc chương thứ 3", "gọi mẹ 20/12", "nộp bài hạn 20/12"]) expect([s, day(s)]).toEqual([s, null]);
+    expect(day("nộp bài thứ 6")).toEqual(["nộp bài", "2026-12-25", null]);
+  });
   it("giữ lại buổi trong ngày", () => {
     // "tối mai": buổi còn nguyên trong tên, ngày vẫn đọc được
     expect(day("ăn tối với Lan tối mai")).toEqual(["ăn tối với Lan tối", "2026-12-23", null]);

@@ -10,7 +10,7 @@ import { XIcon } from "lucide-react";
 import { quickNoteAction } from "@/app/actions/knowledge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useNoRoomBeside } from "@/hooks/use-mobile";
 import type { ItemDetail } from "@/lib/links/item";
 import { ITEM_PARAM, closeItem, itemHref, openItem } from "@/lib/links/open";
 import { KIND_LABEL, itemRef, parseRef, type ItemRef } from "@/lib/links/types";
@@ -113,9 +113,9 @@ function Drawer({ active }: { active: ItemRef }) {
       if (back !== document.body) back?.focus({ preventScroll: true });
     };
   }, []);
-  // Điện thoại: ngăn phủ gần kín màn hình nên focus phải ở lại bên trong. Chờ có nội dung mới khoá: mở thẳng bằng địa chỉ
+  // Dưới 1280px: ngăn phủ lên trang nên focus phải ở lại bên trong. Chờ có nội dung mới khoá: mở thẳng bằng địa chỉ
   // mà khoá ngay thì React chưa nhận xong HTML của trang phía sau, gặp `inert` lạ là báo lệch.
-  const full = useIsMobile();
+  const full = useNoRoomBeside();
   const ready = loaded !== null;
   useEffect(() => {
     if (!full || !ready || !panel.current) return;
@@ -151,11 +151,12 @@ function Drawer({ active }: { active: ItemRef }) {
 
   return (
     <>
-      {/* Điện thoại: phần trang còn thấy phía trên tấm trượt, chạm vào là đóng */}
-      <div data-drawer-backdrop aria-hidden="true" onClick={() => closeItem()} className="fixed inset-0 z-40 bg-black/50 transition-opacity duration-200 md:hidden starting:opacity-0" />
+      {/* Không đủ chỗ đặt cạnh trang: phần trang còn thấy bị mờ, chạm vào là đóng */}
+      <div data-drawer-backdrop aria-hidden="true" onClick={() => closeItem()} className="fixed inset-0 z-40 bg-black/50 transition-opacity duration-200 xl:hidden starting:opacity-0" />
       <aside
         ref={panel}
         role="dialog"
+        data-drawer
         aria-modal={full || undefined}
         aria-label={shown?.detail ? `${KIND_LABEL[shown.detail.kind]}: ${shown.detail.title}` : "Chi tiết"}
         tabIndex={-1}

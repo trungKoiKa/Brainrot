@@ -20,6 +20,7 @@ import type { ItemDetail } from "@/lib/links/item";
 import { closeItem } from "@/lib/links/open";
 import { itemRef } from "@/lib/links/types";
 import { MAX_TEXT } from "@/lib/quick-capture";
+import { sayDay } from "@/lib/quick-date";
 import { useOutbox } from "@/lib/outbox";
 import { reach } from "@/lib/reach";
 import { withTaskOps } from "@/lib/sync";
@@ -75,8 +76,20 @@ export function TaskView({ detail, task: server, reload, children }: { detail: I
   }
 
   // Dời sang ngày khác thì không còn là việc quan trọng của ngày cũ, giống server
-  const plan = (to: string | null) =>
-    to !== task.plannedOn && run({ plannedOn: to, ...(task.topOn && task.topOn >= today && task.topOn !== to && { topOn: null }) }, () => planTaskAction(saved.id, to));
+  const plan = (to: string | null) => {
+    const { plannedOn: from, topOn } = saved;
+    if (to === task.plannedOn) return;
+    run(
+      { plannedOn: to, ...(task.topOn && task.topOn >= today && task.topOn !== to && { topOn: null }) },
+      () => planTaskAction(saved.id, to),
+      () => undoable(`“${name}”: ${to ? sayDay(to, today) : "để sau"}`, () => (topOn && topOn === from ? setTopAction(saved.id, topOn) : planTaskAction(saved.id, from))),
+    );
+  };
+  const setDeadline = (to: string | null) => {
+    const from = saved.deadline;
+    if (to === from) return;
+    run({ deadline: to }, () => patchTaskAction(saved.id, { deadline: to }), () => undoable(`“${name}”: ${to ? `hạn ${sayDay(to, today)}` : "bỏ hạn"}`, () => patchTaskAction(saved.id, { deadline: from })));
+  };
 
   const choices = repeatChoices(task.plannedOn ?? task.deadline ?? today, task.repeat);
   // Việc "Để sau" đặt lặp lại thì có ngày bắt đầu, giống server
@@ -158,7 +171,7 @@ export function TaskView({ detail, task: server, reload, children }: { detail: I
                 label="Chọn hạn"
                 valueLabel=""
                 value={task.deadline ?? ""}
-                onChange={(v) => run({ deadline: v || null }, () => patchTaskAction(saved.id, { deadline: v || null }))}
+                onChange={(v) => setDeadline(v || null)}
                 triggerClass={`min-h-11 rounded-sm hover:text-primary [&_svg]:hidden ${task.deadline ? "" : "font-semibold text-primary"}`}
               />
               {task.deadline && late >= 0 && <span className={`ml-4 font-semibold ${late > 0 ? "text-danger" : ""}`}>{late > 0 ? `trễ ${late} ngày` : "hạn hôm nay"}</span>}

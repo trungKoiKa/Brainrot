@@ -95,7 +95,7 @@ export function GoalRow({
             ))}
           </ul>
         )}
-        {!goal.habitId && !goal.done && <AddTask openTasks={openTasks} onNew={(title) => actions.newTask(goal, title)} onPick={(t) => actions.pickTask(goal, t)} />}
+        {!goal.habitId && !goal.done && <AddTask today={today} openTasks={openTasks} onNew={(title, day, asIs) => actions.newTask(goal, title, day, asIs)} onPick={(t) => actions.pickTask(goal, t)} />}
       </div>
     </MarginSection>
   );

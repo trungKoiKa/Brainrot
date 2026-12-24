@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { reach } from "@/lib/reach";
 
-/** Toast "Hoàn tác" hiện 8 giây (SPEC.md mục 6); sonner tạm dừng khi rê chuột / focus và xếp chồng nhiều toast. */
+/** Toast "Hoàn tác" hiện 8 giây (SPEC.md mục 6), ở lại lâu hơn khi đang rê chuột hay có con trỏ bàn phím ở trong. */
 export const UNDO_MS = 8000;
 
 /** Tên dài trong câu báo thì cắt bớt: dải báo không được che nửa màn hình điện thoại */
@@ -14,7 +14,15 @@ export function undoToast(message: string, onUndo?: () => void) {
     requestAnimationFrame(() => (document.querySelector<HTMLElement>("[role=dialog]") ?? document.querySelector<HTMLElement>("main"))?.focus({ preventScroll: true }));
     onUndo?.();
   };
-  return toast(brief(message), { duration: UNDO_MS, action: onUndo ? { label: "Hoàn tác", onClick: click } : undefined });
+  // sonner chỉ dừng đếm khi rê chuột, nên tự đếm: đang dùng tới dải báo thì xem lại sau một lúc
+  const id = toast(brief(message), { duration: Infinity, action: onUndo ? { label: "Hoàn tác", onClick: click } : undefined });
+  const close = () => {
+    const busy = document.querySelector("[data-sonner-toaster]:hover") ?? document.activeElement?.closest("[data-sonner-toaster]");
+    if (busy) setTimeout(close, 2000);
+    else toast.dismiss(id);
+  };
+  setTimeout(close, UNDO_MS);
+  return id;
 }
 
 /**

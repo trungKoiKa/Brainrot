@@ -199,6 +199,23 @@
   --lane: 9.375rem;
 }
 
+/* Ngăn chi tiết đứng cạnh trang: trang co lại để không gì bị che; tờ lịch nhỏ lại nhường chỗ cho việc */
+@media (width >= 80rem) {
+  [data-shell]:has([data-drawer]) {
+    padding-right: 31rem;
+    --leaf: 17rem;
+    --leaf-col: 17rem;
+    --lane: 9.375rem;
+    --day-col: 4rem;
+    & header kbd {
+      display: none;
+    }
+    & header nav a {
+      padding-inline: 0.75rem;
+    }
+  }
+}
+
 /* Hàng có lề số bên trái, nội dung bên phải. Trang rộng thì lề rộng theo để dòng chữ không quá dài */
 @utility lane-grid {
   display: grid;
@@ -302,6 +319,7 @@
   }
   /* Thanh dưới trên điện thoại không che phần tử đang focus */
   html {
+    scrollbar-gutter: stable; /* trang có và không có thanh cuộn thẳng hàng nhau */
     scroll-padding-bottom: 5rem;
   }
   @media (prefers-reduced-motion: reduce) {
