@@ -12,6 +12,7 @@ import { MentionTextarea } from "@/components/links/mention-textarea";
 import type { Level } from "@/lib/period";
 import { MAX_TEXT } from "@/lib/quick-capture";
 import { MAX_MOTTO, REFLECTION_QUESTIONS, type Reflection, type ReflectionFields } from "@/lib/reflections";
+import { mergeFields } from "@/lib/merge-text";
 import { reach } from "@/lib/reach";
 import { readJson, reflectionDraftKey, writeJson } from "@/lib/local-store";
 
@@ -20,9 +21,15 @@ const EMPTY: ReflectionFields = { wentWell: "", lesson: "", grateful: "", nextFo
 /** Bản nháp đang gõ (SPEC.md mục 5.3): lưu trong trình duyệt theo kỳ, hỏng/tắt lưu trữ thì bỏ qua. */
 const asDraft = (v: unknown): ReflectionFields | null =>
   v && typeof v === "object" && Object.keys(EMPTY).every((k) => typeof (v as Record<string, unknown>)[k] === "string") ? (v as ReflectionFields) : null;
-const readDraft = (key: string) => readJson(key, asDraft);
-const writeDraft = (key: string, v: ReflectionFields | null) => writeJson(key, v);
-const same = (a: ReflectionFields, b: ReflectionFields) => (Object.keys(EMPTY) as (keyof ReflectionFields)[]).every((k) => a[k] === b[k]);
+/** Nháp kèm bản gốc lúc bắt đầu gõ, để ghép với chữ viết ở máy khác. Nháp kiểu cũ không có bản gốc: coi như viết từ ô trống. */
+const readDraft = (key: string) =>
+  readJson(key, (v) => {
+    const text = asDraft(v);
+    return text && { text, base: asDraft((v as { base?: unknown }).base) ?? EMPTY };
+  });
+const writeDraft = (key: string, text: ReflectionFields | null, base: ReflectionFields = EMPTY) => writeJson(key, text && { ...text, base });
+const KEYS = Object.keys(EMPTY) as (keyof ReflectionFields)[];
+const same = (a: ReflectionFields, b: ReflectionFields) => KEYS.every((k) => a[k] === b[k]);
 
 /** "Nhìn lại tuần này": một dòng ở cuối trang, bấm mới mở ra. */
 export function ReflectionBlock({ userId, level, periodKey, name, initial }: { userId: string; level: Level; periodKey: string; /** "tuần này", "tháng 11" */ name: string; initial: Reflection | null }) {
@@ -50,6 +57,12 @@ function ReflectionForm({ userId, level, periodKey, initial }: { userId: string;
   const saved = initial ?? EMPTY;
   const storeKey = reflectionDraftKey(userId, level, periodKey);
   const [values, setValues] = useState<ReflectionFields>(saved);
+  const [base, setBase] = useState<ReflectionFields>(saved);
+  // Vừa đổi ở nơi khác: ghép vào chữ đang có
+  if (!same(base, saved)) {
+    setBase(saved);
+    setValues(mergeFields(KEYS, base, values, saved));
+  }
   const [restored, setRestored] = useState(false);
   // Đã có bản lưu → xem câu trả lời, bấm "Sửa" mới mở ô nhập; lưu xong quay về chế độ xem
   // (Trung báo 11/11/2026: lưu rồi mà form vẫn mở như chưa lưu)
@@ -57,10 +70,10 @@ function ReflectionForm({ userId, level, periodKey, initial }: { userId: string;
   // Khôi phục bản nháp sau khi vào trang (localStorage chỉ có ở trình duyệt → đọc trong effect, tránh lệch SSR)
   useEffect(() => {
     const d = readDraft(storeKey);
-    if (d && !same(d, saved)) {
+    if (d && !same(d.text, saved)) {
       // đọc kho ngoài (localStorage) một lần lúc mount — chỉ làm được sau hydrate
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setValues(d);
+      setValues(mergeFields(KEYS, d.base, d.text, saved));
       setRestored(true);
       setEditing(true);
     }
@@ -72,7 +85,7 @@ function ReflectionForm({ userId, level, periodKey, initial }: { userId: string;
   const set = (key: keyof ReflectionFields) => (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) =>
     setValues((v) => {
       const next = { ...v, [key]: e.target.value };
-      writeDraft(storeKey, same(next, saved) ? null : next);
+      writeDraft(storeKey, same(next, saved) ? null : next, saved);
       return next;
     });
 
@@ -114,7 +127,7 @@ function ReflectionForm({ userId, level, periodKey, initial }: { userId: string;
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const res = await reach(() => saveReflectionAction(level, periodKey, values));
+          const res = await reach(() => saveReflectionAction(level, periodKey, values, base));
           if (res.ok) {
             writeDraft(storeKey, null);
             setRestored(false);

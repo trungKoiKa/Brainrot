@@ -244,14 +244,30 @@ describe("thói quen và Daily Log", () => {
 
   it("lưu Daily Log: lần đầu tạo, lần sau cập nhật, không đụng thói quen; đọc theo khoảng ngày", async () => {
     await setHabitDay(db, ME, "2026-10-28", await idOf("Chạy bộ"), true);
-    expect(await saveDailyLog(db, ME, "2026-10-28", { done: "A", dropped: "B", learned: "C", exercised: null })).toBe("updated");
-    expect(await saveDailyLog(db, ME, "2026-10-29", { done: "D", dropped: "", learned: "", exercised: null })).toBe("created");
+    await saveDailyLog(db, ME, "2026-10-28", { done: "A", dropped: "B", learned: "C", exercised: null });
+    await saveDailyLog(db, ME, "2026-10-29", { done: "D", dropped: "", learned: "", exercised: null });
     const logs = await listDailyLogsBetween(db, ME, "2026-10-28", "2026-10-29");
     expect(logs.map((l) => [l.date, l.done, l.habits])).toEqual([
       ["2026-10-28", "A", ["Chạy bộ"]],
       ["2026-10-29", "D", []],
     ]);
     expect(await listDailyLogsBetween(db, ME, "2026-10-30", "2026-10-31")).toEqual([]);
+  });
+
+  it("nhật ký viết ở hai máy: không máy nào xoá chữ của máy kia", async () => {
+    const day = "2026-10-20";
+    const empty = { done: "", dropped: "", learned: "" };
+    const write = (text: Partial<typeof empty>, base: typeof empty) => saveDailyLog(db, ME, day, { ...base, ...text, exercised: null }, base);
+    const a = await write({ done: "Máy A" }, empty);
+    expect(await write({ learned: "Máy B" }, empty)).toEqual({ done: "Máy A", dropped: "", learned: "Máy B" });
+    expect((await write({ done: "Cũng máy B" }, empty)).done).toBe("Máy A\n\nCũng máy B");
+    // Biết bản của máy kia rồi thì xoá được
+    const now = { done: "Máy A\n\nCũng máy B", dropped: "", learned: "Máy B" };
+    expect(await write({ done: "" }, now)).toEqual({ ...now, done: "" });
+    expect(a.done).toBe("Máy A");
+    await Promise.all(["x1", "x2", "x3"].map((done) => write({ done }, { ...now, done: "" })));
+    const [log] = await listDailyLogsBetween(db, ME, day, day);
+    for (const t of ["x1", "x2", "x3"]) expect(log.done).toContain(t);
   });
 
   it("thói quen: thêm theo thứ tự, ngừng theo dõi giữ lịch sử", async () => {

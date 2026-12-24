@@ -4,7 +4,7 @@ import { and, eq, isNull, like, or } from "drizzle-orm";
 import type { Db } from "./client";
 import { dailyLogs, fields, goals, habits, knowledge, projects, reflections, tasks } from "./schema";
 import { canMention, mentionKey, mentionsIn, renameMention } from "@/lib/links/mentions";
-import { MAX_TEXT } from "@/lib/quick-capture";
+import { MAX_LOG, MAX_TEXT } from "@/lib/quick-capture";
 
 const HAS_MENTION = "%[[%";
 
@@ -48,10 +48,10 @@ export async function renameMentions(db: Db, userId: string, from: string, to: s
       ),
   ]);
 
-  const changed = (text: string): string | null => {
+  const changed = (text: string, max = MAX_TEXT): string | null => {
     if (!mentionsIn(text).includes(old)) return null;
     const next = renameMention(text, from, to);
-    return next.length <= MAX_TEXT ? next : null;
+    return next.length <= max ? next : null;
   };
   const writes: (() => Promise<{ id: string }[]>)[] = [];
   for (const r of taskRows) {
@@ -68,7 +68,7 @@ export async function renameMentions(db: Db, userId: string, from: string, to: s
   }
   for (const r of logRows)
     for (const col of ["done", "dropped", "learned"] as const) {
-      const next = changed(r[col]);
+      const next = changed(r[col], MAX_LOG);
       if (next !== null)
         writes.push(async () =>
           db.update(dailyLogs).set({ [col]: next }).where(and(eq(dailyLogs.id, r.id), eq(dailyLogs.userId, userId), eq(dailyLogs[col], r[col]))).returning({ id: dailyLogs.id }),

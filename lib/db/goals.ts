@@ -5,6 +5,7 @@ import type { Db } from "./client";
 import { goals, goalTasks, habits, reflections, tasks } from "./schema";
 import { canParent, type Goal, type GoalType } from "@/lib/goals";
 import type { Reflection, ReflectionFields } from "@/lib/reflections";
+import { mergeFields } from "@/lib/merge-text";
 import type { Level } from "@/lib/period";
 import { followRename } from "./mentions";
 import { ownTask } from "./tasks";
@@ -119,14 +120,18 @@ export async function trashGoal(db: Db, userId: string, id: string, trashed: boo
 
 // ---------- Reflections ----------
 
+const ANSWERS = ["wentWell", "lesson", "grateful", "nextFocus"] as const;
+
 /** Mỗi (cấp, kỳ) 1 bản ghi: đã có → cập nhật; chưa có → tạo. */
-export async function saveReflection(db: Db, userId: string, level: Level, start: string, fields: ReflectionFields): Promise<"created" | "updated"> {
+export async function saveReflection(db: Db, userId: string, level: Level, start: string, fields: ReflectionFields, base?: ReflectionFields): Promise<"created" | "updated"> {
   const [existing] = await db
-    .select({ id: reflections.id })
+    .select()
     .from(reflections)
     .where(and(eq(reflections.userId, userId), eq(reflections.level, level), eq(reflections.start, start)));
   if (existing) {
-    await db.update(reflections).set(fields).where(eq(reflections.id, existing.id));
+    // Máy khác đã lưu câu trả lời khác trong lúc đang gõ ở đây thì ghép; câu nhắc cả năm chỉ có một dòng nên lấy bản mới
+    const merged = base ? { ...mergeFields(ANSWERS, base, fields, existing), motto: fields.motto === base.motto ? existing.motto : fields.motto } : fields;
+    await db.update(reflections).set(merged).where(eq(reflections.id, existing.id));
     return "updated";
   }
   await db.insert(reflections).values({ userId, level, start, ...fields });

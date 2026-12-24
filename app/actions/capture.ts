@@ -1,8 +1,8 @@
 "use server";
 
-import { formatDay, workdayVN } from "@/lib/date";
-import { runWrite } from "@/lib/db/actions-db";
-import { saveDailyLog } from "@/lib/db/daily-logs";
+import { workdayVN } from "@/lib/date";
+import { BAD_REQUEST, runWrite } from "@/lib/db/actions-db";
+import { saveDailyLog, type LogFields } from "@/lib/db/daily-logs";
 import { createIdea } from "@/lib/db/ideas";
 import { isDay } from "@/lib/ids";
 import { parseDailyLog, parseIdea } from "@/lib/quick-capture";
@@ -10,18 +10,14 @@ import { SESSION_EXPIRED, isSignedIn } from "@/lib/session";
 
 export type CaptureState = { ok?: boolean; message?: string; at?: number };
 
-/** Lưu nhật ký. Ô `day` (tuỳ chọn): sửa ngày đã qua từ trang Nhật ký; không có thì là ngày làm việc hôm nay. */
-export async function saveDailyLogAction(_prev: CaptureState, form: FormData): Promise<CaptureState> {
-  if (!(await isSignedIn())) return { ok: false, message: SESSION_EXPIRED };
-  const parsed = parseDailyLog(form);
-  if (!parsed.ok) return { ok: false, message: parsed.error };
-  const today = workdayVN();
-  const day = form.has("day") ? form.get("day") : today;
-  if (!isDay(day) || day > today) return { ok: false, message: "Ngày không hợp lệ." };
-  const r = await runWrite("saveDailyLog", (db, userId) => saveDailyLog(db, userId, day, parsed.data));
-  if (!r.ok) return { ok: false, message: r.error };
-  if (day !== today) return { ok: true, message: `Đã lưu nhật ký ngày ${formatDay(day)}.`, at: Date.now() };
-  return { ok: true, message: "Đã lưu nhật ký hôm nay.", at: Date.now() };
+/** Lưu nhật ký của ngày `day`. `base`: bản đang hiện lúc bắt đầu gõ, để ghép với chữ viết ở máy khác. Trả bản đã lưu. */
+export async function saveDailyLogAction(day: string, text: LogFields, base: LogFields): Promise<{ ok: true; log: LogFields } | { ok: false; error: string }> {
+  if (!(await isSignedIn())) return { ok: false, error: SESSION_EXPIRED };
+  const [mine, old] = [parseDailyLog(text), parseDailyLog(base)];
+  if (!isDay(day) || day > workdayVN() ) return { ok: false, error: BAD_REQUEST };
+  if (!mine.ok) return mine;
+  const r = await runWrite("saveDailyLog", (db, userId) => saveDailyLog(db, userId, day, mine.data, old.ok ? old.data : undefined));
+  return r.ok ? { ok: true, log: r.value } : r;
 }
 
 export async function addIdeaAction(_prev: CaptureState, form: FormData): Promise<CaptureState> {

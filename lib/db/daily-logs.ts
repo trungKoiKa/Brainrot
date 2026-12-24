@@ -5,6 +5,7 @@ import type { Db } from "./client";
 import { dailyLogs, habitDays, habits } from "./schema";
 import type { DailyLog } from "@/lib/types";
 import { LEGACY_EXERCISE } from "@/lib/habits";
+import { mergeFields } from "@/lib/merge-text";
 import type { DailyLogInput } from "@/lib/quick-capture";
 
 /** Daily Log kèm tên các thói quen đã làm (từ habit_days) — cùng dạng `DailyLog` như thời Notion. */
@@ -54,24 +55,30 @@ export async function listDailyLogsBetween(db: Db, userId: string, start: string
   return withHabits(db, userId, rows);
 }
 
-async function upsertDay(db: Db, userId: string, day: string, values: Partial<typeof dailyLogs.$inferInsert>): Promise<"created" | "updated"> {
-  const [existing] = await db.select({ id: dailyLogs.id }).from(dailyLogs).where(and(eq(dailyLogs.userId, userId), eq(dailyLogs.day, day)));
-  if (existing) {
-    if (Object.keys(values).length) await db.update(dailyLogs).set(values).where(eq(dailyLogs.id, existing.id));
-    return "updated";
-  }
-  await db.insert(dailyLogs).values({ ...values, userId, day });
-  return "created";
-}
+const LOG_KEYS = ["done", "dropped", "learned"] as const;
+export type LogFields = Record<(typeof LOG_KEYS)[number], string>;
 
-/** Mỗi ngày 1 bản ghi (SPEC.md mục 3). Ô "Tập thể dục" cũ (nếu form có) bật/tắt cột `exercised`. */
-export async function saveDailyLog(db: Db, userId: string, day: string, input: DailyLogInput): Promise<"created" | "updated"> {
-  return upsertDay(db, userId, day, {
-    done: input.done,
-    dropped: input.dropped,
-    learned: input.learned,
-    ...(input.exercised !== null && { exercised: input.exercised }),
-  });
+/**
+ * Lưu nhật ký một ngày, mỗi ngày một dòng (SPEC.md mục 3). `base` là bản người viết đang nhìn lúc bắt đầu gõ: máy khác đã lưu
+ * chữ khác trong lúc đó thì ghép, không đè (`lib/merge-text.ts`). Trả bản đang nằm trong database.
+ */
+export async function saveDailyLog(db: Db, userId: string, day: string, input: DailyLogInput & { /** Ô "Tập thể dục" cũ */ exercised?: boolean | null }, base?: LogFields): Promise<LogFields> {
+  const own = and(eq(dailyLogs.userId, userId), eq(dailyLogs.day, day));
+  const extra = typeof input.exercised === "boolean" && { exercised: input.exercised };
+  await db.insert(dailyLogs).values({ userId, day }).onConflictDoNothing();
+  for (let tries = 0; tries < 5; tries++) {
+    const [now] = await db.select({ done: dailyLogs.done, dropped: dailyLogs.dropped, learned: dailyLogs.learned }).from(dailyLogs).where(own);
+    if (!now) break;
+    const next = mergeFields(LOG_KEYS, base ?? now, input, now);
+    // Chỉ ghi khi bản vừa đọc còn nguyên; có máy khác chen vào thì đọc và ghép lại
+    const [saved] = await db
+      .update(dailyLogs)
+      .set({ ...next, ...extra })
+      .where(and(own, ...LOG_KEYS.map((k) => eq(dailyLogs[k], now[k]))))
+      .returning({ done: dailyLogs.done, dropped: dailyLogs.dropped, learned: dailyLogs.learned });
+    if (saved) return saved;
+  }
+  throw new Error("Nhật ký đang được sửa ở nơi khác");
 }
 
 /**

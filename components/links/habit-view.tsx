@@ -34,7 +34,7 @@ export function HabitView({ detail, habit, reload, children }: { detail: ItemDet
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
-  const title = useDraft(habit.name, (v) => renameHabitAction(habit.id, v), { revert: true });
+  const title = useDraft(habit.name, (v) => renameHabitAction(habit.id, v), { required: true });
   const showSaved = useSaved();
   const [perWeek, showPerWeek] = useOptimistic(habit.perWeek ?? null);
 
