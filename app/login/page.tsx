@@ -27,7 +27,9 @@ export default function LoginPage({ searchParams }: { searchParams: Search }) {
           <Suspense fallback={<SignUpLink href="/signup" />}>
             <SignUpWithNext searchParams={searchParams} />
           </Suspense>
-          <Contact before="Cần giúp thì viết cho" />
+          <span className="block">
+            <Contact before="Cần giúp thì viết cho" />
+          </span>
         </>
       }
     >
