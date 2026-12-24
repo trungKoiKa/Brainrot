@@ -10,7 +10,7 @@ import { ReflectionBlock } from "@/components/goals/reflection-form";
 import { LinkTabs, PeriodHeader } from "@/components/period-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayVN } from "@/lib/date";
-import { getDailyLogsBetween, getGoals, getHabits, getReflections, getTasks } from "@/lib/db/data";
+import { getDailyLogsBetween, getGoals, getHabits, getOpenTasks, getReflections } from "@/lib/db/data";
 import { resolveGoals } from "@/lib/db/goal-status";
 import { goalMark } from "@/lib/goal-mark";
 import { goalsOf, isGoalDone, PARENT_LEVEL, parentOptions, periodName, sortGoals, type Goal } from "@/lib/goals";
@@ -63,7 +63,7 @@ async function GoalsContent({ searchParams }: Pick<PageProps<"/goals">, "searchP
   const period = (typeof params.period === "string" && parsePeriod(level, params.period)) || current;
   const isCurrent = period.key === current.key;
 
-  const [userId, all, reflections, tasks] = await Promise.all([requireUserId(), getGoals(), getReflections(), getTasks()]);
+  const [userId, all, reflections, tasks] = await Promise.all([requireUserId(), getGoals(), getReflections(), getOpenTasks(today, true)]);
 
   // Mục tiêu của kỳ, mục tiêu nhỏ hơn, và con của chúng (để biết mục tiêu nhỏ hơn đã tới đâu)
   const named = all.filter((g) => g.title.trim());

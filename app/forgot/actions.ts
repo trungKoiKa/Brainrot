@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { getDb, isDbConfigured } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { setPasswordHash } from "@/lib/db/account";
-import { MAX_FAILURES, MAX_FAILURES_PER_NETWORK, WINDOW_MINUTES, clearFailures, clientIp, loginKey, recentFailures, recordFailure, recoverKey, takeTurn } from "@/lib/db/login-throttle";
+import { MAX_FAILURES_PER_NETWORK, WINDOW_MINUTES, clearLoginTurns, clientIp, loginKey, recentFailures, recordFailure, recoverKey, takeLoginTurn } from "@/lib/db/login-throttle";
 import { hashPassword } from "@/lib/password";
 import { cleanCode, isRecoveryCode, recoveryCode } from "@/lib/recovery";
 import { startSession } from "@/lib/session";
@@ -45,9 +45,10 @@ export async function recover(_prev: RecoverState, form: FormData): Promise<Reco
   let code: string;
   try {
     const db = getDb();
-    const network = loginKey(clientIp(await headers()), secret);
+    const ip = clientIp(await headers());
+    const network = loginKey(ip, secret);
     const mine = recoverKey(email, secret);
-    if ((await recentFailures(db, network)) >= MAX_FAILURES_PER_NETWORK || !(await takeTurn(db, mine, MAX_FAILURES))) {
+    if ((await recentFailures(db, network)) >= MAX_FAILURES_PER_NETWORK || !(await takeLoginTurn(db, mine, ip, secret))) {
       return { ...keep, error: `Bạn đã nhập sai nhiều lần. Thử lại sau ${WINDOW_MINUTES} phút.` };
     }
     const [user] = await db.select({ id: users.id, hash: users.passwordHash }).from(users).where(eq(users.email, email));
@@ -58,7 +59,7 @@ export async function recover(_prev: RecoverState, form: FormData): Promise<Reco
     }
     const hash = await hashPassword(password);
     await setPasswordHash(db, user.id, hash);
-    await Promise.all([clearFailures(db, mine), clearFailures(db, email)]); // mở luôn khoá đăng nhập do quên mật khẩu mà gõ sai
+    await Promise.all([clearLoginTurns(db, mine, ip, secret), clearLoginTurns(db, email, ip, secret)]); // mở luôn khoá đăng nhập do quên mật khẩu mà gõ sai
     code = recoveryCode(user.id, hash);
     await startSession(user.id, hash);
   } catch (e) {

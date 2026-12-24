@@ -2,6 +2,7 @@
 
 // Màn Việc (SPEC.md mục 5.2): số việc còn lại, dòng thêm, các nhóm theo ngày có lề số, rồi "Đã xong n việc" thu gọn.
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronRightIcon } from "lucide-react";
 import { Ask } from "@/components/ask";
@@ -38,7 +39,7 @@ function setProject(project: string) {
   window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
 }
 
-export function TaskBoard({ tasks: initial, projects, today: served }: { tasks: Task[]; projects: string[]; today: string }) {
+export function TaskBoard({ tasks: initial, projects, today: served, older, showAll }: { tasks: Task[]; projects: string[]; today: string; /** Số việc đã xong cũ hơn, chưa tải */ older: number; /** Vừa bấm xem tất cả: mở sẵn */ showAll: boolean }) {
   const { tasks, complete, reopen, error, dismissError } = usePlanTasks(initial);
   const today = useToday(served);
   const project = useSearchParams().get("project") || null;
@@ -88,7 +89,7 @@ export function TaskBoard({ tasks: initial, projects, today: served }: { tasks: 
         }
       />
       {error && <ErrorNotice message={error} onDismiss={dismissError} />}
-      {tasks.length === 0 && <Ask>Bạn cần làm những gì?</Ask>}
+      {tasks.length === 0 && older === 0 && <Ask>Bạn cần làm những gì?</Ask>}
       <NewTaskForm today={today} project={project && projects.includes(project) ? project : ""} />
 
       {project !== null && open.length === 0 && <p className="pt-6 text-muted-foreground">Không còn việc nào ở đây.</p>}
@@ -115,11 +116,11 @@ export function TaskBoard({ tasks: initial, projects, today: served }: { tasks: 
         );
       })}
 
-      {done.length > 0 && (
-        <Collapsible className="mt-9 md:ml-46 lg:ml-[17.125rem]">
+      {(done.length > 0 || older > 0) && (
+        <Collapsible defaultOpen={showAll} className="mt-9 md:ml-46 lg:ml-[17.125rem]">
           <CollapsibleTrigger className="group/done flex min-h-11 items-center gap-2 rounded-sm font-semibold hover:text-primary">
             <ChevronRightIcon aria-hidden="true" strokeWidth={2.6} className="size-5 transition-transform group-data-[panel-open]/done:rotate-90" />
-            Đã xong {done.length} việc
+            Đã xong {done.length} việc{older > 0 && " trong 30 ngày qua"}
           </CollapsibleTrigger>
           <CollapsibleContent>
             <ul>
@@ -127,6 +128,11 @@ export function TaskBoard({ tasks: initial, projects, today: served }: { tasks: 
                 <TaskRow key={t.id} task={t} today={today} onToggle={reopen} right={t.doneOn ? <Aside>{formatDay(t.doneOn, true)}</Aside> : undefined} />
               ))}
             </ul>
+            {older > 0 && (
+              <Link href="/tasks?done=all" scroll={false} className="flex min-h-11 w-fit items-center font-semibold text-primary hover:underline hover:underline-offset-4">
+                Xem thêm {older} việc cũ hơn
+              </Link>
+            )}
           </CollapsibleContent>
         </Collapsible>
       )}

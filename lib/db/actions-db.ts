@@ -1,14 +1,14 @@
 import "server-only";
 import { getDb, type Db } from "./client";
 import { refreshData } from "./revalidate";
+import { UserError } from "./user-error";
 import { SESSION_EXPIRED, getUserId } from "@/lib/session";
 
 /** Câu báo lỗi chung khi ghi database thất bại (không lộ chi tiết lỗi ra giao diện). */
 export const WRITE_FAILED = "Không lưu được, thử lại sau.";
 export const BAD_REQUEST = "Yêu cầu không hợp lệ.";
 
-/** Lỗi do người dùng nhập sai (không phải lỗi hệ thống): ném trong `fn` của runWrite để trả nguyên câu, không ghi log. */
-export class UserError extends Error {}
+export { UserError };
 
 /**
  * Ngữ cảnh cho Server Action: kết nối + userId lấy từ cookie (không nhận từ client).

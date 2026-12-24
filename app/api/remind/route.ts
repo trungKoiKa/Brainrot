@@ -10,7 +10,7 @@ import { reminder } from "@/lib/remind";
 export async function GET() {
   return withUser("GET /api/remind", async (db, userId) => {
     const today = workdayVN();
-    const [tasks, habits, logs] = await Promise.all([listTasks(db, userId), listHabits(db, userId), listDailyLogsBetween(db, userId, mondayOf(today), today)]);
+    const [tasks, habits, logs] = await Promise.all([listTasks(db, userId, { doneSince: today }), listHabits(db, userId), listDailyLogsBetween(db, userId, mondayOf(today), today)]);
     return apiJson(reminder({ today, tasks, habits, doneByDay: Object.fromEntries(logs.flatMap((l) => (l.date ? [[l.date, doneHabits(l)]] : []))) }));
   });
 }

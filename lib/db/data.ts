@@ -7,7 +7,7 @@ import { listGoals, listReflections } from "./goals";
 import { listHabits } from "./habits";
 import { listIdeas } from "./ideas";
 import { listProjectNames, listProjectsWithCounts } from "./projects";
-import { listTasks } from "./tasks";
+import { countDone, listTasks } from "./tasks";
 import { listFieldNames, listFieldsWithCounts, listKnowledge } from "./knowledge";
 import { requireUserId } from "@/lib/session";
 import { DEFAULT_USER_ID } from "./schema";
@@ -26,6 +26,17 @@ export const getTasks = cache(async (): Promise<Task[]> => {
   const { db, userId } = await scope();
   return await listTasks(db, userId);
 });
+
+/** Việc chưa xong, kèm việc xong từ ngày `doneSince`; `linked`: kèm việc đã xong đang gắn mục tiêu. */
+export const getOpenTasks = cache(async (doneSince: string, linked = false): Promise<Task[]> => {
+  const { db, userId } = await scope();
+  return await listTasks(db, userId, { doneSince, linked });
+});
+
+export async function getDoneCount(): Promise<number> {
+  const { db, userId } = await scope();
+  return countDone(db, userId);
+}
 
 /** Ghi chú kiến thức của người đang đăng nhập (SPEC.md mục 5.6). */
 export const getKnowledge = cache(async (): Promise<Knowledge[]> => {

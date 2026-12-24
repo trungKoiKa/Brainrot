@@ -8,8 +8,11 @@ import { ProjectManager } from "@/components/name-list";
 import { PageHeader } from "@/components/page-header";
 import { TaskBoard } from "@/components/tasks/task-board";
 import { Skeleton } from "@/components/ui/skeleton";
-import { workdayVN } from "@/lib/date";
-import { getProjectsWithCounts, getTasks } from "@/lib/db/data";
+import { addDays, workdayVN } from "@/lib/date";
+import { getDoneCount, getOpenTasks, getProjectsWithCounts, getTasks } from "@/lib/db/data";
+
+/** Việc đã xong trong chừng này ngày thì có sẵn; cũ hơn thì bấm mới tải */
+const DONE_DAYS = 30;
 
 export const metadata: Metadata = { title: "Việc" };
 
@@ -45,12 +48,15 @@ function Loading() {
 async function TasksContent({ searchParams }: Pick<PageProps<"/tasks">, "searchParams">) {
   await connection(); // nhóm Trễ / Hôm nay phụ thuộc ngày hôm nay
   // Cách xem "Theo tuần" đã gộp vào danh sách theo ngày (v4): link cũ về đây
-  if ((await searchParams).view !== undefined) redirect("/tasks");
-  const [tasks, projects] = await Promise.all([getTasks(), getProjectsWithCounts()]);
+  const { view, done } = await searchParams;
+  if (view !== undefined) redirect("/tasks");
+  const today = workdayVN();
+  const [tasks, projects, doneCount] = await Promise.all([done === "all" ? getTasks() : getOpenTasks(addDays(today, -DONE_DAYS)), getProjectsWithCounts(), getDoneCount()]);
+  const older = doneCount - tasks.filter((t) => t.status === "Xong").length;
   return (
     <>
-      <TaskBoard tasks={tasks} projects={projects.map((p) => p.name)} today={workdayVN()} />
-      {tasks.length > 0 && <ProjectManager projects={projects} />}
+      <TaskBoard tasks={tasks} projects={projects.map((p) => p.name)} today={today} older={older} showAll={done === "all"} />
+      {(tasks.length > 0 || doneCount > 0) && <ProjectManager projects={projects} />}
     </>
   );
 }

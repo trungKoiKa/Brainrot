@@ -8,7 +8,7 @@ import { FirstSteps } from "@/components/today/first-steps";
 import { TodayBoard } from "@/components/today/today-board";
 import { TodaySkeleton } from "@/components/today/today-skeleton";
 import { daysBetween, isEveningVN, mondayOf, workdayVN } from "@/lib/date";
-import { getGoals, getHabits, getProfile, getRecentDailyLogs, getTasks } from "@/lib/db/data";
+import { getGoals, getHabits, getProfile, getDoneCount, getOpenTasks, getRecentDailyLogs } from "@/lib/db/data";
 import { doneHabits, habitsForMonth } from "@/lib/habits";
 import { monthOf } from "@/lib/period";
 import { requireUserId } from "@/lib/session";
@@ -34,13 +34,15 @@ async function TodayContent() {
     getProfile(),
     getHabits(),
     getGoals(),
-    getTasks(),
+    getOpenTasks(today),
     getRecentDailyLogs(),
   ]);
+  // Việc nào cũng xong từ hôm trước thì danh sách này trống, nhưng đó không phải tài khoản mới
+  const fresh = !tasks.length && !allHabits.length && !goals.length && (await getDoneCount()) === 0;
   const todayLog = logs.find((l) => l.date === today) ?? null;
 
   return (
-    <FirstSteps userId={userId} empty={!tasks.length && !allHabits.length && !goals.length} today={today}>
+    <FirstSteps userId={userId} empty={fresh} today={today}>
       <TodayBoard
         userId={userId}
         countdown={countdown(profile.target, today)}

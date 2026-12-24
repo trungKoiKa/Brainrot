@@ -15,7 +15,7 @@ const FIELD_LABELS: Record<keyof DailyLogInput, string> = {
   learned: "Học được gì?",
 };
 
-const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : "");
+const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.replace(/\0/g, "").replace(/\r\n/g, "\n").trim() : "");
 
 /** Ba ô nhật ký; để trống được, đó là cách xoá những gì đã viết. */
 export function parseDailyLog(input: unknown): Parsed<DailyLogInput> {

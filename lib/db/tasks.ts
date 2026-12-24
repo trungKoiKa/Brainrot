@@ -1,6 +1,6 @@
 // Việc (Tasks): đọc + ghi. Mọi hàm nhận `userId` và mọi truy vấn đều lọc theo nó (SPEC.md mục 3).
 
-import { and, asc, count, eq, isNull, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, exists, gte, isNull, inArray, ne, or, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import { goals, goalTasks, projects, tasks } from "./schema";
 import type { Task } from "@/lib/types";
@@ -10,14 +10,23 @@ import { firstRepeat, nextRepeat } from "@/lib/repeat";
 import { MAX_TOP } from "@/lib/today";
 import type { NewTask } from "@/lib/task-form";
 import { followRename } from "./mentions";
+import { checkRoom } from "./quota";
+import { UserError } from "./user-error";
 
-export async function listTasks(db: Db, userId: string): Promise<Task[]> {
+/**
+ * Việc của người dùng, cũ trước. `doneSince`: bỏ việc đã xong trước ngày đó, để màn dùng hằng ngày không phải tải cả lịch sử;
+ * `linked`: vẫn giữ việc đã xong đang gắn mục tiêu (tiến độ của mục tiêu cần đếm).
+ */
+export async function listTasks(db: Db, userId: string, { doneSince, linked = false }: { doneSince?: string; linked?: boolean } = {}): Promise<Task[]> {
+  const recent = doneSince
+    ? or(ne(tasks.status, "Xong"), gte(tasks.doneOn, doneSince), linked ? exists(db.select({ one: sql`1` }).from(goalTasks).where(eq(goalTasks.taskId, tasks.id))) : undefined)
+    : undefined;
   const [rows, links] = await Promise.all([
     db
       .select({ t: tasks, project: projects.name })
       .from(tasks)
       .leftJoin(projects, eq(tasks.projectId, projects.id))
-      .where(eq(tasks.userId, userId))
+      .where(and(eq(tasks.userId, userId), recent))
       .orderBy(asc(tasks.createdAt)),
     db
       .select({ goalId: goalTasks.goalId, taskId: goalTasks.taskId })
@@ -42,6 +51,12 @@ export async function listTasks(db: Db, userId: string): Promise<Task[]> {
     createdTime: t.createdAt.toISOString(),
     goalIds: goalsOf.get(t.id) ?? [],
   }));
+}
+
+/** Đã xong bao nhiêu việc từ trước tới giờ. */
+export async function countDone(db: Db, userId: string): Promise<number> {
+  const [row] = await db.select({ n: count() }).from(tasks).where(and(eq(tasks.userId, userId), eq(tasks.status, "Xong")));
+  return row.n;
 }
 
 /** id dự án theo tên (của đúng user); tên rỗng / không có → null. */
@@ -89,12 +104,27 @@ async function createNext(db: Db, userId: string, t: typeof tasks.$inferSelect, 
  * liên kết mục tiêu giữ nguyên. Lần kế tiếp mà lúc tích đã tạo ra thì bỏ đi, trừ khi đã xong hoặc đã được sửa.
  */
 export async function reopenTask(db: Db, userId: string, id: string, status: "Chưa làm" | "Đang làm" = "Chưa làm"): Promise<void> {
-  const [t] = await db.update(tasks).set({ status, doneOn: null }).where(ownTask(userId, id)).returning({ title: tasks.title, note: tasks.note, repeat: tasks.repeat });
+  const [t] = await db.select().from(tasks).where(ownTask(userId, id));
   if (!t) throw new Error("Không tìm thấy task");
-  if (t.repeat) {
+  await db.update(tasks).set({ status, doneOn: null }).where(ownTask(userId, id));
+  if (t.repeat && t.doneOn) {
+    // Còn y như lúc tự tạo ra thì mới bỏ: đã dời ngày, đổi hạn, đổi dự án hay sửa chữ là người dùng đã nhận nó
+    const made = nextRepeat(t.repeat, t, t.doneOn);
     await db
       .delete(tasks)
-      .where(and(eq(tasks.repeatOf, id), eq(tasks.userId, userId), eq(tasks.status, "Chưa làm"), eq(tasks.title, t.title), eq(tasks.note, t.note), eq(tasks.repeat, t.repeat)));
+      .where(
+        and(
+          eq(tasks.repeatOf, id),
+          eq(tasks.userId, userId),
+          eq(tasks.status, "Chưa làm"),
+          eq(tasks.title, t.title),
+          eq(tasks.note, t.note),
+          eq(tasks.repeat, t.repeat),
+          sql`${tasks.plannedOn} is not distinct from ${made.plannedOn}::date`,
+          sql`${tasks.deadline} is not distinct from ${made.deadline}::date`,
+          sql`${tasks.projectId} is not distinct from ${t.projectId}::uuid`,
+        ),
+      );
   }
 }
 
@@ -155,6 +185,7 @@ export async function createTask(db: Db, userId: string, input: NewTask): Promis
     const [goal] = await db.select({ id: goals.id }).from(goals).where(and(eq(goals.id, input.goalId), eq(goals.userId, userId), isNull(goals.deletedAt)));
     if (!goal) throw new Error(GOAL_GONE);
   }
+  await checkRoom(db, userId, "task");
   const [row] = await db
     .insert(tasks)
     .values({
@@ -170,7 +201,7 @@ export async function createTask(db: Db, userId: string, input: NewTask): Promis
     .onConflictDoNothing({ target: tasks.id })
     .returning({ id: tasks.id });
   const id = row?.id ?? input.id!;
-  if (!row && !(await db.select({ id: tasks.id }).from(tasks).where(ownTask(userId, id))).length) throw new Error("Không thêm được việc");
+  if (!row && !(await db.select({ id: tasks.id }).from(tasks).where(ownTask(userId, id))).length) throw new UserError("Không thêm được việc này.");
   if (input.goalId) await db.insert(goalTasks).values({ goalId: input.goalId, taskId: id }).onConflictDoNothing();
   return id;
 }

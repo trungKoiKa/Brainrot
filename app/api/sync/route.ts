@@ -1,6 +1,7 @@
 import { apiJson, withUser } from "@/lib/api";
 import { BAD_REQUEST } from "@/lib/db/actions-db";
 import { applyOp } from "@/lib/db/sync";
+import { UserError, isHopeless } from "@/lib/db/user-error";
 import { MAX_OPS, readOp } from "@/lib/sync";
 
 export type SyncResult = { /** Giờ server lúc ghi xong */ at: number; /** Theo thứ tự đã gửi; thiếu = chưa tới lượt, gửi lại sau */ results: { n: string; error?: string }[] };
@@ -29,9 +30,13 @@ export async function POST(request: Request) {
         const error = await applyOp(db, userId, op);
         results.push({ n: op.n, ...(error && { error }) });
       } catch (e) {
-        // Giữ thứ tự: dừng ở đây, máy gửi lại từ thao tác này
-        console.error("sync failed:", op.k, e instanceof Error ? e.message : String(e));
-        break;
+        const permanent = isHopeless(e);
+        if (!(e instanceof UserError)) console.error("sync failed:", op.k, permanent, e instanceof Error ? e.message : String(e));
+        // Mất kết nối thì dừng ở đây, máy gửi lại từ thao tác này để giữ thứ tự. Gửi lại cũng vô ích thì báo rồi đi tiếp: một thao tác
+        // hỏng không được chặn mọi việc thêm sau nó. Câu báo có tên việc để chữ người dùng gõ không mất hẳn.
+        if (!permanent) break;
+        const name = op.k === "add" ? `“${op.fields.title.slice(0, 200)}”` : op.k === "tick" ? `“${op.title}”` : op.k === "habit" ? `“${op.name}”` : "một thao tác";
+        results.push({ n: op.n, error: `Chưa lưu được ${name}. ${e instanceof UserError ? e.message : "Dữ liệu không hợp lệ."}` });
       }
     }
     return apiJson({ at: Date.now(), results } satisfies SyncResult);
