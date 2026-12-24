@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth-shell";
+import { Contact } from "@/components/contact";
 import { signUpHref } from "@/lib/next-path";
 import { LoginForm } from "./login-form";
 
@@ -26,6 +27,7 @@ export default function LoginPage({ searchParams }: { searchParams: Search }) {
           <Suspense fallback={<SignUpLink href="/signup" />}>
             <SignUpWithNext searchParams={searchParams} />
           </Suspense>
+          <Contact before="Cần giúp thì viết cho" />
         </>
       }
     >

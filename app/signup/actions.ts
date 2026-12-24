@@ -58,5 +58,5 @@ export async function signUp(_prev: SignUpState, form: FormData): Promise<SignUp
   if (!userId) return { email, taken: true, emailError: "Email này đã có tài khoản." };
 
   await startSession(userId, passwordHash);
-  return { code: recoveryCode(userId, passwordHash), next: safeNextPath(form.get("next")) };
+  return { email, code: recoveryCode(userId, passwordHash), next: safeNextPath(form.get("next")) };
 }

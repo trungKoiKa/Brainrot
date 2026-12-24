@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Contact } from "@/components/contact";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Quyền riêng tư", description: "Brainrot lưu những gì, ở đâu, và cách lấy lại hoặc xoá đi." };
 
@@ -41,6 +43,14 @@ export default function PrivacyPage() {
             ))}
           </section>
         ))}
+        {CONTACT_EMAIL && (
+          <section className="mt-9 max-w-[42rem]">
+            <h2 className="text-[1.3125rem] font-semibold">Liên hệ</h2>
+            <p className="mt-2">
+              <Contact before="Có gì cần hỏi thì viết cho" />
+            </p>
+          </section>
+        )}
       </main>
     </div>
   );
