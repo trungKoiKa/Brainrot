@@ -72,6 +72,7 @@ Mọi bảng có `user_id` → `users.id` **ON DELETE CASCADE**. Ngày lưu ki�
 | `goal_tasks` | goal_id, task_id (mỗi việc gắn tối đa một mục tiêu) |
 | `habits` | name, from_month, to_month? (trống = còn theo dõi), per_week? (1–6 ngày mỗi tuần, trống = mỗi ngày), sort |
 | `habit_days` | habit_id, day (lưu theo id nên đổi tên không mất lịch sử) |
+| `habit_pauses` | habit_id, from_day, to_day: các lần tạm nghỉ đã xong, từ `from_day` tới trước `to_day`; lần đang nghỉ nằm ở `habits.to_month` |
 | `daily_logs` | day (duy nhất theo user), done, dropped, learned |
 | `reflections` | level, start, went_well, lesson, grateful, next_focus, motto (duy nhất theo user + level + start) |
 | `ideas` | text, created_at (Hộp ý tưởng ở Journal) |
@@ -173,7 +174,8 @@ Mỗi màn trả lời một câu hỏi. Màn nào thêm được thứ gì thì
 - **Cần làm:** mỗi ngày (mặc định) hoặc 1–6 ngày mỗi tuần, chọn lúc thêm hay trong ngăn chi tiết; viết "3 buổi/tuần" trong tên cũng được. Vài ngày
   mỗi tuần thì hiện "1/3 tuần này", ngày nghỉ không bị tính là lỡ, không đếm ngày liền, và tổng của kỳ là **số tuần đủ** ("21/51 tuần đủ") để tuần làm dư không bù cho tuần bỏ.
 - **Cách tính:** số ngày làm trên số ngày đã qua kể từ ngày tạo (hoặc ngày tích bù sớm nhất). Hôm nay chưa tích thì chưa tính là lỡ.
-- Bấm tên một thói quen để đổi tên (giữ lịch sử, vì lưu theo id), sắp thứ tự, **tạm nghỉ** (giữ ngày đã tích, theo dõi tiếp được), **xoá hẳn**
+- Bấm tên một thói quen để đổi tên (giữ lịch sử, vì lưu theo id), sắp thứ tự, **tạm nghỉ** (giữ ngày đã tích, theo dõi tiếp được; những ngày
+  nghỉ vẽ nét đứt, không bị tính là lỡ, không làm đứt chuỗi và mục tiêu gắn kèm không đòi), **xoá hẳn**
   (có Hoàn tác) và thấy mục tiêu nó đang giúp.
 
 ### 5.4 Mục tiêu — "Tôi đang hướng tới đâu?"
@@ -325,6 +327,7 @@ token mã hoá AES-GCM) còn trong lịch sử git của file này nếu sau nà
 | 23/12/2026 | Nhắc mỗi ngày bằng thông báo của máy, tín hiệu rỗng nên không dịch vụ nào thấy tên việc; thêm bảng `push_devices` | mục 3, 5.5 |
 | 23/12/2026 | Mất mạng vẫn thêm việc, tích việc và thói quen; giữ trong máy rồi tự gửi, không đổi schema | mục 5.5 |
 | 25/12/2026 | v8: năm agent rà soát cả sản phẩm; nhật ký tự lưu và ghép chữ hai máy, trang qua đêm tự mới, chống chạm đúp | `docs/plans/completed/v8.md` |
+| 25/12/2026 | Tạm nghỉ rồi theo dõi tiếp thì những ngày nghỉ không còn bị tính là lỡ; thêm bảng `habit_pauses` (Trung đồng ý) | mục 5.3 |
 
 ## 12. v1.2 — "3 việc hôm nay" và chia mục tiêu tháng xuống tuần (Trung duyệt 19/11/2026)
 

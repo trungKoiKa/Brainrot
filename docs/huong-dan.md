@@ -48,7 +48,7 @@ Từ 18 giờ, dưới danh sách việc có **Viết nhật ký** và **Việc 
 - **Quý** và **Năm**: mỗi tháng là số ngày bạn đã làm, làm nhiều thì số to hơn. Bấm một tháng để mở lịch tháng đó.
 - Chỉ tính từ ngày bạn tạo thói quen; hôm nay chưa tích thì chưa bị tính là lỡ.
 - Không cần làm mỗi ngày thì chọn số ngày mỗi tuần, hoặc viết "tập gym 3 buổi/tuần".
-- Bấm tên thói quen để đổi tên, sắp thứ tự, **tạm nghỉ** (giữ các ngày đã tích) hoặc **xoá** (mất cả ngày đã tích, có Hoàn tác).
+- Bấm tên thói quen để đổi tên, sắp thứ tự, **tạm nghỉ** (giữ các ngày đã tích, ngày nghỉ không bị tính là lỡ) hoặc **xoá** (mất cả ngày đã tích, có Hoàn tác).
 
 ### 2.5 Mục tiêu
 

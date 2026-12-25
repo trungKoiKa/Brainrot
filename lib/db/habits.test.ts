@@ -51,3 +51,36 @@ it("xoá rồi hoàn tác giữ ngày bắt đầu và ngày tạm dừng thật
   await restoreHabit(db, ME, snap);
   expect((await listHabits(db, ME)).find((h) => h.id === id)).toMatchObject({ from: "2026-12-12", to: "2026-12-20" });
 });
+
+describe("tạm nghỉ rồi theo dõi tiếp", () => {
+  const read = async (id: string) => (await listHabits(db, ME)).find((h) => h.id === id)!;
+
+  it("ghi lại khoảng nghỉ; hoàn tác thì bỏ; người khác không đụng được", async () => {
+    const id = await createHabit(db, ME, "Bơi", "2026-12-01", 4);
+    await setHabitEnd(db, ME, id, "2026-12-10", "2026-12-10");
+    await setHabitEnd(db, other, id, null, "2026-12-15");
+    expect(await read(id)).toMatchObject({ to: "2026-12-10" });
+    await setHabitEnd(db, ME, id, null, "2026-12-15");
+    expect(await read(id)).toMatchObject({ to: null, pauses: [{ from: "2026-12-10", to: "2026-12-15" }] });
+    await setHabitEnd(db, ME, id, "2026-12-10", "2026-12-15"); // Hoàn tác "Theo dõi tiếp"
+    expect((await read(id)).pauses).toBeUndefined();
+    await setHabitEnd(db, ME, id, null, "2026-12-18");
+    await setHabitEnd(db, ME, id, "2026-12-20", "2026-12-20"); // nghỉ lần nữa: lần trước còn nguyên
+    await setHabitEnd(db, other, id, "2026-12-01", "2026-12-20");
+    expect(await read(id)).toMatchObject({ to: "2026-12-20", pauses: [{ from: "2026-12-10", to: "2026-12-18" }] });
+
+    const snap = (await deleteHabit(db, ME, id))!;
+    await restoreHabit(db, ME, snap);
+    expect(await read(id)).toMatchObject({ to: "2026-12-20", pauses: [{ from: "2026-12-10", to: "2026-12-18" }] });
+  });
+
+  it("nghỉ rồi theo dõi tiếp ngay trong ngày thì không có khoảng nghỉ; dữ liệu cũ (ngày 1) nghỉ từ tháng sau", async () => {
+    const id = await createHabit(db, ME, "Vẽ", "2026-10-01", 5);
+    await setHabitEnd(db, ME, id, "2026-12-10", "2026-12-10");
+    await setHabitEnd(db, ME, id, null, "2026-12-10");
+    expect((await read(id)).pauses).toBeUndefined();
+    await setHabitEnd(db, ME, id, "2026-11-01", "2026-12-10");
+    await setHabitEnd(db, ME, id, null, "2026-12-10");
+    expect((await read(id)).pauses).toEqual([{ from: "2026-12-01", to: "2026-12-10" }]);
+  });
+});

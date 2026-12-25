@@ -2,10 +2,10 @@
 import { addDays, formatDay, toVNDate } from "@/lib/date";
 import { goalMark } from "@/lib/goal-mark";
 import { CHILD_LEVEL, goalChain, goalHabits, isGoalDone, parentOptions, type Goal } from "@/lib/goals";
-import { doneHabits, habitPeriodPct, weeksMet, isPaused, streaks } from "@/lib/habits";
+import { doneHabits, habitPeriodPct, weeksMet, isPaused, isResting, pausedFrom, streaks } from "@/lib/habits";
 import { learnedLines, weekdayName } from "@/lib/journal";
 import { noteDay, sortNotes } from "@/lib/knowledge";
-import { LEVELS, LEVEL_LABEL, childPeriods, goalsHref, monthLabel, monthOf, periodLabel, periodOf, shiftMonth, type Level } from "@/lib/period";
+import { LEVELS, LEVEL_LABEL, childPeriods, goalsHref, monthLabel, monthOf, periodLabel, periodOf, type Level } from "@/lib/period";
 import type { Reflection } from "@/lib/reflections";
 import type { DailyLog, Habit, Knowledge, Task } from "@/lib/types";
 import { mentionKey, mentionsIn } from "./mentions";
@@ -196,9 +196,6 @@ function habitProgress(h: Habit, done: ReadonlySet<string>, today: string): Item
   return stat ? [{ label: "Đã làm", value: `${stat.count}/${stat.tracked} ngày gần đây` }] : [];
 }
 
-/** Ngày bắt đầu tạm nghỉ; dữ liệu cũ lưu ngày 1 của tháng = theo dõi hết tháng đó. */
-const pausedFrom = (to: string) => (to.endsWith("-01") ? `${shiftMonth(monthOf(to), 1)}-01` : to);
-
 // ---------- Chi tiết một mục ----------
 
 const section = (title: string, rows: LinkRow[], max: number): ItemSection[] => (rows.length ? [{ title, rows: rows.slice(0, max) }] : []);
@@ -303,7 +300,7 @@ export function buildItem(raw: unknown, d: LinkData): ItemDetail | null {
       const h = d.habits.find((x) => x.id === id);
       if (!h) return null;
       const done = new Set(d.logs.flatMap((l) => (l.date && doneHabits(l).includes(h.name) ? [l.date] : [])));
-      const { current, best } = streaks(done, d.today);
+      const { current, best } = streaks(done, d.today, (day) => isResting(h, day));
       const running = d.habits.filter((x) => !isPaused(x, d.today));
       const at = running.indexOf(h);
       const linked = d.goals.filter((g) => g.habitId === h.id).sort((a, b) => b.start.localeCompare(a.start));

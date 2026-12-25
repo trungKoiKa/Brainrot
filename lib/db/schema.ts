@@ -100,6 +100,19 @@ export const habitDays = pgTable(
   (t) => [primaryKey({ columns: [t.habitId, t.day] })],
 );
 
+/** Các lần tạm nghỉ đã xong: từ `from_day` tới trước `to_day` (ngày theo dõi tiếp). Lần đang nghỉ nằm ở `habits.to_month` */
+export const habitPauses = pgTable(
+  "habit_pauses",
+  {
+    habitId: uuid("habit_id")
+      .notNull()
+      .references(() => habits.id, { onDelete: "cascade" }),
+    fromDay: date("from_day").notNull(),
+    toDay: date("to_day").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.habitId, t.fromDay] })],
+);
+
 export const goals = pgTable(
   "goals",
   {

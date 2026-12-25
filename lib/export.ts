@@ -13,7 +13,7 @@ export type ExportData = {
   projects: string[];
   fields: string[];
   tasks: { title: string; status: string; project: string | null; priority: string | null; plannedOn: string | null; deadline: string | null; doneOn: string | null; repeat: string | null; note: string; createdAt: string }[];
-  habits: { name: string; fromMonth: string; toMonth: string | null; perWeek: number | null; days: string[] }[];
+  habits: { name: string; fromMonth: string; toMonth: string | null; perWeek: number | null; days: string[]; /** Các lần tạm nghỉ đã xong, từ `from` tới trước `to` */ pauses: { from: string; to: string }[] }[];
   goals: { title: string; level: Level; start: string; done: boolean; partOf: string | null; habit: string | null; habitPercent: number | null; tasks: string[] }[];
   journal: { day: string; done: string; dropped: string; learned: string }[];
   reflections: ({ level: Level; start: string } & ReflectionFields)[];

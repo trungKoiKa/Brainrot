@@ -73,6 +73,14 @@ describe("tự xong (SPEC.md mục 5.3)", () => {
     period: month, today: "2026-10-04", habits, doneByDay, taskDone,
   });
 
+  it("ngày tạm nghỉ không bị đòi; nghỉ trọn kỳ thì không tự xong", () => {
+    const g = goal("G", { habitId: "h1", threshold: 80, start: "2026-10-01" });
+    const rest = (from: string, to: string, done = {}) => autoStatus(g, { ...ctx(done), habits: [{ ...habits[0], pauses: [{ from, to }] }] });
+    expect(rest("2026-10-02", "2026-10-13").auto).toMatchObject([{ need: 16, most: 20 }]);
+    expect(rest("2026-10-02", "2026-10-13", { "2026-10-03": ["Đọc sách"] }).auto).toMatchObject([{ count: 1, need: 17, most: 21 }]);
+    expect(rest("2026-09-01", "2026-11-13")).toMatchObject({ autoDone: false, auto: [{ most: 31 }] });
+  });
+
   it("theo thói quen: hết kỳ xét %, chưa hết kỳ phải đủ số ngày của cả kỳ", () => {
     const g = goal("Đọc 80%", { habitId: "h1", threshold: 75 });
     const three = { "2026-10-01": ["Đọc sách"], "2026-10-02": ["Đọc sách"], "2026-10-04": ["Đọc sách"] }; // lỡ ngày 3

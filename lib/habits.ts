@@ -26,15 +26,22 @@ export function habitsForMonth(habits: Habit[], month: string): Habit[] {
     .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "vi"));
 }
 
-/** Chuỗi ngày liên tiếp: `current` tính tới hôm nay (hôm nay chưa tích thì tính tới hôm qua), `best` là dài nhất. */
-export function streaks(done: Set<string>, today: string): { current: number; best: number } {
+/**
+ * Chuỗi ngày liên tiếp: `current` tính tới hôm nay (hôm nay chưa tích thì tính tới hôm qua), `best` là dài nhất.
+ * Ngày tạm nghỉ (`resting`) không được đếm nhưng cũng không làm đứt chuỗi.
+ */
+export function streaks(done: ReadonlySet<string>, today: string, resting: (day: string) => boolean = () => false): { current: number; best: number } {
   let current = 0;
-  for (let d = done.has(today) ? today : addDays(today, -1); done.has(d); d = addDays(d, -1)) current++;
+  // Trước ngày tích đầu tiên thì không còn gì để đếm
+  const days = [...done].sort();
+  for (let d = done.has(today) ? today : addDays(today, -1); d >= days[0] && (done.has(d) || resting(d)); d = addDays(d, -1)) if (done.has(d)) current++;
   let best = 0;
-  for (const d of done) {
-    if (done.has(addDays(d, -1))) continue; // chỉ đếm từ ngày đầu mỗi chuỗi
-    let run = 1;
-    while (done.has(addDays(d, run))) run++;
+  let run = 0;
+  let next = "";
+  for (const d of days) {
+    while (run && next < d && resting(next)) next = addDays(next, 1);
+    run = next === d ? run + 1 : 1;
+    next = addDays(d, 1);
     best = Math.max(best, run);
   }
   return { current, best };
@@ -55,6 +62,13 @@ export function isPaused(h: Habit, today: string): boolean {
   if (h.to === null) return false;
   return isFirstOfMonth(h.to) ? monthOf(h.to) < monthOf(today) : h.to <= today;
 }
+
+/** Ngày đầu tiên không cần làm của lần tạm nghỉ đang lưu ở `to`; dữ liệu cũ lưu ngày 1 của tháng = theo dõi hết tháng đó. */
+export const pausedFrom = (to: string) => (isFirstOfMonth(to) ? `${shiftMonth(monthOf(to), 1)}-01` : to);
+
+/** Ngày `day` nằm trong một lần tạm nghỉ, đã xong hay đang nghỉ. Vẫn tích được, chỉ là không tích thì không phải lỡ. */
+export const isResting = (h: Habit, day: string) =>
+  (h.to !== null && day >= pausedFrom(h.to)) || (h.pauses?.some((p) => p.from <= day && day < p.to) ?? false);
 
 /**
  * Khoảng ngày tính vào mẫu số. Đầu: ngày bắt đầu, lùi về ngày tích sớm nhất trong tháng đó nếu người dùng tích bù.
@@ -91,11 +105,12 @@ export function readPerWeek(text: string): { name: string; perWeek: number | nul
   return m ? { name: m[1].trim(), perWeek: m[2] === "7" ? null : Number(m[2]) } : { name: text, perWeek: undefined };
 }
 
-/** Các ngày trong `days` được tính: đã qua, trong khoảng theo dõi; hôm nay chỉ tính khi đã làm (chưa hết ngày thì chưa phải lỡ). */
+/** Các ngày trong `days` được tính: đã qua, trong khoảng theo dõi, không rơi vào lúc tạm nghỉ (trừ khi vẫn làm); hôm nay chỉ tính khi đã làm (chưa hết ngày thì chưa phải lỡ). */
 function countedDays(h: Habit, done: ReadonlySet<string>, days: readonly string[], today: string): string[] {
   const { start, end } = countedSpan(h, done);
+  const rested = (d: string) => h.pauses?.some((p) => p.from <= d && d < p.to) && !done.has(d);
   return days.filter(
-    (d) => (d < today || (d === today && done.has(d))) && d >= start && (end === null || d <= end) && isHabitActive(h, monthOf(d)),
+    (d) => (d < today || (d === today && done.has(d))) && d >= start && (end === null || d <= end) && isHabitActive(h, monthOf(d)) && !rested(d),
   );
 }
 
