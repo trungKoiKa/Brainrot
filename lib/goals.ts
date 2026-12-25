@@ -1,5 +1,5 @@
 // Mục tiêu xếp tầng (SPEC.md mục 5.3). Hàm thuần.
-import { daysBetween } from "./date";
+import { addDays, daysBetween } from "./date";
 import { habitPeriodPct } from "./habits";
 import type { Habit } from "./types";
 import { LEVEL_LABEL, monthOf, monthsOfWeek, periodOf, weekName, type Level, type Period } from "./period";
@@ -66,7 +66,12 @@ export function autoStatus(
   if (habit && goal.threshold !== null) {
     const stat = habitPeriodPct(habit, ctx.doneByDay, ctx.period.start, ctx.period.end, ctx.today);
     const from = habit.from > ctx.period.start && habit.from <= ctx.period.end ? habit.from : ctx.period.start;
-    const days = daysBetween(from, ctx.period.end) + 1;
+    const all = daysBetween(from, ctx.period.end) + 1;
+    // Ngày tạm nghỉ mà không làm thì không đòi; nghỉ trọn cả kỳ thì giữ số cũ để khỏi ra "0 ngày"
+    let rested = 0;
+    for (const p of habit.pauses ?? [])
+      for (let d = p.from > from ? p.from : from; d < p.to && d <= ctx.period.end; d = addDays(d, 1)) if (!ctx.doneByDay[d]?.includes(habit.name)) rested++;
+    const days = rested < all ? all - rested : all;
     const most = (days * (habit.perWeek ?? 7)) / 7;
     const need = daysFor(goal.threshold, most);
     auto.push({ kind: "habit", habit: habit.name, count: stat?.count ?? 0, need, most: Math.ceil(most) });

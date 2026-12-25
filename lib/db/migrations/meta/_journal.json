@@ -57,6 +57,13 @@
       "when": 1797959122324,
       "tag": "0007_striped_kingpin",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798165839083,
+      "tag": "0008_yielding_lila_cheney",
+      "breakpoints": true
     }
   ]
 }

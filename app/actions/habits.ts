@@ -129,6 +129,8 @@ export async function restoreHabitAction(snap: HabitSnapshot): Promise<HabitResu
     Array.isArray(snap.days) &&
     snap.days.length <= 4000 &&
     snap.days.every(isDay) &&
+    (snap.pauses === undefined ||
+      (Array.isArray(snap.pauses) && snap.pauses.length <= 1000 && snap.pauses.every((p) => p && isDay(p.from) && isDay(p.to) && p.from < p.to))) &&
     Array.isArray(snap.goals) &&
     snap.goals.length <= 200 &&
     snap.goals.every((g) => g && isId(g.id) && (g.threshold === null || (Number.isInteger(g.threshold) && g.threshold >= 1 && g.threshold <= 100)));

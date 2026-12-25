@@ -6,7 +6,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { CheckIcon } from "lucide-react";
 import { daysBetween, formatDay, mondayOf, weekdayShort } from "@/lib/date";
-import { isHabitActive } from "@/lib/habits";
+import { isHabitActive, isResting } from "@/lib/habits";
 import { monthOf } from "@/lib/period";
 import type { Habit } from "@/lib/types";
 
@@ -64,8 +64,8 @@ export function DayCells({
         const joinLeft = on && column > 0 && done.has(days[i - 1]);
         const joinRight = on && column < 6 && done.has(days[i + 1]);
         const isToday = d === today;
-        // Trước ngày tạo thói quen: vẫn ghi bù được nhưng không phải là đã bỏ lỡ
-        const early = !on && d < habit.from;
+        // Trước ngày tạo thói quen, hoặc lúc tạm nghỉ: vẫn ghi bù được nhưng không phải là đã bỏ lỡ
+        const early = !on && (d < habit.from || isResting(habit, d));
         const button = {
           type: "button" as const,
           "data-date": d,

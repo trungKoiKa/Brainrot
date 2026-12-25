@@ -2,7 +2,7 @@ import "server-only";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import type { ExportData } from "@/lib/export";
 import type { Db } from "./client";
-import { dailyLogs, fields, goals, goalTasks, habitDays, habits, ideas, knowledge, knowledgeLinks, projects, reflections, tasks, users } from "./schema";
+import { dailyLogs, fields, goals, goalTasks, habitDays, habitPauses, habits, ideas, knowledge, knowledgeLinks, projects, reflections, tasks, users } from "./schema";
 
 /** Toàn bộ dữ liệu của một người, để tải về (SPEC.md mục 5.5). Không có mật khẩu, không có id của người dùng. */
 export async function loadExport(db: Db, userId: string): Promise<ExportData | null> {
@@ -21,8 +21,9 @@ export async function loadExport(db: Db, userId: string): Promise<ExportData | n
   if (!user) return null;
   // Bảng nối không có user_id: chỉ đọc theo id của chính người này
   const none = <T>(ids: string[], read: () => Promise<T[]>) => (ids.length ? read() : Promise.resolve([]));
-  const [dayRows, goalTaskRows, linkRows] = await Promise.all([
+  const [dayRows, pauseRows, goalTaskRows, linkRows] = await Promise.all([
     none(habitRows.map((h) => h.id), () => db.select().from(habitDays).where(inArray(habitDays.habitId, habitRows.map((h) => h.id))).orderBy(asc(habitDays.day))),
+    none(habitRows.map((h) => h.id), () => db.select().from(habitPauses).where(inArray(habitPauses.habitId, habitRows.map((h) => h.id))).orderBy(asc(habitPauses.fromDay))),
     none(goalRows.map((g) => g.id), () => db.select().from(goalTasks).where(inArray(goalTasks.goalId, goalRows.map((g) => g.id)))),
     none(noteRows.map((n) => n.id), () => db.select().from(knowledgeLinks).where(inArray(knowledgeLinks.fromId, noteRows.map((n) => n.id)))),
   ]);
@@ -54,7 +55,7 @@ export async function loadExport(db: Db, userId: string): Promise<ExportData | n
       note: t.note,
       createdAt: t.createdAt.toISOString(),
     })),
-    habits: habitRows.map((h) => ({ name: h.name, fromMonth: h.fromMonth, toMonth: h.toMonth, perWeek: h.perWeek, days: dayRows.filter((d) => d.habitId === h.id).map((d) => d.day) })),
+    habits: habitRows.map((h) => ({ name: h.name, fromMonth: h.fromMonth, toMonth: h.toMonth, perWeek: h.perWeek, days: dayRows.filter((d) => d.habitId === h.id).map((d) => d.day), pauses: pauseRows.filter((p) => p.habitId === h.id).map((p) => ({ from: p.fromDay, to: p.toDay })) })),
     goals: goalRows
       .filter((g) => !g.deletedAt)
       .map((g) => ({

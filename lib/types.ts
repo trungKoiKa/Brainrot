@@ -74,4 +74,6 @@ export type Habit = {
   order: number;
   /** Số ngày cần làm mỗi tuần (1–6); trống = mỗi ngày */
   perWeek?: number | null;
+  /** Các lần tạm nghỉ đã xong: từ `from` tới trước `to`. Trống = chưa từng nghỉ */
+  pauses?: { from: string; to: string }[];
 };

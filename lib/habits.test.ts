@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  doneHabits, habitPeriodPct, habitsForMonth, isHabitActive, isPaused, buckets, nameClash, pauseDay, rangeStats, readPerWeek, reorder, streaks, toggleHabit, weekCount, weeksMet,
+  doneHabits, habitPeriodPct, habitsForMonth, isHabitActive, isPaused, isResting, buckets, nameClash, pauseDay, rangeStats, readPerWeek, reorder, streaks, toggleHabit, weekCount, weeksMet,
 } from "./habits";
 import type { Habit } from "./types";
 import { daysOfMonth, parsePeriod, periodOf, periodTitle, shiftMonth, weeksOfMonth } from "./period";
@@ -142,6 +142,34 @@ describe("ngày bắt đầu và ngày tạm dừng (v3)", () => {
     expect(isPaused(habit("A", { to: "2026-11-30" }), "2026-12-01")).toBe(true);
     expect(isPaused(habit("A", { to: "2026-12-01" }), "2026-12-15")).toBe(false); // dữ liệu cũ: hết tháng 12 mới dừng
     expect(isPaused(habit("A"), "2026-12-15")).toBe(false);
+  });
+});
+
+describe("tạm nghỉ rồi theo dõi tiếp", () => {
+  const h = habit("Chạy", { from: "2026-12-01", pauses: [{ from: "2026-12-10", to: "2026-12-20" }] });
+  const on = (...days: string[]) => Object.fromEntries(days.map((d) => [d, ["Chạy"]]));
+
+  it("ngày nghỉ không tính là lỡ; ngày nghỉ mà vẫn làm thì tính; ngày theo dõi tiếp thì cần làm", () => {
+    const stat = (done: Record<string, string[]>) => habitPeriodPct(h, done, "2026-12-01", "2026-12-31", "2026-12-22");
+    expect(stat(on("2026-12-02"))).toMatchObject({ count: 1, tracked: 11 }); // 1–9, 20, 21
+    expect(stat(on("2026-12-02", "2026-12-15"))).toMatchObject({ count: 2, tracked: 12 });
+    expect(habitPeriodPct(h, {}, "2026-12-14", "2026-12-19", "2026-12-22")).toBeNull(); // nghỉ trọn: không có gì để đếm
+    expect([isResting(h, "2026-12-09"), isResting(h, "2026-12-10"), isResting(h, "2026-12-19"), isResting(h, "2026-12-20")]).toEqual([false, true, true, false]);
+    expect([isResting({ ...h, to: "2026-12-25" }, "2026-12-24"), isResting({ ...h, to: "2026-12-25" }, "2026-12-26")]).toEqual([false, true]);
+  });
+
+  it("vài ngày mỗi tuần: tuần nghỉ trọn không phải tuần bỏ", () => {
+    const weekly = { ...h, perWeek: 2, pauses: [{ from: "2026-12-07", to: "2026-12-14" }] };
+    expect(weeksMet(weekly, on("2026-12-02", "2026-12-03", "2026-12-15", "2026-12-16"), { start: "2026-12-01", end: "2026-12-31" }, "2026-12-21")).toEqual({ met: 2, weeks: 2 });
+  });
+
+  it("nghỉ không làm đứt chuỗi và không được đếm vào chuỗi", () => {
+    const rest = (d: string) => isResting(h, d);
+    const done = new Set(["2026-12-08", "2026-12-09", "2026-12-20", "2026-12-21"]);
+    expect(streaks(done, "2026-12-22", rest)).toEqual({ current: 4, best: 4 });
+    expect(streaks(new Set(["2026-12-08", "2026-12-20", "2026-12-21"]), "2026-12-22", rest)).toEqual({ current: 2, best: 2 }); // lỡ ngày 9
+    const now = { ...h, pauses: undefined, to: "2026-12-10" };
+    expect(streaks(new Set(["2026-12-08", "2026-12-09"]), "2027-02-01", (d) => isResting(now, d))).toEqual({ current: 2, best: 2 }); // đang nghỉ
   });
 });
 
